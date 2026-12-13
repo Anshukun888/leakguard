@@ -1,0 +1,9 @@
+{% autoescape off %}You added your {{ name }} trial to LeakGuard. It ends {{ subscription.trial_end_at|date:"l j F" }} at {{ subscription.trial_end_at|date:"g:i A" }}. You will be charged {{ price }} unless you cancel.
+
+{% if coming %}We will email you again on:
+{% for item in coming %}- {{ item.remind_at|date:"l j F, g:i A" }}
+{% endfor %}{% else %}No other email is planned before it ends, so decide now.
+{% endif %}
+Open cancel guide: {{ guide_url }}
+Add to calendar: {{ calendar_url }}
+{% include "reminders/email/_links.txt" %}{% endautoescape %}

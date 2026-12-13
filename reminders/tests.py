@@ -93,6 +93,74 @@ class ReminderTestCase(TestCase):
         return count, lines
 
 
+class NewTrialEmailTests(ReminderTestCase):
+    """Adds trials through the real form, then runs the worker."""
+
+    def add(self, email, name, end, now=NOW):
+        user = User.objects.filter(email=email).first()
+        self.client.force_login(user or User.objects.create_user(email, "pw"))
+        data = {
+            "custom_name": name,
+            "custom_category": "other",
+            "price": "11.99",
+            "currency": "USD",
+            "billing_cycle": "monthly",
+            "trial_end_at": end.strftime("%Y-%m-%dT%H:%M"),
+        }
+        with at(now):
+            return self.client.post(
+                f"/subscriptions/add/trial/?custom={name}", data, follow=True
+            )
+
+    def test_every_user_gets_every_email_at_their_own_address(self):
+        self.add("sita@example.com", "Gym app", ktm(9, 10))
+        self.add("ram@example.com", "Yoga app", ktm(9, 10))
+        for now in (ktm(2, 10, 1), ktm(6, 8, 1), ktm(8, 8, 1), ktm(9, 8, 1)):
+            self.run_worker(now)
+        sent = [(message.to, message.subject) for message in mail.outbox]
+        for address, name in (("sita@example.com", "Gym app"), ("ram@example.com", "Yoga app")):
+            subjects = [subject for to, subject in sent if to == [address]]
+            self.assertEqual(len(subjects), 4)
+            self.assertTrue(all(name in subject for subject in subjects))
+        self.assertEqual(len(sent), 8)
+
+    def test_first_email_comes_at_once_and_lists_the_others(self):
+        page = self.add("sita@example.com", "Gym app", ktm(9, 10))
+        self.assertContains(page, "We emailed the reminder dates to sita@example.com")
+        (message,) = mail.outbox  # no worker has run
+        self.assertEqual(message.subject, "Gym app trial added, it ends in 7 days (LeakGuard)")
+        for body in (message.body, message.alternatives[0][0]):
+            for text in ("Friday 6 March, 8:00 AM", "Sunday 8 March, 8:00 AM", "Monday 9 March, 8:00 AM"):
+                self.assertIn(text, body)
+
+    def test_trial_that_ends_today_still_gets_one_email(self):
+        self.add("sita@example.com", "Gym app", ktm(2, 18), now=ktm(2, 15))
+        self.assertIn("No other email is planned", mail.outbox[0].body)
+
+    def test_if_gmail_fails_the_trial_is_saved_and_the_worker_tries_again(self):
+        with patch(SEND, side_effect=OSError("offline")):
+            page = self.add("sita@example.com", "Gym app", ktm(9, 10))
+        self.assertContains(page, "did not go out yet")
+        self.assertEqual(Subscription.objects.count(), 1)
+        self.run_worker(ktm(2, 10, 1))
+        self.run_worker(ktm(2, 10, 2))
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_editing_does_not_send_it_again(self):
+        self.add("sita@example.com", "Gym app", ktm(9, 10))
+        self.reschedule(Subscription.objects.get(), trial_end_at=ktm(10, 10))
+        for minute in (1, 2):
+            self.run_worker(ktm(2, 10, minute))
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_not_sent_when_the_user_turned_reminders_off(self):
+        self.change_settings(email_enabled=False)
+        page = self.add("sita@example.com", "Gym app", ktm(9, 10))
+        self.assertNotContains(page, "We emailed")
+        self.run_worker(ktm(2, 10, 1))
+        self.assertEqual(mail.outbox, [])
+
+
 class TrialScheduleTests(ReminderTestCase):
     def test_7_day_trial_gets_three_reminders_at_the_send_time(self):
         self.trial(ktm(9, 10))
@@ -572,20 +640,24 @@ class SubscriptionPageTests(ReminderTestCase):
         )
         return Subscription.objects.get(), response
 
+    def scheduled(self):
+        """The waiting reminders without the email that goes out at once."""
+        return [row for row in self.times() if row[0] != Type.TRIAL_ADDED]
+
     def test_adding_a_trial_schedules_and_lists_the_reminders(self):
         _, response = self.add()
-        self.assertEqual(len(self.times()), 3)
-        self.assertContains(response, "We will remind you on")
+        self.assertEqual(len(self.scheduled()), 3)
+        self.assertContains(response, "We will email sita@example.com on")
         for words in ("3 days before", "1 day before", "final day"):
             self.assertContains(response, words)
 
     def test_editing_moves_them(self):
         trial, _ = self.add()
-        before = self.times()
+        before = self.scheduled()
         self.client.post(
             f"/subscriptions/{trial.pk}/edit/", self.data(self.end + timedelta(days=5))
         )
-        after = self.times()
+        after = self.scheduled()
         self.assertEqual([b[1] + timedelta(days=5) for b in before], [a[1] for a in after])
 
     def test_deciding_stops_them(self):
@@ -605,14 +677,14 @@ class SubscriptionPageTests(ReminderTestCase):
         self.assertContains(response, "Reminders for this trial are off.")
         self.assertEqual(self.times(), [])
         self.client.post(url, {"mute": "off"})
-        self.assertEqual(len(self.times()), 3)
+        self.assertEqual(len(self.scheduled()), 3)
 
     def test_another_user_cannot_mute(self):
         trial, _ = self.add()
         self.client.force_login(User.objects.create_user("ram@example.com", "pw"))
         response = self.client.post(f"/subscriptions/{trial.pk}/mute/", {"mute": "on"})
         self.assertEqual(response.status_code, 404)
-        self.assertEqual(len(self.times()), 3)
+        self.assertEqual(len(self.scheduled()), 3)
 
     def test_page_says_when_all_reminders_are_off(self):
         self.change_settings(email_enabled=False)

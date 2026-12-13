@@ -111,10 +111,10 @@ Open it at 360 px and 1280 px wide. Ask: does it use only the D2 colours and D3 
 - **Decision panel** (`.lg-decision` + `-safe`, `-soon` or `-due`): white, 8px radius, 4px left border in the urgency colour, no shadow.
 - **Deadline line** (`.lg-line`): 14 equal days from today on a white panel. A 2px ink line runs under the markers (logo, name, amount). A day with a charge has a 6px line in the urgency colour and a bold date. It scrolls sideways on phones. Screen readers get a text list.
 - **Charge headline** (`.lg-headline`): the largest text on the dashboard, 2.25rem from 768px and 1.5rem on phones.
-- **Landing page sections** (`.lg-band`, `.lg-band-surface`): full width, paper and white in turn, with rule lines between them. The heading is `.lg-hero-title`, 3rem from 768px.
-- **Example email** (`.lg-sample`): the words of the real reminder email in a panel. It is a picture, so nothing in it can be clicked.
-- **Email plan** (`.lg-plan`): the three reminders with a 6px line in the urgency colour, like the deadline line.
-- **Login and sign up** (`.lg-split .lg-auth`): the form in a white panel on the left, a short explanation on the right. On phones the form comes first.
+- **Ink area** (`.lg-ink`): solid `--lg-ink` with white text, only at the top and bottom of the landing page and beside the login and sign up forms. Added at the owner's request, as the one exception to "no coloured page backgrounds". Buttons swap colours there, and the focus ring is white.
+- **Landing page sections** (`.lg-band`, `.lg-band-surface`): full width. The heading is `.lg-hero-title`, 3rem from 768px. Section headings are `.lg-band-title`, 2.25rem from 768px.
+- **Email plan** (`.lg-plan`): the four emails with a 6px line in the urgency colour, like the deadline line.
+- **Login and sign up** (`.lg-auth-page`): the form on the left, an ink area on the right. On phones the form comes first.
 - **Landing page screenshot** (`.lg-screenshot`): a real picture of the dashboard with demo data, 1px rule border, 8px radius, no shadow. Phones get a picture taken at phone width. Take both again when the dashboard changes.
 - **Buttons**: `.btn-primary` is filled ink, `.btn-outline-primary` is white with an ink border. Hover underlines the label. There is no red button, because red means urgency only.
 - **Form fields**: label above, help text below. Borders use `--lg-muted`, because `--lg-rule` is too faint to mark a control. An error gets a 2px ink border and a bold message, not an urgency colour.

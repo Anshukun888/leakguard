@@ -19,7 +19,7 @@ from core.templatetags.money import money
 from subscriptions.lifecycle import catch_up_renewals
 
 from .models import EmailLog, Reminder, WorkerHeartbeat
-from .services import settings_for
+from .services import settings_for, upcoming_reminders
 
 Status = Reminder.Status
 
@@ -40,12 +40,13 @@ LOGIN_MISSING = (
 # --- One pass over the due reminders -----------------------------------------
 
 
-def send_due_reminders(write, is_worker=True):
+def send_due_reminders(write, is_worker=True, only=None):
     """Send everything that is due and return how many emails were sent.
 
     `write` prints one line. It is called once per sent email, and once for a
     new problem with the Gmail login. The admin button passes is_worker=False,
-    so pressing it does not make a stopped worker look alive.
+    so pressing it does not make a stopped worker look alive. `only` is the id of
+    one reminder, to send just that one.
     """
     if is_worker:
         save_heartbeat(last_check_at=timezone.now(), last_sent_count=0)
@@ -53,7 +54,7 @@ def send_due_reminders(write, is_worker=True):
 
     sent = 0
     tried = 0
-    for pk in due_reminder_ids():
+    for pk in due_reminder_ids() if only is None else [only]:
         if login_is_missing():
             report_login_problem(LOGIN_MISSING, write)
             break
@@ -167,7 +168,10 @@ def build_email(reminder, address):
     price = money(subscription.price, subscription.currency)
 
     with timezone.override(ZoneInfo(settings_for(reminder.user).timezone)):
-        if subscription.is_trial:
+        if reminder.type == Reminder.Type.TRIAL_ADDED:
+            template = "trial_added"
+            subject = f"{name} trial added, it ends {subscription.ends_words} (LeakGuard)"
+        elif subscription.is_trial:
             template = "trial_reminder"
             subject = f"Your {name} trial ends {subscription.ends_words} (LeakGuard)"
         else:
@@ -178,6 +182,7 @@ def build_email(reminder, address):
             "name": name,
             "subscription": subscription,
             "price": f"{price}/{subscription.cycle_word}",
+            "coming": upcoming_reminders(subscription),
             "item_url": site + reverse("subscriptions:detail", args=[subscription.pk]),
             "guide_url": site + reverse("subscriptions:cancel_guide", args=[subscription.pk]),
             "calendar_url": site + reverse("subscriptions:calendar", args=[subscription.pk]),

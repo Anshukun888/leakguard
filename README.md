@@ -59,7 +59,19 @@ Open the site at `localhost`, not `127.0.0.1`, or add that address to the list i
 
 If the email already has a LeakGuard account, the person enters its password once to connect Google. Sign up does not check who owns an email, so this keeps strangers out.
 
+## Start everything
+
+Double-click `start.bat`. It opens the website and the email worker in two windows, then opens the browser. The reminders before a trial ends only go out while the worker window is open.
+
 ## Send reminders
+
+Every person gets the emails for their own trials, at the email they log in with or the one in their Settings:
+
+| When | Email |
+|---|---|
+| As soon as a trial is added, even if the worker is closed | "Trial added", with the dates of the next emails |
+| 3 days before, 1 day before and on the final day, at 8:00 AM | Reminder with the price and the cancel guide |
+| 3 days before a regular subscription renews | Renewal reminder |
 
 Reminders are sent by a second program. Keep it running in its own terminal, next to `runserver`:
 
@@ -87,7 +99,7 @@ Users send feedback from the link in the footer. Staff download it as a CSV file
 
 ## Demo day
 
-Fill in the four `DEMO_` lines in `.env` once. `DEMO_USER_EMAIL` receives both demo emails, so use your own inbox and not the address that sends them. With Gmail, write it as `yourname+demo@gmail.com`: the emails arrive in your normal inbox, but the demo stays separate from your own LeakGuard account. `reset_demo` deletes all trials, reminders and email logs of the two demo accounts. It does not touch other accounts.
+Fill in the four `DEMO_` lines in `.env` once. `DEMO_USER_EMAIL` receives both demo emails, so use an inbox you can show. `leakguard.notify+demo@gmail.com` style addresses work well: Gmail ignores the part after the plus sign, so the emails arrive in the project's own inbox and nobody's personal account is used. `reset_demo` deletes all trials, reminders and email logs of the two demo accounts. It does not touch other accounts.
 
 **The day before**
 

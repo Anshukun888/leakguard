@@ -7,47 +7,42 @@
 {% block messages_class %}container pt-4{% endblock %}
 
 {% block content %}
-<section class="lg-band lg-band-surface">
+<section class="lg-ink lg-hero">
   <div class="container lg-split">
+    <h1 class="lg-hero-title">Get reminded before a free trial charges you</h1>
     <div>
-      <h1 class="lg-hero-title">Get reminded before a free trial charges you</h1>
       <p class="lg-lead">Tell LeakGuard when a trial ends, and it emails you while there is still time to cancel.</p>
       <div class="lg-actions">
         <a class="btn btn-primary" href="{% url 'accounts:signup' %}">Create free account</a>
         <a class="btn btn-outline-primary" href="{% url 'accounts:login' %}">Log in</a>
       </div>
     </div>
-    {% include "core/_sample_email.html" %}
   </div>
 </section>
+
+<div class="container lg-hero-picture">
+  <picture>
+    <source media="(max-width: 767px)" srcset="{% static 'img/dashboard-phone.png' %}" width="720" height="1218">
+    <img class="lg-screenshot" src="{% static 'img/dashboard.png' %}" width="1800" height="795" alt="The LeakGuard dashboard. It says how much you could be charged this week and shows each trial on a line of the next 14 days, on the day it ends.">
+  </picture>
+</div>
 
 <section class="lg-band">
   <div class="container">
-    <h2 class="h1">See every trial on one line</h2>
-    <p>The dashboard shows the next 14 days, what each trial will cost, and which ones need a decision now.</p>
-    <picture>
-      <source media="(max-width: 767px)" srcset="{% static 'img/dashboard-phone.png' %}" width="720" height="1218">
-      <img class="lg-screenshot" src="{% static 'img/dashboard.png' %}" width="1800" height="795" alt="The LeakGuard dashboard. It says how much you could be charged this week and shows each trial on a line of the next 14 days, on the day it ends.">
-    </picture>
-  </div>
-</section>
-
-<section class="lg-band lg-band-surface">
-  <div class="container">
-    <h2 class="h1">Three emails before the charge</h2>
-    <p>Each one says the date and the price. You choose which ones you get.</p>
+    <h2 class="lg-band-title">An email at every step</h2>
+    <p>Each one goes to your own address and says the date and the price.</p>
     <ol class="lg-plan">
+      <li class="lg-urgency-safe"><h3>When you add it</h3><p>A list of the dates we will email you.</p></li>
       <li class="lg-urgency-soon"><h3>3 days before</h3><p>Time to decide if you still use it.</p></li>
       <li class="lg-urgency-due"><h3>1 day before</h3><p>The last full day to cancel.</p></li>
-      <li class="lg-urgency-due"><h3>The final day</h3><p>A last reminder in the morning, with a link to the cancel steps.</p></li>
+      <li class="lg-urgency-due"><h3>The final day</h3><p>A last reminder, with a link to the cancel steps.</p></li>
     </ol>
   </div>
 </section>
-
 {% if services %}
-<section class="lg-band">
+<section class="lg-band lg-band-surface">
   <div class="container">
-    <h2 class="h1">Pick the service, then type the date</h2>
+    <h2 class="lg-band-title">Pick the service, then type the date</h2>
     <p>Choose from {{ service_count }} services, or type the name of any other one.</p>
     <ul class="lg-tiles">
       {% for service in services %}
@@ -58,7 +53,7 @@
 </section>
 {% endif %}
 
-<section class="lg-band lg-band-surface">
+<section class="lg-band">
   <div class="container">
     <div class="row gy-4">
       <div class="col-md-4">
@@ -77,9 +72,9 @@
   </div>
 </section>
 
-<section class="lg-band">
-  <div class="container">
-    <h2 class="h1">Add your first trial before you forget it</h2>
+<section class="lg-band lg-ink">
+  <div class="container lg-close">
+    <h2 class="lg-band-title">Add your first trial before you forget it</h2>
     <a class="btn btn-primary" href="{% url 'accounts:signup' %}">Create free account</a>
   </div>
 </section>

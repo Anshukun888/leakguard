@@ -1,11 +1,14 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Log in - LeakGuard{% endblock %}
+{% block main_class %}lg-auth{% endblock %}
+{% block messages_class %}container pt-4{% endblock %}
 
 {% block content %}
-<div class="lg-split lg-auth">
-  <div class="lg-panel">
-    <h1>Log in</h1>
+<div class="lg-auth-page">
+  <div class="lg-auth-form">
+    <h1 class="lg-auth-title">Log in</h1>
     {% include "accounts/_google.html" %}
     <form method="post" novalidate>
       {% csrf_token %}
@@ -15,10 +18,10 @@
     </form>
     <p class="mt-4 mb-0">New to LeakGuard? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
   </div>
-  <div class="lg-auth-side">
-    <h2 class="h1">Know before you are charged</h2>
-    <p>LeakGuard emails you before each free trial ends.</p>
-    {% include "core/_sample_email.html" %}
+  <div class="lg-ink lg-auth-side">
+    <h2 class="lg-band-title">See what ends next, and what it will cost</h2>
+    <p>Your dashboard puts every free trial on the day it ends.</p>
+    <img class="lg-auth-picture" src="{% static 'img/dashboard-phone.png' %}" width="720" height="1218" alt="The LeakGuard dashboard on a phone, with trials on a line of the next 14 days.">
   </div>
 </div>
 {% endblock %}

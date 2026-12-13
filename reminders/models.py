@@ -53,6 +53,7 @@ class Reminder(models.Model):
     """One email that is waiting, was sent, or was stopped."""
 
     class Type(models.TextChoices):
+        TRIAL_ADDED = "trial_added", "trial added"
         TRIAL_3D = "trial_3d", "3 days before"
         TRIAL_1D = "trial_1d", "1 day before"
         TRIAL_DAY_OF = "trial_day_of", "final day"

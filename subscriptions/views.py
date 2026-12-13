@@ -51,7 +51,14 @@ def add(request, kind):
     if request.method == "POST" and form.is_valid():
         subscription = services.save_form(form)
         what = "Trial" if subscription.is_trial else "Subscription"
-        messages.success(request, f"{what} added.")
+        text = f"{what} added."
+        settings = settings_for(request.user)
+        if subscription.is_trial and settings.email_enabled:
+            if services.send_new_trial_email(subscription):
+                text += f" We emailed the reminder dates to {settings.address}."
+            else:
+                text += f" The email to {settings.address} did not go out yet. We will try again."
+        messages.success(request, text)
         return redirect("subscriptions:detail", pk=subscription.pk)
     context = {
         "kind": kind,
@@ -90,11 +97,13 @@ def quick_add(request):
 @require_GET
 def detail(request, pk):
     subscription = get_own(request, pk)
+    settings = settings_for(request.user)
     context = {
         "subscription": subscription,
         "what": "trial" if subscription.is_trial else "subscription",
         "reminders": upcoming_reminders(subscription),
-        "emails_on": settings_for(request.user).email_enabled,
+        "emails_on": settings.email_enabled,
+        "address": settings.address,
     }
     return render(request, "subscriptions/detail.html", context)
 

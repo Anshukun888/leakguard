@@ -6,7 +6,7 @@
   {% elif not emails_on %}
   <p>All your reminder emails are off. <a href="{% url 'reminders:settings' %}">Turn them on in Settings</a></p>
   {% elif reminders %}
-  <p class="mb-1">We will remind you on</p>
+  <p class="mb-1">We will email {{ address }} on</p>
   <ul class="lg-num">
     {% for reminder in reminders %}
     <li>{{ reminder.remind_at|date:"D j M, g:i A" }} ({{ reminder.get_type_display }})</li>

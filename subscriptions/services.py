@@ -2,7 +2,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from guides.models import Service
-from reminders.services import schedule_reminders
+from reminders import sending
+from reminders.models import Reminder
+from reminders.services import confirm_new_trial, schedule_reminders
 
 from .lifecycle import turn_into_regular
 from .models import Subscription
@@ -32,13 +34,31 @@ def new_subscription(user, kind, service_slug="", custom_name=None):
 @transaction.atomic
 def save_form(form):
     """Save the add or edit form and bring the reminders up to date."""
+    is_new = form.instance.pk is None
     subscription = form.save()
     if subscription.needs_answer and not subscription.end_has_passed:
         # It ended by itself, and the user now says it ends later.
         subscription.state = Subscription.State.ACTIVE
         subscription.save()
     schedule_reminders(subscription)
+    if is_new and subscription.is_trial:
+        confirm_new_trial(subscription)
     return subscription
+
+
+def send_new_trial_email(subscription):
+    """Send the "trial added" email now, without waiting for the worker.
+
+    Returns False if it could not be sent. It then stays in the queue and the
+    worker tries again. Not inside a transaction: Gmail can take some seconds,
+    and the database must not be locked while we wait.
+    """
+    waiting = subscription.reminders.filter(
+        type=Reminder.Type.TRIAL_ADDED, status=Reminder.Status.PENDING
+    ).first()
+    if waiting is None:
+        return False
+    return sending.send_due_reminders(lambda line: None, is_worker=False, only=waiting.pk) == 1
 
 
 @transaction.atomic

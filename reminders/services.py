@@ -90,7 +90,7 @@ def schedule_reminders(subscription):
     if subscription.is_trial:
         unwanted = unwanted.exclude(
             type=Type.SNOOZE, deadline_at=subscription.trial_end_at
-        )
+        ).exclude(type=Type.TRIAL_ADDED)
     unwanted.update(status=Status.CANCELLED)
 
     # 2. Create what is missing, and move what has a new time.
@@ -120,6 +120,25 @@ def schedule_reminders(subscription):
                 next_attempt_at=None,
                 last_error="",
             )
+
+
+def confirm_new_trial(subscription):
+    """One email right after a trial is added. It lists when the reminders come.
+
+    It shows people that their address works, and it is the only email for a
+    trial that ends too soon for the normal reminders.
+    """
+    deadline = subscription.trial_end_at
+    Reminder.objects.get_or_create(
+        dedupe_key=make_key(subscription, Type.TRIAL_ADDED, deadline),
+        defaults={
+            "subscription": subscription,
+            "user": subscription.user,
+            "type": Type.TRIAL_ADDED,
+            "remind_at": timezone.now(),
+            "deadline_at": deadline,
+        },
+    )
 
 
 def cancel_pending(subscription):
