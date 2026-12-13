@@ -1,0 +1,16 @@
+{% load money service_logos %}
+{# A trial that passed its end before the user decided. #}
+<div class="lg-panel mb-3">
+  <div class="d-flex align-items-center gap-2 mb-2">
+    {% service_logo item.logo_source %}
+    <h3 class="h2 mb-0 text-break">Your {{ item.display_name }} trial ended {{ item.trial_end_at|date:"l j F" }}</h3>
+  </div>
+  <p class="lg-num">Did you keep it or cancel it? If you kept it, you now pay {{ item.price|money:item.currency }}/{{ item.cycle_word }}.</p>
+  <form class="lg-actions" method="post" action="{% url 'subscriptions:state' item.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="from" value="dashboard">
+    <button class="btn btn-primary" type="submit" name="state" value="kept">I kept it</button>
+    <button class="btn btn-outline-primary" type="submit" name="state" value="cancelled">I cancelled it</button>
+    <a class="btn btn-outline-primary" href="{% url 'subscriptions:edit' item.pk %}">It has not ended yet</a>
+  </form>
+</div>

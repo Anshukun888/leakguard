@@ -14,6 +14,9 @@
     {% endif %}
     <a href="{{ request.path }}">{% if subscription.service %}Choose a different service{% else %}Choose from the list instead{% endif %}</a>
   </div>
+  {% if from_quick_add and not form.is_bound %}
+  <div class="lg-message" role="status">Check the details and fill in what is missing. Nothing is saved yet.</div>
+  {% endif %}
   <form method="post" novalidate>
     {% csrf_token %}
     {% include "subscriptions/_fields.html" %}

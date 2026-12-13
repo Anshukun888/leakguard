@@ -1,0 +1,24 @@
+{% load money service_logos %}
+{# A trial that ends within 3 days. #}
+<div class="lg-decision lg-decision-{{ item.urgency }}">
+  <div class="d-flex align-items-center gap-2 mb-2">
+    {% service_logo item.logo_source %}
+    <h3 class="h2 mb-0 text-break"><a href="{% url 'subscriptions:detail' item.pk %}">Your {{ item.display_name }} trial ends {{ item.ends_words }}</a></h3>
+  </div>
+  <p class="lg-num">You will be charged <strong>{{ item.price|money:item.currency }}/{{ item.cycle_word }}</strong> unless you cancel before {{ item.trial_end_at|date:"l j F, g:i A" }}.</p>
+  <div class="lg-actions">
+    <form method="post" action="{% url 'subscriptions:state' item.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="from" value="dashboard">
+      <button class="btn btn-primary" type="submit" name="state" value="kept">Keep it</button>
+    </form>
+    <a class="btn btn-outline-primary" href="{% url 'subscriptions:cancel_guide' item.pk %}">Cancel it</a>
+    {% if item.can_snooze %}
+    <form method="post" action="{% url 'subscriptions:snooze' item.pk %}">
+      {% csrf_token %}
+      <button class="btn btn-outline-primary" type="submit">Remind me later</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if item.is_snoozed %}<p class="lg-help mb-0 lg-num">Reminder snoozed until {{ item.snoozed_until|date:"D j M, g:i A" }}.</p>{% endif %}
+</div>

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load money static %}
+
+{% block title %}Dashboard - LeakGuard{% endblock %}
+
+{% block content %}
+{% if not has_items %}
+<h1>No trials yet</h1>
+<p>Add one before you forget it.</p>
+{% elif week_count %}
+<h1 class="lg-headline lg-num">You could be charged {{ week_amounts }} this week if you do nothing.</h1>
+<p>{{ week_count }} free trial{{ week_count|pluralize }} end{{ week_count|pluralize:"s," }} this week.{% if decisions %} {{ decisions|length }} trial{{ decisions|length|pluralize }} need{{ decisions|length|pluralize:"s," }} a decision.{% endif %}</p>
+{% else %}
+<h1 class="lg-headline">No trial ends this week.</h1>
+{% endif %}
+
+<div class="lg-add">
+  <a class="btn btn-primary" href="{% url 'subscriptions:add_trial' %}">Add a free trial</a>
+  <form class="lg-quick" action="{% url 'subscriptions:quick_add' %}">
+    <label class="visually-hidden" for="quick-add">Quick add</label>
+    <div class="lg-quick-row">
+      <input class="form-control" id="quick-add" name="text" maxlength="200" autocomplete="off" aria-describedby="quick-add-help">
+      <button class="btn btn-outline-primary text-nowrap" type="submit">Quick add</button>
+    </div>
+    <div class="lg-help" id="quick-add-help">Type one line, for example: Spotify, trial ends Friday, $11.99. You check it before it is saved.</div>
+  </form>
+</div>
+
+{% if line_trials %}{% include "subscriptions/_deadline_line.html" %}{% endif %}
+
+{% if has_items %}
+<div class="row">
+  <div class="col-lg-8">
+    {% if decisions %}
+    <section class="lg-section">
+      <h2>Needs a decision</h2>
+      {% for item in decisions %}{% include "subscriptions/_decision_panel.html" %}{% endfor %}
+    </section>
+    {% endif %}
+    {% if unanswered %}
+    <section class="lg-section">
+      <h2>What happened to {{ unanswered|length|pluralize:"this trial,these trials" }}?</h2>
+      {% for item in unanswered %}{% include "subscriptions/_ended_panel.html" %}{% endfor %}
+    </section>
+    {% endif %}
+    {% if trials %}
+    <section class="lg-section">
+      <h2>{% if decisions %}Other active trials{% else %}Active trials{% endif %}</h2>
+      <ul class="lg-list">{% for item in trials %}{% include "subscriptions/_row.html" %}{% endfor %}</ul>
+    </section>
+    {% endif %}
+    {% if decided %}
+    <section class="lg-section">
+      <h2>Already decided</h2>
+      <ul class="lg-list">{% for item in decided %}{% include "subscriptions/_row.html" %}{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <section class="lg-section">
+      <h2>Reminders</h2>
+      {% if not emails_on %}
+      <p>All your reminder emails are off. <a href="{% url 'reminders:settings' %}">Turn them on in Settings</a></p>
+      {% else %}
+      <dl class="lg-facts">
+        <dt>Next</dt>
+        <dd class="lg-num">{% if next_reminder %}{{ next_reminder.remind_at|date:"D j M, g:i A" }} for {{ next_reminder.subscription.display_name }}{% else %}None planned{% endif %}</dd>
+        <dt>Last sent</dt>
+        <dd class="lg-num">{% if last_sent %}{{ last_sent.sent_at|date:"D j M, g:i A" }} for {{ last_sent.subscription.display_name }}{% else %}None yet{% endif %}</dd>
+      </dl>
+      {% endif %}
+    </section>
+
+    <section class="lg-section">
+      <h2>Regular subscriptions</h2>
+      {% if regular %}
+      {% for total in totals %}
+      <p class="lg-num mb-1"><strong>{{ total.monthly|money:total.currency }}</strong> per month, {{ total.yearly|money:total.currency }} per year</p>
+      {% endfor %}
+      {% if chart %}
+      <div class="lg-chart"><canvas id="regular-chart" role="img" aria-label="Monthly cost of each subscription in {{ chart.currency }}. The same prices are in the list below."></canvas></div>
+      {{ chart|json_script:"chart-data" }}
+      <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+      <script src="{% static 'js/regular-chart.js' %}" defer></script>
+      {% endif %}
+      <h3 class="mt-4">Upcoming renewals</h3>
+      <ul class="lg-list mb-3">{% for item in regular %}{% include "subscriptions/_row.html" %}{% endfor %}</ul>
+      {% else %}
+      <p>None yet.</p>
+      {% endif %}
+      <a href="{% url 'subscriptions:add_regular' %}">Add a regular subscription</a>
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

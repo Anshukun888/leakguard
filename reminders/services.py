@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from django.db import transaction
 from django.utils import timezone
 
-from subscriptions.models import Subscription
+from subscriptions.models import TRACKED, Subscription
 
 from .models import Reminder, ReminderSettings
 
@@ -76,7 +76,7 @@ def schedule_reminders(subscription):
     Call this after every change to a subscription or to the reminder settings.
     Only pending and cancelled rows change. Sent reminders are never touched.
     """
-    if subscription.state != Subscription.State.ACTIVE or subscription.mute_reminders:
+    if not subscription.is_tracked or subscription.mute_reminders:
         cancel_pending(subscription)
         return
 
@@ -129,7 +129,7 @@ def cancel_pending(subscription):
 
 def reschedule_all(user):
     """Apply changed settings to everything the user is tracking."""
-    items = Subscription.objects.filter(user=user, state=Subscription.State.ACTIVE)
+    items = Subscription.objects.filter(TRACKED, user=user)
     for subscription in items.select_related("user__reminder_settings"):
         schedule_reminders(subscription)
 

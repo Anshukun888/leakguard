@@ -1,39 +1,10 @@
 {% extends "base.html" %}
 
 {% block content %}
-{% if user.is_authenticated %}
-{% if trials or regular or decided %}
-<h1>Your trials and subscriptions</h1>
-<a class="btn btn-primary" href="{% url 'subscriptions:add_trial' %}">Add a free trial</a>
-{% if trials %}
-<section class="lg-section">
-  <h2>Active trials</h2>
-  <ul class="lg-list">{% for item in trials %}{% include "subscriptions/_row.html" %}{% endfor %}</ul>
-</section>
-{% endif %}
-{% if regular %}
-<section class="lg-section">
-  <h2>Regular subscriptions</h2>
-  <ul class="lg-list">{% for item in regular %}{% include "subscriptions/_row.html" %}{% endfor %}</ul>
-</section>
-{% endif %}
-{% if decided %}
-<section class="lg-section">
-  <h2>Already decided</h2>
-  <ul class="lg-list">{% for item in decided %}{% include "subscriptions/_row.html" %}{% endfor %}</ul>
-</section>
-{% endif %}
-{% else %}
-<h1>No trials yet</h1>
-<p>Add one before you forget it.</p>
-<a class="btn btn-primary" href="{% url 'subscriptions:add_trial' %}">Add a free trial</a>
-{% endif %}
-{% else %}
 <h1>Get reminded before a free trial charges you</h1>
 <p>Tell LeakGuard when a trial ends. It emails you before the charge, with no bank connection.</p>
 <div class="lg-actions">
   <a class="btn btn-primary" href="{% url 'accounts:signup' %}">Create free account</a>
   <a class="btn btn-outline-primary" href="{% url 'accounts:login' %}">Log in</a>
 </div>
-{% endif %}
 {% endblock %}

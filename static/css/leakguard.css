@@ -187,9 +187,9 @@ main { flex: 1; padding-block: var(--lg-space-5); }
 .lg-message { padding: var(--lg-space-3); margin-bottom: var(--lg-space-4); }
 
 /* Urgency. Ink text keeps contrast high; the colour is an extra signal. */
-.lg-badge-safe, .lg-decision-safe { --lg-urgency: var(--lg-safe); }
-.lg-badge-soon, .lg-decision-soon { --lg-urgency: var(--lg-soon); }
-.lg-badge-due, .lg-decision-due { --lg-urgency: var(--lg-due); }
+.lg-badge-safe, .lg-decision-safe, .lg-urgency-safe { --lg-urgency: var(--lg-safe); }
+.lg-badge-soon, .lg-decision-soon, .lg-urgency-soon { --lg-urgency: var(--lg-soon); }
+.lg-badge-due, .lg-decision-due, .lg-urgency-due { --lg-urgency: var(--lg-due); }
 .lg-badge {
   display: inline-flex;
   align-items: center;
@@ -253,6 +253,34 @@ main { flex: 1; padding-block: var(--lg-space-5); }
 .lg-row-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lg-facts dt { color: var(--lg-muted); font-size: var(--lg-text-small); font-weight: 400; }
 .lg-facts dd { margin-bottom: var(--lg-space-3); }
+
+.lg-row-end { display: flex; flex-direction: column; align-items: flex-end; gap: var(--lg-space-1); }
+@media (min-width: 768px) {
+  .lg-row-end { flex-direction: row; align-items: center; gap: var(--lg-space-3); }
+}
+
+/* Dashboard */
+.lg-headline { max-width: 30ch; }
+@media (min-width: 768px) {
+  .lg-headline { font-size: var(--lg-text-charge); }
+}
+.lg-add { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--lg-space-3); margin-top: var(--lg-space-4); }
+.lg-quick { flex: 1 1 18rem; max-width: 36rem; }
+.lg-quick-row { display: flex; gap: var(--lg-space-2); }
+.lg-decision + .lg-decision { margin-top: var(--lg-space-3); }
+.lg-chart { position: relative; height: 220px; margin-top: var(--lg-space-3); }
+
+/* The deadline line: 14 equal days. On narrow screens it scrolls sideways. */
+.lg-line { position: relative; overflow-x: auto; background: var(--lg-surface); border: 1px solid var(--lg-rule); border-radius: var(--lg-radius-panel); }
+.lg-line-days { display: grid; grid-template-columns: repeat(14, minmax(76px, 1fr)); padding-top: var(--lg-space-3); }
+.lg-line-day { display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-size: var(--lg-text-small); }
+.lg-line-markers { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--lg-space-2); min-height: 72px; padding-bottom: var(--lg-space-2); }
+.lg-line-marker { display: flex; flex-direction: column; align-items: center; max-width: 72px; font-weight: 700; }
+.lg-line-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+/* A charge day has a thicker line in the urgency colour. */
+.lg-line-date { height: 44px; border-top: 2px solid var(--lg-ink); padding-top: 12px; color: var(--lg-muted); }
+.lg-line-charge .lg-line-date { border-top: 6px solid var(--lg-urgency); padding-top: var(--lg-space-2); color: var(--lg-ink); font-weight: 700; }
+.lg-line-day:first-child .lg-line-date { color: var(--lg-ink); font-weight: 700; }
 
 /* Style guide swatches */
 .lg-swatch { width: 40px; height: 40px; flex: none; border: 1px solid var(--lg-muted); border-radius: var(--lg-radius-control); }

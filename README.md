@@ -57,6 +57,8 @@ It checks every 30 seconds and prints one line for each email it sends, so a qui
 
 If an email fails, it is tried again after 20 and 60 seconds and then marked as failed. Reminders that come due while the worker is stopped go out when it starts again, unless the trial has already ended. Results are in `/admin/` under Reminders and Email logs.
 
+The worker also moves the renewal date of regular subscriptions on after each charge, so the next reminder is planned without a visit to the site.
+
 ## Run the tests
 
 ```powershell
@@ -94,7 +96,7 @@ With `DEBUG=False`, run `python manage.py collectstatic --noinput` first, and ag
 | `accounts/` | User model, sign up, login, profile, account deletion |
 | `core/` | Start page, money format, privacy note, style guide, test email command |
 | `guides/` | Services, cancel guides and the service picker |
-| `subscriptions/` | Trials and regular subscriptions: add, edit, delete, mark as cancelled, kept or not using |
+| `subscriptions/` | Trials and regular subscriptions. `dashboard.py` collects the dashboard data, `quick_add.py` reads a typed line, `lifecycle.py` handles passed dates, keep and snooze, `ics.py` makes the calendar file |
 | `reminders/` | Reminder settings, scheduling (`services.py`), sending (`sending.py`) and the `send_reminders` command |
 | `adminpanel/`, `feedback/` | Empty until their build phase |
 | `templates/` | HTML pages and emails |

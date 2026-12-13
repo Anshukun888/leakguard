@@ -1,4 +1,4 @@
 {% autoescape off %}Your {{ name }} subscription renews {{ subscription.next_charge_date|date:"l j F" }}. You will be charged {{ price }} unless you cancel.
 
-Open this subscription: {{ item_url }}
+Open cancel guide: {{ guide_url }}
 {% include "reminders/email/_links.txt" %}{% endautoescape %}

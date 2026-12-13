@@ -5,10 +5,13 @@
   <div class="lg-row-main">
     <a href="{% url 'subscriptions:detail' item.pk %}">{{ item.display_name }}</a>
     <div class="lg-small lg-muted lg-num">
-      {% if item.state != "active" %}{{ item.get_state_display }}
-      {% elif item.is_trial %}{% if item.end_has_passed %}Ended{% else %}Ends{% endif %} {{ item.trial_end_at|date:"D j M Y, g:i A" }}
+      {% if not item.is_tracked %}{{ item.get_state_display }}
+      {% elif item.is_trial %}Ends {{ item.trial_end_at|date:"D j M, g:i A" }}
       {% else %}Renews {{ item.next_charge_date|date:"D j M Y" }}{% endif %}
     </div>
   </div>
-  <span class="lg-num text-nowrap">{{ item.price|money:item.currency }}/{{ item.cycle_word }}</span>
+  <div class="lg-row-end">
+    {% if item.is_trial and item.is_tracked %}<span class="lg-badge lg-badge-{{ item.urgency }}">{{ item.time_left_words }}</span>{% endif %}
+    <span class="lg-num text-nowrap">{{ item.price|money:item.currency }}/{{ item.cycle_word }}</span>
+  </div>
 </li>

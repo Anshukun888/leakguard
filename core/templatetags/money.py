@@ -2,7 +2,8 @@ from django import template
 
 register = template.Library()
 
-SYMBOLS = {"USD": "$", "NPR": "Rs ", "INR": "₹", "EUR": "€", "GBP": "£"}
+# \xa0 is a space that never breaks the line, so "Rs" stays next to its number.
+SYMBOLS = {"USD": "$", "NPR": "Rs\xa0", "INR": "₹", "EUR": "€", "GBP": "£"}
 # Rupee prices are normally written without ".00".
 HIDE_ZERO_DECIMALS = ("NPR", "INR")
 

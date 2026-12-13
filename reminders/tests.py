@@ -191,8 +191,11 @@ class ChangeScheduleTests(ReminderTestCase):
         for state in ("cancelled", "kept", "ended"):
             with self.subTest(state=state):
                 Subscription.objects.all().delete()
-                mark_state(self.trial(ktm(9, 10)), state)
-                self.assertEqual(self.times(), [])
+                with at(NOW):
+                    mark_state(self.trial(ktm(9, 10)), state)
+                # A kept trial is now a regular subscription with its own reminder.
+                kept = [(Type.RENEWAL, ktm(6, 8))] if state == "kept" else []
+                self.assertEqual(self.times(), kept)
                 self.assertEqual(len(self.times(Status.CANCELLED)), 3)
 
     def test_cancel_pending_leaves_sent_reminders_alone(self):
@@ -428,7 +431,7 @@ class EmailContentTests(ReminderTestCase):
             message.subject, "Your Internet subscription renews in 3 days (LeakGuard)"
         )
         self.assertIn("Your Internet subscription renews Friday 20 March.", message.body)
-        self.assertIn("Rs 1,500/month", message.body)
+        self.assertIn("Rs\xa01,500/month", message.body)
 
     def test_times_are_in_the_users_time_zone(self):
         self.change_settings(timezone="UTC")

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -7,6 +8,7 @@ from django.db import models
 from django.utils import timezone
 
 from core.choices import BillingCycle, Category, Currency
+from core.dates import days_until, days_until_words
 from guides.models import Service
 from guides.templatetags.service_logos import INK
 
@@ -49,6 +51,8 @@ class Subscription(models.Model):
     )
     trial_end_at = models.DateTimeField(null=True, blank=True)  # trials only
     next_charge_date = models.DateField(null=True, blank=True)  # regular only
+    # The day of the month they pay on. See next_renewal() in lifecycle.py.
+    renewal_day = models.PositiveSmallIntegerField(null=True, blank=True)
 
     state = models.CharField(max_length=10, choices=State.choices, default=State.ACTIVE)
     decision_at = models.DateTimeField(null=True, blank=True)
@@ -103,8 +107,62 @@ class Subscription(models.Model):
         return self.is_trial and self.trial_end_at <= timezone.now()
 
     @property
+    def is_tracked(self):
+        """Costs money now or soon, so it gets reminders. TRACKED is the same for filter()."""
+        kept = self.state == self.State.KEPT and not self.is_trial
+        return self.state == self.State.ACTIVE or kept
+
+    @property
+    def needs_answer(self):
+        """The trial ended before the user decided anything."""
+        return self.is_trial and self.state == self.State.ENDED and self.decision_at is None
+
+    # --- Time left in a trial ---
+
+    @property
+    def days_left(self):
+        return days_until(timezone.localtime(self.trial_end_at).date())
+
+    @property
+    def ends_words(self):
+        """For "Your trial ends ...": today, tomorrow or in 5 days."""
+        return days_until_words(timezone.localtime(self.trial_end_at).date())
+
+    @property
+    def time_left_words(self):
+        """For the urgency badge."""
+        if self.days_left <= 0:
+            return "Ends today"
+        return "1 day left" if self.days_left == 1 else f"{self.days_left} days left"
+
+    @property
+    def urgency(self):
+        """The end of the CSS class: due is red, soon is amber, safe is green."""
+        if self.days_left <= 1:
+            return "due"
+        return "soon" if self.days_left <= 7 else "safe"
+
+    @property
+    def latest_snooze(self):
+        return self.trial_end_at - timedelta(hours=1)
+
+    @property
+    def can_snooze(self):
+        return timezone.now() < self.latest_snooze
+
+    @property
+    def is_snoozed(self):
+        return self.snoozed_until is not None and self.snoozed_until > timezone.now()
+
+    @property
     def possible_decisions(self):
         """The states a user can choose. "Kept" only makes sense for a trial."""
         if self.is_trial:
             return [self.State.CANCELLED, self.State.KEPT, self.State.ENDED]
         return [self.State.CANCELLED, self.State.ENDED]
+
+
+# The same rule as Subscription.is_tracked, for use in filter().
+TRACKED = models.Q(state=Subscription.State.ACTIVE) | models.Q(
+    state=Subscription.State.KEPT, kind=Subscription.Kind.REGULAR
+)

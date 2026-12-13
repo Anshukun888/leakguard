@@ -1,0 +1,24 @@
+{% load money service_logos %}
+{# The next 14 days. The picture is hidden from screen readers, which get the list instead. #}
+<section class="lg-section" aria-labelledby="line-title">
+  <h2 id="line-title">Trials ending in the next 14 days</h2>
+  <div class="lg-line" role="region" aria-labelledby="line-title" tabindex="0">
+    <ul class="visually-hidden">
+      {% for item in line_trials %}
+      <li>{{ item.trial_end_at|date:"l j F" }}: {{ item.display_name }}, {{ item.price|money:item.currency }}, {{ item.time_left_words }}</li>
+      {% endfor %}
+    </ul>
+    <div class="lg-line-days" aria-hidden="true">
+      {% for day in line %}
+      <div class="lg-line-day{% if day.trials %} lg-line-charge lg-urgency-{{ day.trials.0.urgency }}{% endif %}">
+        <div class="lg-line-markers">
+          {% for item in day.trials %}
+          <div class="lg-line-marker" title="{{ item.display_name }}">{% service_logo item.logo_source %}<span class="lg-line-name">{{ item.display_name }}</span><span class="lg-num">{{ item.price|money:item.currency }}</span></div>
+          {% endfor %}
+        </div>
+        <div class="lg-line-date lg-num">{% if forloop.first %}Today{% else %}{{ day.date|date:"D j" }}{% endif %}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>

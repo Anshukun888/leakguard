@@ -14,8 +14,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
+from core.dates import days_until_words
 from core.templatetags.money import money
-from subscriptions.models import Subscription
+from subscriptions.lifecycle import catch_up_renewals
 
 from .models import EmailLog, Reminder, WorkerHeartbeat
 from .services import settings_for
@@ -82,6 +83,7 @@ def send_due_reminders(write):
             sent += 1
             save_heartbeat(last_check_at=timezone.now(), last_sent_count=sent, last_error="")
             write(f"Sent {reminder.type} reminder to {address}")
+    catch_up_renewals()  # last, so reminders for the old date were handled first
     return sent
 
 
@@ -145,19 +147,12 @@ def skip_reason(reminder):
         return "The user turned off all reminders."
     if subscription.mute_reminders:
         return "This subscription is muted."
-    if subscription.state != Subscription.State.ACTIVE:
+    if not subscription.is_tracked:
         return f"The subscription is marked as {subscription.get_state_display().lower()}."
     return ""
 
 
 # --- The email ---------------------------------------------------------------
-
-
-def days_left_words(last_day):
-    days = (last_day - timezone.localdate()).days
-    if days <= 0:
-        return "today"
-    return "tomorrow" if days == 1 else f"in {days} days"
 
 
 def build_email(reminder, address):
@@ -170,18 +165,18 @@ def build_email(reminder, address):
     with timezone.override(ZoneInfo(settings_for(reminder.user).timezone)):
         if subscription.is_trial:
             template = "trial_reminder"
-            last_day = timezone.localtime(subscription.trial_end_at).date()
-            subject = f"Your {name} trial ends {days_left_words(last_day)} (LeakGuard)"
+            subject = f"Your {name} trial ends {subscription.ends_words} (LeakGuard)"
         else:
             template = "renewal_reminder"
-            when = days_left_words(subscription.next_charge_date)
+            when = days_until_words(subscription.next_charge_date)
             subject = f"Your {name} subscription renews {when} (LeakGuard)"
         context = {
             "name": name,
             "subscription": subscription,
             "price": f"{price}/{subscription.cycle_word}",
-            # Phase 5 adds the cancel guide and calendar links when those pages exist.
             "item_url": site + reverse("subscriptions:detail", args=[subscription.pk]),
+            "guide_url": site + reverse("subscriptions:cancel_guide", args=[subscription.pk]),
+            "calendar_url": site + reverse("subscriptions:calendar", args=[subscription.pk]),
             "settings_url": site + reverse("reminders:settings"),
             "turn_off_url": site + reverse("reminders:off"),
         }

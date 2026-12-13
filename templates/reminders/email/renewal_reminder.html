@@ -1,3 +1,2 @@
 {% extends "reminders/email/_layout.html" %}
 {% block facts %}<p style="margin:0 0 24px;">Your {{ name }} subscription renews {{ subscription.next_charge_date|date:"l j F" }}. <strong>You will be charged {{ price }} unless you cancel.</strong></p>{% endblock %}
-{% block button %}Open this subscription{% endblock %}

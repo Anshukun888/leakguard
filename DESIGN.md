@@ -109,6 +109,8 @@ Open it at 360 px and 1280 px wide. Ask: does it use only the D2 colours and D3 
 
 - **Urgency badge** (`.lg-badge` + `.lg-badge-safe`, `-soon` or `-due`): ink text with a coloured dot and border. The text is ink because `--lg-soon` is only 4.4:1 on white, below the 4.5:1 that D9 requires for text.
 - **Decision panel** (`.lg-decision` + `-safe`, `-soon` or `-due`): white, 8px radius, 4px left border in the urgency colour, no shadow.
+- **Deadline line** (`.lg-line`): 14 equal days from today on a white panel. A 2px ink line runs under the markers (logo, name, amount). A day with a charge has a 6px line in the urgency colour and a bold date. It scrolls sideways on phones. Screen readers get a text list.
+- **Charge headline** (`.lg-headline`): the largest text on the dashboard, 2.25rem from 768px and 1.5rem on phones.
 - **Buttons**: `.btn-primary` is filled ink, `.btn-outline-primary` is white with an ink border. Hover underlines the label. There is no red button, because red means urgency only.
 - **Form fields**: label above, help text below. Borders use `--lg-muted`, because `--lg-rule` is too faint to mark a control. An error gets a 2px ink border and a bold message, not an urgency colour.
 - **Service tile** (`.lg-tile` in `.lg-tiles`): logo and name, 1px rule border, 2 columns on phones and 4 from 768px. The chosen tile gets a 2px ink border.

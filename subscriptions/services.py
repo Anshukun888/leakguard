@@ -2,8 +2,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from guides.models import Service
-from reminders.services import cancel_pending, schedule_reminders
+from reminders.services import schedule_reminders
 
+from .lifecycle import turn_into_regular
 from .models import Subscription
 
 
@@ -32,6 +33,10 @@ def new_subscription(user, kind, service_slug="", custom_name=None):
 def save_form(form):
     """Save the add or edit form and bring the reminders up to date."""
     subscription = form.save()
+    if subscription.needs_answer and not subscription.end_has_passed:
+        # It ended by itself, and the user now says it ends later.
+        subscription.state = Subscription.State.ACTIVE
+        subscription.save()
     schedule_reminders(subscription)
     return subscription
 
@@ -46,27 +51,14 @@ def set_muted(subscription, muted):
 @transaction.atomic
 def mark_state(subscription, state):
     """Record what the user decided. Choosing the same state again changes nothing."""
-    if subscription.state == state:
+    if subscription.state == state and not subscription.needs_answer:
         return
     now = timezone.now()
     subscription.state = state
     subscription.decision_at = now
     subscription.cancelled_at = now if state == Subscription.State.CANCELLED else None
+    if state == Subscription.State.KEPT:
+        turn_into_regular(subscription)
     subscription.save()
-    cancel_pending(subscription)
-
-
-def lists_for_home(user):
-    """A user's items in the three groups shown on the start page."""
-    items = list(Subscription.objects.filter(user=user).select_related("service"))
-    active = [item for item in items if item.state == Subscription.State.ACTIVE]
-    return {
-        "trials": sorted(
-            (item for item in active if item.is_trial), key=lambda item: item.trial_end_at
-        ),
-        "regular": sorted(
-            (item for item in active if not item.is_trial),
-            key=lambda item: item.next_charge_date,
-        ),
-        "decided": [item for item in items if item.state != Subscription.State.ACTIVE],
-    }
+    # This stops the old reminders. A kept item also gets a renewal reminder.
+    schedule_reminders(subscription)

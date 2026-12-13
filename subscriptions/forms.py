@@ -65,6 +65,7 @@ class TrialForm(SubscriptionForm):
             return old_end
         # Set it now, or the model's clean() would also say the date is missing.
         self.instance.trial_end_at = new_end
+        self.instance.snoozed_until = None  # the snooze belonged to the old date
         if new_end <= timezone.now():
             raise forms.ValidationError("Pick an end date in the future.")
         return new_end
@@ -103,6 +104,7 @@ class RegularForm(SubscriptionForm):
             return new_date
         # Set it now, or the model's clean() would also say the date is missing.
         self.instance.next_charge_date = new_date
+        self.instance.renewal_day = new_date.day
         if new_date < timezone.localdate():
             raise forms.ValidationError("Pick a renewal date that is today or later.")
         return new_date

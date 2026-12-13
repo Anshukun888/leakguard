@@ -1,6 +1,6 @@
 from django.shortcuts import render
 
-from subscriptions.services import lists_for_home
+from subscriptions.dashboard import dashboard_context
 
 from .decorators import staff_required
 
@@ -17,9 +17,10 @@ COLOURS = [
 
 
 def home(request):
-    """Simple start page. Phase 5 adds the dashboard, Phase 7 the landing page."""
-    context = lists_for_home(request.user) if request.user.is_authenticated else {}
-    return render(request, "core/home.html", context)
+    """The dashboard, or a simple start page when logged out (Phase 7: landing page)."""
+    if request.user.is_authenticated:
+        return render(request, "subscriptions/dashboard.html", dashboard_context(request.user))
+    return render(request, "core/home.html")
 
 
 def privacy(request):
