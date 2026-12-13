@@ -1,0 +1,1 @@
+<span class="lg-status {% if account.is_suspended or not account.is_active %}lg-status-stopped{% else %}lg-status-running{% endif %}">{% if account.is_suspended %}Suspended{% elif not account.is_active %}Turned off{% else %}Active{% endif %}</span>

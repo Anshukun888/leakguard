@@ -1,0 +1,41 @@
+{% extends "adminpanel/base.html" %}
+
+{% block title %}Feedback - LeakGuard admin{% endblock %}
+
+{% block page %}
+<div class="lg-admin-head">
+  <h1>Feedback</h1>
+  <a class="btn btn-outline-primary" href="{% url 'feedback:export' %}">Export CSV</a>
+</div>
+{% if stats.total %}<p>Average rating <strong>{{ stats.average|floatformat:1 }} of 5</strong>, from {{ stats.total }} answer{{ stats.total|pluralize }}.</p>{% endif %}
+{% include "adminpanel/_filters.html" %}
+
+{% if rows %}
+<div class="table-responsive" tabindex="0" role="region" aria-label="Feedback">
+  <table class="table lg-table">
+    <thead><tr><th scope="col">Rating</th><th scope="col">Message</th><th scope="col">Status</th><th scope="col">Date</th><th scope="col">Action</th></tr></thead>
+    <tbody>
+      {% for item in rows %}
+      <tr>
+        <td class="text-nowrap">{{ item.rating }} of 5</td>
+        <td class="lg-admin-message">{{ item.message|linebreaksbr }}</td>
+        <td>{% if item.is_reviewed %}<span class="lg-status lg-status-running">Reviewed</span>{% else %}<span class="lg-status">New</span>{% endif %}</td>
+        <td class="text-nowrap">{{ item.created_at|date:"j M Y" }}</td>
+        <td>
+          <div class="d-flex gap-2">
+            {% if not item.is_reviewed %}<form method="post" action="{% url 'adminpanel:feedback_review' item.pk %}">{% csrf_token %}<button class="btn btn-outline-primary text-nowrap" type="submit" aria-label="Mark reviewed: feedback {{ item.pk }}">Mark reviewed</button></form>{% endif %}
+            <a class="btn btn-outline-primary" href="{% url 'adminpanel:feedback_delete' item.pk %}" aria-label="Delete feedback {{ item.pk }}">Delete</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "adminpanel/_pages.html" %}
+{% elif filters %}
+<p>No feedback has this rating. Clear the filter to see the rest.</p>
+{% else %}
+<p>No feedback yet. People send it with the "Give feedback" link at the bottom of each page.</p>
+{% endif %}
+{% endblock %}

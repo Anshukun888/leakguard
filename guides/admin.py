@@ -2,7 +2,13 @@ from django.contrib import admin
 
 from adminpanel.audit import AuditedAdminMixin
 
-from .models import CancelGuide, Service
+from .models import CancelGuide, Category, Service
+
+
+@admin.register(Category)
+class CategoryAdmin(AuditedAdminMixin, admin.ModelAdmin):
+    list_display = ["name", "slug", "sort_order"]
+    prepopulated_fields = {"slug": ["name"]}
 
 
 class CancelGuideInline(admin.StackedInline):
@@ -19,9 +25,6 @@ class ServiceAdmin(AuditedAdminMixin, admin.ModelAdmin):
     prepopulated_fields = {"slug": ["name"]}
     inlines = [CancelGuideInline]
 
-    def audit_target(self, service):
-        return f"Service: {service.name}"
-
 
 @admin.register(CancelGuide)
 class CancelGuideAdmin(AuditedAdminMixin, admin.ModelAdmin):
@@ -32,6 +35,3 @@ class CancelGuideAdmin(AuditedAdminMixin, admin.ModelAdmin):
     @admin.display(description="Needs review")
     def review_needed(self, guide):
         return "Yes" if guide.needs_review else "No"
-
-    def audit_target(self, guide):
-        return f"Cancel guide: {guide.service.name}"

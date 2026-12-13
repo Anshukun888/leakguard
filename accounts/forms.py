@@ -1,5 +1,9 @@
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
+from django.contrib.auth.forms import (
+    AuthenticationForm,
+    BaseUserCreationForm,
+    SetPasswordForm,
+)
 
 from core.forms import BootstrapFormMixin
 
@@ -47,6 +51,18 @@ class LoginForm(BootstrapFormMixin, AuthenticationForm):
         super().confirm_login_allowed(user)
         if user.is_suspended:
             raise forms.ValidationError(self.error_messages["suspended"], code="suspended")
+
+
+class NewPasswordForm(BootstrapFormMixin, SetPasswordForm):
+    """Opened from the link in the password reset email."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["new_password1"].help_text = (
+            "At least 8 characters, not only numbers, and not a common password."
+        )
+        self.fields["new_password2"].label = "New password again"
+        self.fields["new_password2"].help_text = ""
 
 
 class ProfileForm(LowercaseEmailMixin, BootstrapFormMixin, forms.ModelForm):

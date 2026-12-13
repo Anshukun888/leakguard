@@ -1,4 +1,0 @@
-{% extends "reminders/email/_layout.html" %}
-{% block facts %}<p style="margin:0 0 16px;">You added your {{ name }} trial to LeakGuard. It ends {{ subscription.trial_end_at|date:"l j F" }} at {{ subscription.trial_end_at|date:"g:i A" }}. <strong>You will be charged {{ price }} unless you cancel.</strong></p>
-{% if coming %}<p style="margin:0 0 4px;">We will email you again on:</p>
-<ul style="margin:0 0 24px;padding-left:24px;">{% for item in coming %}<li>{{ item.remind_at|date:"l j F, g:i A" }}</li>{% endfor %}</ul>{% else %}<p style="margin:0 0 24px;">No other email is planned before it ends, so decide now.</p>{% endif %}{% endblock %}

@@ -1,0 +1,8 @@
+{# The filter form above a list. Needs "form" and "filters" from list_page(). #}
+<form method="get" novalidate class="lg-filters">
+  {% include "core/_form_fields.html" %}
+  <div class="lg-actions">
+    <button class="btn btn-outline-primary" type="submit">Filter</button>
+    {% if filters %}<a class="btn btn-outline-primary" href="{{ request.path }}">Clear</a>{% endif %}
+  </div>
+</form>

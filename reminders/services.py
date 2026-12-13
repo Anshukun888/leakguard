@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from django.db import transaction
 from django.utils import timezone
 
+from core.models import SiteSettings
 from subscriptions.models import TRACKED, Subscription
 
 from .models import Reminder, ReminderSettings
@@ -29,7 +30,8 @@ def settings_for(user):
     try:
         return user.reminder_settings
     except ReminderSettings.DoesNotExist:
-        return ReminderSettings.objects.get_or_create(user=user)[0]
+        defaults = {"send_time": SiteSettings.load().default_send_time}
+        return ReminderSettings.objects.get_or_create(user=user, defaults=defaults)[0]
 
 
 def make_key(subscription, reminder_type, deadline_at):
@@ -87,10 +89,11 @@ def schedule_reminders(subscription):
     unwanted = subscription.reminders.filter(status=Status.PENDING).exclude(
         dedupe_key__in=[item.key for item in planned]
     )
+    unwanted = unwanted.exclude(type__in=Reminder.NOTICES)
     if subscription.is_trial:
         unwanted = unwanted.exclude(
             type=Type.SNOOZE, deadline_at=subscription.trial_end_at
-        ).exclude(type=Type.TRIAL_ADDED)
+        )
     unwanted.update(status=Status.CANCELLED)
 
     # 2. Create what is missing, and move what has a new time.
@@ -122,24 +125,24 @@ def schedule_reminders(subscription):
             )
 
 
-def confirm_new_trial(subscription):
-    """One email right after a trial is added. It lists when the reminders come.
-
-    It shows people that their address works, and it is the only email for a
-    trial that ends too soon for the normal reminders.
-    """
-    deadline = subscription.trial_end_at
-    Reminder.objects.get_or_create(
-        dedupe_key=make_key(subscription, Type.TRIAL_ADDED, deadline),
-        defaults={
-            "subscription": subscription,
-            "user": subscription.user,
-            "type": Type.TRIAL_ADDED,
-            "remind_at": timezone.now(),
-            "deadline_at": deadline,
-        },
+def add_notice(subscription, notice):
+    """An email that goes out now, because the user added, changed or deleted something."""
+    now = timezone.now()
+    useless_after = now + timedelta(days=1)
+    if subscription.is_trial and notice != Type.DELETED:
+        useless_after = min(useless_after, subscription.trial_end_at)
+    # An older notice that is still waiting would now say the wrong thing.
+    subscription.reminders.filter(status=Status.PENDING, type__in=Reminder.NOTICES).update(
+        status=Status.CANCELLED
     )
-
+    return Reminder.objects.create(
+        dedupe_key=f"{subscription.id}:{notice}:{now.timestamp()}",
+        subscription=subscription,
+        user=subscription.user,
+        type=notice,
+        remind_at=now,
+        deadline_at=useless_after,
+    )
 
 def cancel_pending(subscription):
     """Stop every reminder that has not been sent yet."""

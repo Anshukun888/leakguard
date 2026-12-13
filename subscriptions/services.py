@@ -1,10 +1,11 @@
 from django.db import transaction
 from django.utils import timezone
 
+from core.models import SiteSettings
 from guides.models import Service
 from reminders import sending
 from reminders.models import Reminder
-from reminders.services import confirm_new_trial, schedule_reminders
+from reminders.services import add_notice, schedule_reminders, settings_for
 
 from .lifecycle import turn_into_regular
 from .models import Subscription
@@ -17,49 +18,68 @@ def new_subscription(user, kind, service_slug="", custom_name=None):
     string when they chose it without typing a name in the search box.
     """
     service = Service.objects.filter(slug=service_slug, is_active=True).first()
+    site = SiteSettings.load()
     if service:
+        price, currency = service.typical_price, service.currency or site.default_currency
+        if currency not in site.allowed_currencies:
+            price, currency = None, site.default_currency  # the price was in the other currency
         return Subscription(
             user=user,
             kind=kind,
             service=service,
-            price=service.typical_price,
-            currency=service.currency or Subscription.currency.field.default,
+            price=price,
+            currency=currency,
             billing_cycle=service.default_cycle,
         )
     if custom_name is not None:
-        return Subscription(user=user, kind=kind, custom_name=custom_name.strip()[:80])
+        return Subscription(
+            user=user,
+            kind=kind,
+            custom_name=custom_name.strip()[:80],
+            currency=site.default_currency,
+        )
     return None
 
 
 @transaction.atomic
 def save_form(form):
     """Save the add or edit form and bring the reminders up to date."""
-    is_new = form.instance.pk is None
     subscription = form.save()
     if subscription.needs_answer and not subscription.end_has_passed:
         # It ended by itself, and the user now says it ends later.
         subscription.state = Subscription.State.ACTIVE
         subscription.save()
     schedule_reminders(subscription)
-    if is_new and subscription.is_trial:
-        confirm_new_trial(subscription)
     return subscription
 
 
-def send_new_trial_email(subscription):
-    """Send the "trial added" email now, without waiting for the worker.
+def send_notice(subscription, notice):
+    """Email the user now about what they just did. Returns a sentence for the page.
 
-    Returns False if it could not be sent. It then stays in the queue and the
-    worker tries again. Not inside a transaction: Gmail can take some seconds,
-    and the database must not be locked while we wait.
+    If Gmail fails, the email stays in the queue and the worker tries again. Do
+    not call this inside a transaction: Gmail can take some seconds, and the
+    database must not be locked while we wait.
     """
-    waiting = subscription.reminders.filter(
-        type=Reminder.Type.TRIAL_ADDED, status=Reminder.Status.PENDING
-    ).first()
-    if waiting is None:
-        return False
-    return sending.send_due_reminders(lambda line: None, is_worker=False, only=waiting.pk) == 1
+    deleted = notice == Reminder.Type.DELETED
+    settings = settings_for(subscription.user)
+    if not settings.email_enabled or subscription.mute_reminders:
+        return ""
+    if not subscription.is_tracked and not deleted:
+        return ""
+    reminder = add_notice(subscription, notice)
+    if sending.send_due_reminders(lambda line: None, is_worker=False, only=reminder.pk):
+        what = "a confirmation" if deleted else "the reminder dates"
+        return f" We emailed {what} to {settings.address}."
+    if deleted:
+        return f" The email to {settings.address} could not be sent."
+    return f" The email to {settings.address} did not go out yet. We will try again."
 
+
+def delete_with_notice(subscription):
+    """The email goes first, because deleting removes everything it needs."""
+    text = send_notice(subscription, Reminder.Type.DELETED)
+    subscription.delete()  # its reminders are deleted with it
+    return text
 
 @transaction.atomic
 def set_muted(subscription, muted):

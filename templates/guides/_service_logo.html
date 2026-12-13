@@ -1,4 +1,4 @@
 {# The letter is hidden behind the logo. If the image cannot load, onerror swaps them. #}
-<span class="lg-logo">{% load static %}
-  {% if service.logo_file %}{% with "logos/"|add:service.logo_file as path %}<img src="{% static path %}" alt="{{ service.name }} logo" width="40" height="40" onerror="this.hidden = true; this.nextElementSibling.hidden = false">{% endwith %}{% endif %}<span class="lg-logo-letter" style="background:{{ service.brand_color }};color:{{ text_colour }}" role="img" aria-label="{{ service.name }} logo"{% if service.logo_file %} hidden{% endif %}>{{ letter }}</span>
+<span class="lg-logo">
+  {% if service.logo_url %}<img src="{{ service.logo_url }}" alt="{{ service.name }} logo" width="40" height="40" onerror="this.hidden = true; this.nextElementSibling.hidden = false">{% endif %}<span class="lg-logo-letter" style="background:{{ service.brand_color }};color:{{ text_colour }}" role="img" aria-label="{{ service.name }} logo"{% if service.logo_url %} hidden{% endif %}>{{ letter }}</span>
 </span>

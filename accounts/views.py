@@ -3,10 +3,11 @@ import secrets
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordResetConfirmView
+from django.contrib.messages.views import SuccessMessageMixin
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils.crypto import constant_time_compare
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -14,13 +15,13 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from reminders.services import settings_for
 
 from . import google, services
-from .forms import LoginForm, ProfileForm, SignUpForm
+from .forms import LoginForm, NewPasswordForm, ProfileForm, SignUpForm
 
 
 @require_http_methods(["GET", "POST"])
 def signup(request):
     if request.user.is_authenticated:
-        return redirect("core:home")
+        return redirect(services.start_page(request.user))
     form = SignUpForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = form.save()
@@ -40,6 +41,9 @@ class EmailLoginView(LoginView):
     def get_context_data(self, **kwargs):
         return super().get_context_data(google_on=google.is_configured(), **kwargs)
 
+    def get_default_redirect_url(self):
+        return reverse(services.start_page(self.request.user))
+
     def get_initial(self):
         waiting = self.request.session.get("google_connect")
         return {"username": waiting["email"]} if waiting else {}
@@ -54,6 +58,15 @@ class EmailLoginView(LoginView):
                 self.request, "Google connected. From now on you can log in either way."
             )
         return super().form_valid(form)
+
+
+class ResetPasswordView(SuccessMessageMixin, PasswordResetConfirmView):
+    """The link in the password reset email opens this. Django checks the code in it."""
+
+    template_name = "accounts/reset_password.html"
+    form_class = NewPasswordForm
+    success_url = reverse_lazy("accounts:login")
+    success_message = "Password changed. Log in with the new one."
 
 
 # --- Continue with Google ----------------------------------------------------
@@ -76,7 +89,7 @@ def google_start(request):
         raise Http404
     next_page = request.POST.get("next", "")
     if not url_has_allowed_host_and_scheme(next_page, allowed_hosts={request.get_host()}):
-        next_page = reverse("core:home")
+        next_page = ""
     # Google sends the state back. If it matches, this browser really started the login.
     state = secrets.token_urlsafe(32)
     request.session["google_login"] = {"state": state, "next": next_page}
@@ -87,7 +100,7 @@ def google_start(request):
 def google_callback(request):
     """Google sends the person back here."""
     if request.user.is_authenticated:
-        return redirect("core:home")
+        return redirect(services.start_page(request.user))
     started = request.session.pop("google_login", None)
     if not started or not constant_time_compare(started["state"], request.GET.get("state", "")):
         return back_to_login(request, "That Google login is no longer valid. Try again.")
@@ -112,7 +125,7 @@ def google_callback(request):
         reason = "suspended" if user.is_suspended else "inactive"
         return back_to_login(request, LoginForm.error_messages[reason])
     login(request, user)
-    return redirect(started["next"])
+    return redirect(started["next"] or services.start_page(user))
 
 
 # --- Profile -----------------------------------------------------------------

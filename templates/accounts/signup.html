@@ -1,29 +1,23 @@
 {% extends "base.html" %}
 
 {% block title %}Create account - LeakGuard{% endblock %}
-{% block main_class %}lg-auth{% endblock %}
-{% block messages_class %}container pt-4{% endblock %}
+{% block main_class %}lg-ink lg-auth{% endblock %}
+{% block messages_class %}lg-auth-box{% endblock %}
 
 {% block content %}
-<div class="lg-auth-page">
-  <div class="lg-auth-form">
-    <h1 class="lg-auth-title">Create your account</h1>
-    {% include "accounts/_google.html" %}
+<div class="lg-auth-box">
+  <div class="lg-auth-card lg-auth-main">
+    <div class="lg-auth-strip" aria-hidden="true"><span class="lg-urgency-safe"></span><span class="lg-urgency-soon"></span><span class="lg-urgency-due"></span></div>
+    <p class="lg-auth-brand">LeakGuard</p>
+    <h1 class="lg-auth-title">Create account</h1>
+    <p class="lg-auth-intro">Get an email before each free trial ends.</p>
     <form method="post" novalidate>
       {% csrf_token %}
       {% include "core/_form_fields.html" %}
       <button class="btn btn-primary w-100" type="submit">Create account</button>
     </form>
-    <p class="mt-4 mb-0">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+    {% include "accounts/_google.html" %}
   </div>
-  <div class="lg-ink lg-auth-side">
-    <h2 class="lg-band-title">How LeakGuard works</h2>
-    <ol class="lg-steps">
-      <li><h3>Add a free trial</h3><p>Pick the service and type the date it ends.</p></li>
-      <li><h3>Get emails in time</h3><p>When you add it, 3 days before, 1 day before and on the final day.</p></li>
-      <li><h3>Keep it or cancel it</h3><p>LeakGuard shows cancel steps for popular services.</p></li>
-    </ol>
-    <p class="mb-0">It is free, and LeakGuard never asks for a card number or a bank login.</p>
-  </div>
+  <p class="lg-auth-card lg-auth-switch">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
 </div>
 {% endblock %}

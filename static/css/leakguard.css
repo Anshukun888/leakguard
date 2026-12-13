@@ -315,7 +315,7 @@ main { flex: 1; padding-block: var(--lg-space-5); }
 .lg-status-sent::before, .lg-status-running::before { background: var(--lg-safe); }
 .lg-status-failed::before, .lg-status-stopped::before { background: var(--lg-due); }
 
-/* Solid ink areas: landing page top and bottom, and beside the login and sign up forms */
+/* Solid ink areas: landing page top and bottom, and behind the login and sign up box */
 .lg-ink { background: var(--lg-ink); color: var(--lg-surface); --bs-heading-color: var(--lg-surface); }
 .lg-ink .btn { --bs-btn-border-color: var(--lg-surface); --bs-btn-hover-border-color: var(--lg-surface); --bs-btn-active-border-color: var(--lg-surface); }
 .lg-ink .btn-primary { --bs-btn-color: var(--lg-ink); --bs-btn-bg: var(--lg-surface); --bs-btn-hover-color: var(--lg-ink); --bs-btn-hover-bg: var(--lg-surface); --bs-btn-active-color: var(--lg-ink); --bs-btn-active-bg: var(--lg-paper); }
@@ -328,38 +328,59 @@ main { flex: 1; padding-block: var(--lg-space-5); }
 .lg-band { padding-block: var(--lg-space-5); }
 .lg-band-surface { background: var(--lg-surface); border-block: 1px solid var(--lg-rule); }
 .lg-band-title { font-size: var(--lg-text-page); text-wrap: balance; }
-.lg-hero { padding-block: var(--lg-space-5) calc(var(--lg-space-6) + var(--lg-space-5)); }
+.lg-hero { padding-block: var(--lg-space-5); }
+.lg-hero-over { padding-bottom: calc(var(--lg-space-6) + var(--lg-space-5)); }
 .lg-hero-title { margin: 0; font-size: var(--lg-text-charge); line-height: 1.1; text-wrap: balance; }
 .lg-lead { font-size: var(--lg-text-card); margin-bottom: var(--lg-space-4); }
-/* The picture of the dashboard starts inside the ink area. */
+/* The example dashboard starts inside the ink area. */
 .lg-hero-picture { margin-top: calc(-1 * var(--lg-space-6)); }
 .lg-close { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--lg-space-4); }
 .lg-close .lg-band-title { margin: 0; }
 @media (min-width: 768px) {
   .lg-band { padding-block: var(--lg-space-6); }
   .lg-band-title { font-size: var(--lg-text-charge); }
-  .lg-hero { padding-block: var(--lg-space-6) calc(2 * var(--lg-space-6)); }
+  .lg-hero { padding-block: var(--lg-space-6); }
+  .lg-hero-over { padding-bottom: calc(2 * var(--lg-space-6)); }
   .lg-hero-title { font-size: var(--lg-text-hero); }
 }
 @media (min-width: 992px) {
-  .lg-split { grid-template-columns: 7fr 5fr; gap: var(--lg-space-6); align-items: end; }
+  .lg-split { grid-template-columns: 7fr 5fr; gap: var(--lg-space-6); align-items: center; }
+  .lg-split-end { align-items: end; }
+  .lg-split-email, .lg-split-trust { grid-template-columns: 5fr 7fr; }
+  .lg-split-trust { align-items: start; }
+  .lg-split-guide { grid-template-columns: 1fr 1fr; }
+  /* The guide is on the left, so this section does not repeat the one above it. */
+  .lg-guide { order: -1; }
 }
 
-/* Login and sign up: the form on white, an ink area beside it (below it on phones) */
-.lg-auth { display: flex; flex-direction: column; padding-block: 0; }
-.lg-auth-page { flex: 1; display: grid; }
-.lg-auth-form { width: 100%; max-width: 30rem; margin-inline: auto; padding: var(--lg-space-5) var(--lg-space-3); }
-.lg-auth-title { font-size: var(--lg-text-charge); margin-bottom: var(--lg-space-4); }
-.lg-auth-side { padding: var(--lg-space-5) var(--lg-space-3); }
-.lg-auth-picture { display: none; }
-@media (min-width: 992px) {
-  .lg-auth-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .lg-auth-form { align-self: center; padding-block: var(--lg-space-6); }
-  .lg-auth-side { display: flex; flex-direction: column; justify-content: center; padding: var(--lg-space-6); }
-  .lg-auth-side > * { max-width: 30rem; }
-  .lg-auth-picture { display: block; width: 18rem; height: auto; margin-top: var(--lg-space-3); border-radius: var(--lg-radius-panel); }
+/* Login and sign up: one white box in the middle of an ink page. From 768px the
+   page shows rows of the deadline line; on phones the box would cover them. */
+.lg-auth { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--lg-space-5) var(--lg-space-3); }
+.lg-auth-box { width: 100%; max-width: 26rem; }
+.lg-auth-card { padding: var(--lg-space-4); background: var(--lg-surface); color: var(--lg-ink); --bs-heading-color: var(--lg-ink); border-radius: var(--lg-radius-panel); }
+/* A strip in the colours of the deadline line: plenty of time, soon, now */
+.lg-auth-main { position: relative; overflow: hidden; padding-top: calc(var(--lg-space-4) + var(--lg-space-2)); }
+.lg-auth-strip { position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr 1fr; height: 8px; }
+.lg-auth-strip span { background: var(--lg-urgency); }
+.lg-auth-brand { margin: 0 0 var(--lg-space-1); text-align: center; font-size: var(--lg-text-card); font-weight: 700; color: var(--lg-safe); }
+.lg-auth .lg-message { color: var(--lg-ink); }
+/* Buttons in the box keep their normal colours. */
+.lg-auth-card .btn { --bs-btn-border-color: var(--lg-ink); --bs-btn-hover-border-color: var(--lg-ink); --bs-btn-active-border-color: var(--lg-ink); }
+.lg-auth-card .btn-primary { --bs-btn-color: var(--lg-surface); --bs-btn-bg: var(--lg-safe); --bs-btn-border-color: var(--lg-safe); --bs-btn-hover-color: var(--lg-surface); --bs-btn-hover-bg: var(--lg-ink); --bs-btn-active-color: var(--lg-surface); --bs-btn-active-bg: var(--lg-ink); font-weight: 700; }
+.lg-auth-card .btn { padding-block: 11px; }
+.lg-auth-card .btn-outline-primary { --bs-btn-color: var(--lg-ink); --bs-btn-bg: var(--lg-surface); --bs-btn-hover-color: var(--lg-ink); --bs-btn-hover-bg: var(--lg-surface); --bs-btn-active-color: var(--lg-surface); --bs-btn-active-bg: var(--lg-ink); }
+.lg-auth-card .btn:focus-visible { outline-color: var(--lg-ink); }
+.lg-auth-card .lg-field { margin-bottom: var(--lg-space-3); }
+.lg-auth-card .form-control { padding-block: 10px; background-color: var(--lg-paper); }
+.lg-auth-card form > .btn-primary { margin-top: var(--lg-space-2); }
+.lg-auth-title { font-size: var(--lg-text-page); text-align: center; margin-bottom: var(--lg-space-4); }
+.lg-auth-intro { text-align: center; margin-top: calc(-1 * var(--lg-space-3)); }
+.lg-auth-switch { max-width: none; margin: var(--lg-space-3) 0 0; padding-block: var(--lg-space-3); text-align: center; }
+@media (min-width: 768px) {
+  .lg-auth { padding-block: var(--lg-space-6); background: var(--lg-ink) url("../img/login-lines.svg") center / cover no-repeat; }
+  .lg-auth-card { padding-inline: var(--lg-space-5); }
+  .lg-auth-main { padding-block: calc(var(--lg-space-5) + var(--lg-space-2)) var(--lg-space-5); }
 }
-
 /* When the emails go out, drawn like the deadline line */
 .lg-plan { list-style: none; margin: var(--lg-space-4) 0 0; padding: 0; display: grid; gap: var(--lg-space-3); }
 .lg-plan li { border-left: 6px solid var(--lg-urgency); padding-left: var(--lg-space-3); }
@@ -368,16 +389,43 @@ main { flex: 1; padding-block: var(--lg-space-5); }
 @media (min-width: 768px) {
   .lg-plan { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lg-plan li { border-left: 0; border-top: 6px solid var(--lg-urgency); padding: var(--lg-space-3) 0 0; }
+  .lg-plan-side { grid-template-columns: none; }
+  .lg-plan-side li { border-top: 0; border-left: 6px solid var(--lg-urgency); padding: 0 0 0 var(--lg-space-3); }
 }
 
-/* Numbered steps beside the sign up form */
-.lg-steps { margin: 0 0 var(--lg-space-4); padding-left: var(--lg-space-4); }
-.lg-steps li::marker { font-size: var(--lg-text-card); font-weight: 700; }
-.lg-steps h3 { font-size: var(--lg-text-card); margin-bottom: var(--lg-space-1); }
 .lg-tile-plain:hover { text-decoration: none; }
 
-/* Landing page: a real picture of the dashboard */
-.lg-screenshot { display: block; width: 100%; height: auto; border: 1px solid var(--lg-rule); border-radius: var(--lg-radius-panel); }
+/* Landing page: the example dashboard, email and cancel guide */
+.lg-example, .lg-mail { background: var(--lg-surface); border: 1px solid var(--lg-rule); border-radius: var(--lg-radius-panel); }
+.lg-example { padding: var(--lg-space-4) var(--lg-space-3); }
+.lg-example-charge { max-width: 30ch; margin-bottom: var(--lg-space-2); font-size: var(--lg-text-page); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.lg-example .lg-section { margin-top: var(--lg-space-4); }
+.lg-example .lg-section h2 { font-size: var(--lg-text-body); }
+.lg-mail p { max-width: none; }
+.lg-mail-head { padding: var(--lg-space-3) var(--lg-space-4); border-bottom: 1px solid var(--lg-rule); }
+.lg-mail-head p { margin: 0; }
+.lg-mail-subject { font-size: var(--lg-text-card); font-weight: 700; line-height: 1.2; }
+.lg-mail-body { padding: var(--lg-space-4); }
+.lg-mail-button { display: inline-block; padding: var(--lg-space-2) var(--lg-space-3); background: var(--lg-ink); color: var(--lg-surface); border-radius: var(--lg-radius-control); }
+.lg-mail-link { text-decoration: underline; }
+.lg-mail-foot { margin: var(--lg-space-4) 0 0; padding-top: var(--lg-space-3); border-top: 1px solid var(--lg-rule); color: var(--lg-muted); font-size: var(--lg-text-small); }
+.lg-guide { padding: var(--lg-space-4); background: var(--lg-paper); border: 1px solid var(--lg-rule); border-radius: var(--lg-radius-panel); }
+.lg-guide-title { display: flex; align-items: center; gap: var(--lg-space-2); margin-bottom: var(--lg-space-3); font-size: var(--lg-text-card); }
+.lg-steps { margin: 0 0 var(--lg-space-3); padding: 0; list-style: none; counter-reset: step; }
+.lg-steps li { display: flex; padding-block: var(--lg-space-3); border-top: 1px solid var(--lg-rule); counter-increment: step; }
+.lg-steps li::before { content: counter(step); flex: none; width: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lg-guide-logos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lg-space-3); margin: var(--lg-space-4) 0 0; padding: 0; list-style: none; }
+.lg-guide-logos li { display: flex; align-items: center; gap: var(--lg-space-2); }
+.lg-terms { margin: 0; border-top: 1px solid var(--lg-rule); }
+.lg-terms > div { padding-block: var(--lg-space-3); border-bottom: 1px solid var(--lg-rule); }
+.lg-terms dt { font-size: var(--lg-text-card); line-height: 1.2; }
+.lg-terms dd { margin: var(--lg-space-1) 0 0; }
+@media (min-width: 768px) {
+  .lg-example { padding: var(--lg-space-5); }
+  .lg-example-charge { font-size: var(--lg-text-charge); }
+  .lg-terms > div { display: grid; grid-template-columns: 2fr 3fr; gap: var(--lg-space-4); align-items: baseline; }
+  .lg-terms dd { margin: 0; }
+}
 
 /* Style guide swatches */
 .lg-swatch { width: 40px; height: 40px; flex: none; border: 1px solid var(--lg-muted); border-radius: var(--lg-radius-control); }

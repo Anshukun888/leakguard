@@ -2,6 +2,11 @@
 <div class="lg-field">
   {% if field.widget_type == "checkbox" %}
   <div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+  {% elif field.widget_type == "checkboxselectmultiple" %}
+  <fieldset>
+    <legend class="form-label fs-6">{{ field.label }}</legend>
+    {% for box in field %}<div class="form-check">{{ box.tag }} <label class="form-check-label" for="{{ box.id_for_label }}">{{ box.choice_label }}</label></div>{% endfor %}
+  </fieldset>
   {% else %}
   <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
   {{ field }}

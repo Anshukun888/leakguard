@@ -11,7 +11,7 @@ from django.template import Context, Template
 from django.test import TestCase
 from django.utils import timezone
 
-from .models import CancelGuide, Service
+from .models import CancelGuide, Category, Service
 from .services import match_service
 from .templatetags.service_logos import readable_text_colour
 
@@ -21,7 +21,8 @@ def seed():
 
 
 def make_service(name="Testflix", slug="testflix", **extra):
-    fields = {"category": "entertainment", "brand_color": "#112233", **extra}
+    category = Category.objects.get(slug="entertainment")
+    fields = {"category": category, "brand_color": "#112233", **extra}
     return Service.objects.create(name=name, slug=slug, **fields)
 
 

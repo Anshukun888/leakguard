@@ -1,0 +1,28 @@
+{% extends "adminpanel/base.html" %}
+
+{% block title %}Custom services - LeakGuard admin{% endblock %}
+
+{% block page %}
+<h1>Custom services</h1>
+<p>Names people typed because the service was not in the picker. Add the popular ones to the catalog.</p>
+
+{% if rows %}
+<div class="table-responsive" tabindex="0" role="region" aria-label="Custom services">
+  <table class="table lg-table">
+    <thead><tr><th scope="col">Name</th><th scope="col" class="text-end">People</th><th scope="col">Action</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.name }}</td>
+        <td class="text-end">{{ row.people }}</td>
+        <td>{% if row.in_catalog %}Already in the catalog{% else %}<a class="btn btn-outline-primary" href="{% url 'adminpanel:service_add' %}?name={{ row.name|urlencode }}" aria-label="Add to catalog: {{ row.name }}">Add to catalog</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>None yet. Nothing to add to the catalog.</p>
+{% endif %}
+<p class="lg-small lg-muted">A name appears when at least {{ people_per_name }} people typed it. A name that one person typed could be private, so it is never shown.</p>
+{% endblock %}

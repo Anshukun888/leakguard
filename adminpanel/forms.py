@@ -1,15 +1,79 @@
 from django import forms
+from django.utils import timezone
+from django.utils.text import slugify
 
+from accounts.forms import SignUpForm
+from accounts.models import User
+from core.choices import Currency
 from core.forms import BootstrapFormMixin
+from core.models import SiteSettings
+from feedback.models import Feedback
+from guides.models import CancelGuide, Category, Service
 from reminders.models import EmailLog
 
+from . import analytics
+from .models import AuditLog
+from .services import needs_review_filter
 
-class EmailLogFilterForm(BootstrapFormMixin, forms.Form):
-    """Every field is optional. apply() uses the ones that are filled in correctly."""
+# --- Filters above the lists. Every field is optional. -----------------------
 
+
+class FilterForm(BootstrapFormMixin, forms.Form):
+    def apply(self, rows):
+        """Use the fields that are filled in correctly."""
+        self.is_valid()
+        for name, value in self.cleaned_data.items():
+            if value not in ("", None):
+                rows = self.narrow(rows, name, value)
+        return rows
+
+    def narrow(self, rows, name, value):
+        return rows.filter(**{name: value})
+
+
+class UserFilterForm(FilterForm):
+    STATUSES = {
+        "active": {"is_suspended": False, "is_active": True},
+        "suspended": {"is_suspended": True},
+        "off": {"is_suspended": False, "is_active": False},
+    }
+    q = forms.CharField(label="Email contains", required=False)
     status = forms.ChoiceField(
-        required=False, choices=[("", "Any status"), *EmailLog.Status.choices]
+        required=False,
+        choices=[
+            ("", "Any status"),
+            ("active", "Active"),
+            ("suspended", "Suspended"),
+            ("off", "Turned off"),
+        ],
     )
+
+    def narrow(self, rows, name, value):
+        if name == "q":
+            return rows.filter(email__icontains=value)
+        return rows.filter(**self.STATUSES[value])
+
+
+class ServiceFilterForm(FilterForm):
+    q = forms.CharField(label="Name contains", required=False)
+    category = forms.ModelChoiceField(
+        Category.objects.all(), required=False, empty_label="Any category"
+    )
+
+    def narrow(self, rows, name, value):
+        return super().narrow(rows, "name__icontains" if name == "q" else name, value)
+
+
+class GuideFilterForm(FilterForm):
+    review = forms.ChoiceField(
+        label="Show", required=False, choices=[("", "All guides"), ("needed", "Needs review")]
+    )
+
+    def narrow(self, rows, name, value):
+        return rows.filter(needs_review_filter())
+
+
+class DateRangeForm(FilterForm):
     start = forms.DateField(
         label="From", required=False, widget=forms.DateInput(attrs={"type": "date"})
     )
@@ -24,13 +88,230 @@ class EmailLogFilterForm(BootstrapFormMixin, forms.Form):
             self.add_error("end", "Pick an end date on or after the start date.")
         return answers
 
-    def apply(self, logs):
-        self.is_valid()
-        answers = self.cleaned_data
-        if answers.get("status"):
-            logs = logs.filter(status=answers["status"])
-        if answers.get("start"):
-            logs = logs.filter(created_at__date__gte=answers["start"])
-        if answers.get("end"):
-            logs = logs.filter(created_at__date__lte=answers["end"])
-        return logs
+
+class EmailLogFilterForm(DateRangeForm):
+    LOOKUPS = {"start": "created_at__date__gte", "end": "created_at__date__lte"}
+    field_order = ["status", "start", "end"]
+    status = forms.ChoiceField(
+        required=False, choices=[("", "Any status"), *EmailLog.Status.choices]
+    )
+
+    def narrow(self, rows, name, value):
+        return super().narrow(rows, self.LOOKUPS.get(name, name), value)
+
+
+class AnalyticsForm(DateRangeForm):
+    """The dates above the charts. Without dates the page shows the last 12 weeks or months."""
+
+    MOST_DAYS = 731
+    view = forms.ChoiceField(
+        required=False,
+        choices=[("weekly", "Weekly"), ("monthly", "Monthly")],
+        widget=forms.HiddenInput,
+    )
+
+    def clean(self):
+        answers = super().clean()
+        start, end = answers.get("start"), answers.get("end")
+        if self.errors:
+            return answers
+        today = timezone.localdate(timezone=analytics.ZONE)
+        if bool(start) != bool(end):
+            self.add_error("end" if start else "start", "Pick both dates.")
+        elif start and end > today:
+            self.add_error("end", "Pick today or an earlier date.")
+        elif start and start.year < 2000:
+            self.add_error("start", "Pick a date after 1999.")
+        elif start and (end - start).days >= self.MOST_DAYS:
+            self.add_error("start", "Pick at most 2 years.")
+        return answers
+
+    def period(self):
+        """What to show. Wrong dates are explained under the field and not used."""
+        correct = self.is_valid()
+        monthly = self.cleaned_data.get("view") == "monthly"
+        if not correct:
+            return analytics.choose_period(monthly)
+        return analytics.choose_period(
+            monthly, self.cleaned_data["start"], self.cleaned_data["end"]
+        )
+
+
+class FeedbackFilterForm(FilterForm):
+    rating = forms.ChoiceField(
+        required=False, choices=[("", "Any rating"), *Feedback.Rating.choices]
+    )
+
+
+class AuditFilterForm(FilterForm):
+    admin = forms.ModelChoiceField(User.objects.none(), required=False, empty_label="Any admin")
+    action = forms.ChoiceField(
+        required=False, choices=[("", "Any action"), *AuditLog.Action.choices]
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["admin"].queryset = User.objects.filter(audit_logs__isnull=False).distinct()
+
+
+# --- Add and edit forms ------------------------------------------------------
+
+
+class NameAndSlugMixin:
+    """For services and categories: no double names, and an empty slug is made from the name."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["slug"].required = False
+        self.fields["slug"].help_text = (
+            "Short name used in addresses, such as youtube-premium. Blank makes one for you."
+        )
+
+    def clean_name(self):
+        name = " ".join(self.cleaned_data["name"].split())
+        others = self._meta.model.objects.exclude(pk=self.instance.pk)
+        if others.filter(name__iexact=name).exists():
+            raise forms.ValidationError(f"{name} is already in the list. Use another name.")
+        return name
+
+    def clean_slug(self):
+        slug = self.cleaned_data["slug"] or slugify(self.cleaned_data.get("name", ""))
+        if not slug and "name" in self.cleaned_data:  # an empty name has its own message
+            raise forms.ValidationError("Type a slug with the letters a to z or numbers.")
+        return slug
+
+
+class ServiceForm(NameAndSlugMixin, BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = Service
+        fields = [
+            "name",
+            "slug",
+            "category",
+            "region",
+            "aliases",
+            "brand_color",
+            "uploaded_logo",
+            "default_cycle",
+            "website",
+            "sort_order",
+            "is_active",
+        ]
+        labels = {
+            "brand_color": "Brand colour",
+            "default_cycle": "Usual billing",
+            "is_active": "Active",
+        }
+        help_texts = {
+            "brand_color": "A hex colour such as #1ED760. It is behind the letter "
+            "when there is no logo.",
+            "website": "Optional. Starts with https://",
+            "sort_order": "Lower numbers come first in the picker.",
+            "is_active": "Untick to hide the service from the picker. Nothing is deleted.",
+        }
+        error_messages = {
+            "name": {"required": "Enter the name of the service."},
+            "category": {"required": "Choose a category."},
+            "brand_color": {"required": "Enter a hex colour such as #1ED760."},
+        }
+        widgets = {"uploaded_logo": forms.ClearableFileInput(attrs={"accept": ".svg,.png"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].empty_label = "Choose a category"
+        self.fields["uploaded_logo"].widget.clear_checkbox_label = "Remove the uploaded logo"
+
+    def clean_brand_color(self):
+        # Checked here already, so a wrong colour never reaches the preview of the tile.
+        colour = self.cleaned_data["brand_color"]
+        Service._meta.get_field("brand_color").run_validators(colour)
+        return colour
+
+
+class CategoryForm(NameAndSlugMixin, BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = Category
+        fields = ["name", "slug", "sort_order"]
+        help_texts = {"sort_order": "Lower numbers come first in the picker."}
+        error_messages = {"name": {"required": "Enter the name of the category."}}
+
+
+class CancelGuideForm(BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = CancelGuide
+        fields = ["service", "steps", "official_url", "last_verified"]
+        labels = {"official_url": "Official URL"}
+        help_texts = {
+            "official_url": "The page of the service that explains how to cancel.",
+            "last_verified": "The day someone followed the steps. Blank means nobody has.",
+        }
+        error_messages = {
+            "service": {"required": "Choose a service."},
+            "steps": {"required": "Write at least one step."},
+            "official_url": {"required": "Enter the address of the official page."},
+        }
+        widgets = {
+            "steps": forms.Textarea(attrs={"rows": 8}),
+            "last_verified": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["service"].empty_label = "Choose a service"
+
+    def clean_service(self):
+        service = self.cleaned_data["service"]
+        if service.cancel_guides.exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(
+                f"{service.name} already has a guide. Go back and edit that one."
+            )
+        return service
+
+    def clean_last_verified(self):
+        day = self.cleaned_data["last_verified"]
+        if day and day > timezone.localdate():
+            raise forms.ValidationError("Pick today or an earlier day.")
+        return day
+
+
+class UserCreateForm(SignUpForm):
+    """The sign up form with one more question."""
+
+    role = forms.ChoiceField(
+        choices=[
+            ("test", "Test account, works like a normal user"),
+            ("staff", "Staff, can open these admin pages"),
+        ]
+    )
+    field_order = ["email", "role", "password1", "password2"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"].help_text = "Reminders for this account go to this address."
+        self.fields["email"].widget.attrs["autocomplete"] = "off"
+
+
+class SiteSettingsForm(BootstrapFormMixin, forms.ModelForm):
+    allowed_currencies = forms.MultipleChoiceField(
+        choices=Currency.choices,
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
+        help_text=SiteSettings._meta.get_field("allowed_currencies").help_text,
+        error_messages={"required": "Tick at least one currency."},
+    )
+
+    class Meta:
+        model = SiteSettings
+        fields = ["default_send_time", "sender_name", "allowed_currencies", "default_currency"]
+        widgets = {
+            "default_send_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+        }
+
+    def clean(self):
+        answers = super().clean()
+        allowed, default = answers.get("allowed_currencies"), answers.get("default_currency")
+        if allowed and default and default not in allowed:
+            self.add_error(
+                "default_currency",
+                f"{default} is not ticked above. Tick it, or choose another currency.",
+            )
+        return answers

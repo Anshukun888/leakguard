@@ -17,6 +17,7 @@ class Feedback(models.Model):
     )
     rating = models.PositiveSmallIntegerField(choices=Rating.choices)
     message = models.TextField(max_length=2000)
+    is_reviewed = models.BooleanField("reviewed", default=False)  # staff set this in /manage/
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

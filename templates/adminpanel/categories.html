@@ -1,0 +1,32 @@
+{% extends "adminpanel/base.html" %}
+
+{% block title %}Categories - LeakGuard admin{% endblock %}
+
+{% block page %}
+<div class="lg-admin-head">
+  <h1>Categories</h1>
+  <a class="btn btn-primary" href="{% url 'adminpanel:category_add' %}">Add category</a>
+</div>
+
+{% if rows %}
+<div class="table-responsive" tabindex="0" role="region" aria-label="Categories">
+  <table class="table lg-table">
+    <thead><tr><th scope="col">Category</th><th scope="col" class="text-end">Services</th><th scope="col">Slug</th><th scope="col" class="text-end">Order</th></tr></thead>
+    <tbody>
+      {% for category in rows %}
+      <tr>
+        <td><a href="{% url 'adminpanel:category_edit' category.pk %}">{{ category.name }}</a></td>
+        <td class="text-end">{{ category.service_count }}</td>
+        <td>{{ category.slug }}</td>
+        <td class="text-end">{{ category.sort_order }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "adminpanel/_pages.html" %}
+<p class="lg-small lg-muted">The service picker shows a category as soon as an active service uses it. A category in use cannot be deleted.</p>
+{% else %}
+<p>No categories yet. Add one before you add a service.</p>
+{% endif %}
+{% endblock %}

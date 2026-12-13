@@ -1,27 +1,23 @@
 {% extends "base.html" %}
-{% load static %}
 
 {% block title %}Log in - LeakGuard{% endblock %}
-{% block main_class %}lg-auth{% endblock %}
-{% block messages_class %}container pt-4{% endblock %}
+{% block main_class %}lg-ink lg-auth{% endblock %}
+{% block messages_class %}lg-auth-box{% endblock %}
 
 {% block content %}
-<div class="lg-auth-page">
-  <div class="lg-auth-form">
+<div class="lg-auth-box">
+  <div class="lg-auth-card lg-auth-main">
+    <div class="lg-auth-strip" aria-hidden="true"><span class="lg-urgency-safe"></span><span class="lg-urgency-soon"></span><span class="lg-urgency-due"></span></div>
+    <p class="lg-auth-brand">LeakGuard</p>
     <h1 class="lg-auth-title">Log in</h1>
-    {% include "accounts/_google.html" %}
     <form method="post" novalidate>
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ next }}">
       {% include "core/_form_fields.html" %}
       <button class="btn btn-primary w-100" type="submit">Log in</button>
     </form>
-    <p class="mt-4 mb-0">New to LeakGuard? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
+    {% include "accounts/_google.html" %}
   </div>
-  <div class="lg-ink lg-auth-side">
-    <h2 class="lg-band-title">See what ends next, and what it will cost</h2>
-    <p>Your dashboard puts every free trial on the day it ends.</p>
-    <img class="lg-auth-picture" src="{% static 'img/dashboard-phone.png' %}" width="720" height="1218" alt="The LeakGuard dashboard on a phone, with trials on a line of the next 14 days.">
-  </div>
+  <p class="lg-auth-card lg-auth-switch">New to LeakGuard? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
 </div>
 {% endblock %}

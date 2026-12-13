@@ -1,0 +1,8 @@
+{% autoescape off %}You deleted your {{ name }} {{ what }} from LeakGuard. We will not remind you about it again.
+{% if subscription.is_tracked and not subscription.end_has_passed %}
+This does not cancel it with {{ name }}. It {% if subscription.is_trial %}ends {{ subscription.trial_end_at|date:"l j F" }} at {{ subscription.trial_end_at|date:"g:i A" }}{% else %}renews {{ subscription.next_charge_date|date:"l j F" }}{% endif %}, and you will be charged {{ price }} unless you cancel there.
+{% endif %}
+You get this email because you asked LeakGuard to remind you.
+Manage reminders: {{ settings_url }}
+Turn off all reminders: {{ turn_off_url }}
+{% endautoescape %}

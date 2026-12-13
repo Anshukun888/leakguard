@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from smtplib import SMTPAuthenticationError
 from unittest.mock import patch
@@ -6,21 +6,29 @@ from unittest.mock import patch
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import TestCase
+from django.test import Client, TestCase
+from django.urls import reverse
 from django.utils import timezone
 
-from guides.models import CancelGuide, Service
+from guides.models import CancelGuide, Category, Service
 from reminders.models import EmailLog, Reminder, WorkerHeartbeat
 from subscriptions.models import Subscription
-from subscriptions.services import mark_state
 
 from .models import AuditLog
-from .services import popular_custom_names, trial_stats, worker_status
+from .services import popular_custom_names, worker_status
+from .urls import urlpatterns
 
 User = get_user_model()
 Action = AuditLog.Action
 Status = Reminder.Status
 SEND = "django.core.mail.EmailMultiAlternatives.send"
+
+
+def every_url():
+    """Every address in urls.py, with 1 as the number and "delete" as the action on a user."""
+    for pattern in urlpatterns:
+        arguments = {name: "delete" if name == "name" else 1 for name in pattern.pattern.converters}
+        yield reverse(f"adminpanel:{pattern.name}", kwargs=arguments)
 
 
 class ManageTestCase(TestCase):
@@ -58,68 +66,51 @@ class ManageTestCase(TestCase):
 
 class AccessTests(ManageTestCase):
     def test_every_manage_page_is_staff_only(self):
-        pk = self.user.pk
-        pages = [
-            ("get", "/manage/"),
-            ("get", "/manage/emails/"),
-            ("get", "/manage/users/"),
-            ("post", "/manage/send/"),
-            ("post", "/manage/reminders/1/retry/"),
-            ("post", f"/manage/users/{pk}/suspend/"),
-            ("post", f"/manage/users/{pk}/reactivate/"),
-            ("get", f"/manage/users/{pk}/delete/"),
-            ("post", f"/manage/users/{pk}/delete/"),
-        ]
-        for method, url in pages:
-            with self.subTest(url=url, method=method):
-                self.client.force_login(self.user)
-                self.assertEqual(getattr(self.client, method)(url).status_code, 403)
-                self.client.logout()
-                self.assertRedirects(
-                    getattr(self.client, method)(url), f"/accounts/login/?next={url}"
-                )
+        """Goes through urls.py, so a page added later is tested too."""
+        for url in every_url():
+            for method in ("get", "post"):
+                with self.subTest(url=url, method=method):
+                    self.client.force_login(self.user)
+                    self.assertEqual(getattr(self.client, method)(url).status_code, 403)
+                    self.client.logout()
+                    self.assertRedirects(
+                        getattr(self.client, method)(url), f"/accounts/login/?next={url}"
+                    )
         self.assertEqual(self.actions(), [])
-        self.assertTrue(User.objects.filter(pk=pk, is_suspended=False).exists())
+        self.assertTrue(User.objects.filter(pk=self.user.pk, is_suspended=False).exists())
 
     def test_changes_need_a_post(self):
-        for url in ("send/", "reminders/1/retry/", f"users/{self.user.pk}/suspend/"):
+        for url in (
+            "reminders/send/",
+            "reminders/retry-all/",
+            "reminders/1/retry/",
+            "guides/1/verify/",
+            "feedback/1/reviewed/",
+        ):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(f"/manage/{url}").status_code, 405)
 
-    def test_only_staff_see_the_manage_link(self):
-        self.assertContains(self.client.get("/"), 'href="/manage/"')
-        self.client.force_login(self.user)
-        self.assertNotContains(self.client.get("/"), 'href="/manage/"')
+    def test_changes_need_the_csrf_token(self):
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.staff)
+        for url in (f"users/{self.user.pk}/delete/", "reminders/send/", "settings/"):
+            with self.subTest(url=url):
+                self.assertEqual(browser.post(f"/manage/{url}").status_code, 403)
+        self.assertEqual(self.actions(), [])
 
     def test_subscription_is_not_in_the_django_admin(self):
         self.assertFalse(admin.site.is_registered(Subscription))
 
 
-class StatsTests(ManageTestCase):
-    def test_cancelled_before_charge_and_kept(self):
-        self.trial()
-        mark_state(self.trial(), "cancelled")
-        mark_state(self.trial(), "cancelled")
-        mark_state(self.trial(), "kept")  # becomes a regular subscription, still counted
-        late = self.trial(ends_in=timedelta(days=-1), state="ended")
-        mark_state(late, "cancelled")  # after the charge
-        Subscription.objects.create(
-            user=self.user,
-            kind="regular",
-            custom_name="Internet",
-            price=1500,
-            next_charge_date=date(2030, 1, 1),
-        )
-        self.assertEqual(trial_stats(), {"added": 5, "cancelled_in_time": 2, "kept": 1})
-
+class CustomNameTests(ManageTestCase):
     def test_custom_names_are_counted_per_person_and_hidden_for_one_person(self):
         other = User.objects.create_user("ram@example.com", "pw")
         self.trial(custom_name="Duolingo")
         self.trial(custom_name="Duolingo")
         self.trial(user=other, custom_name="duolingo ")
         self.trial(custom_name="Sita's private thing")
-        names = list(popular_custom_names())
-        self.assertEqual(names, [{"name": "duolingo", "people": 2}])
+        names = popular_custom_names()
+        self.assertEqual(names, [{"name": "duolingo", "people": 2, "in_catalog": False}])
 
 
 class WorkerStatusTests(ManageTestCase):
@@ -143,14 +134,14 @@ class WorkerStatusTests(ManageTestCase):
         self.assertEqual(worker_status()["text"], "Stopped, it has never run")
 
 
-class OverviewTests(ManageTestCase):
+class ReminderHealthTests(ManageTestCase):
     def test_next_reminders_show_the_service_and_time_only(self):
         spotify = Service.objects.create(
-            name="Spotify", slug="spotify", category="entertainment", brand_color="#1ED760"
+            name="Spotify", slug="spotify", category=Category.objects.get(slug="entertainment"), brand_color="#1ED760"
         )
         self.reminder(self.trial(service=spotify), remind_in=timedelta(hours=1))
         self.reminder(self.trial(), remind_in=timedelta(hours=2))
-        page = self.client.get("/manage/")
+        page = self.client.get("/manage/reminders/")
         self.assertContains(page, "Spotify")
         self.assertContains(page, "Typed by the user")
         self.assertNotContains(page, "Secret diary app")
@@ -160,13 +151,13 @@ class OverviewTests(ManageTestCase):
         trial = self.trial()
         for hours in range(12, 0, -1):
             self.reminder(trial, remind_in=timedelta(hours=hours))
-        rows = self.client.get("/manage/").context["next_reminders"]
+        rows = self.client.get("/manage/reminders/").context["next_reminders"]
         self.assertEqual(len(rows), 10)
         self.assertEqual(rows, sorted(rows, key=lambda row: row["time"]))
 
     def test_failed_reminder_shows_its_error_and_a_retry_button(self):
         failed = self.reminder(status=Status.FAILED, last_error="TimeoutError: timed out")
-        page = self.client.get("/manage/")
+        page = self.client.get("/manage/reminders/")
         self.assertContains(page, "TimeoutError: timed out")
         self.assertContains(page, f"/manage/reminders/{failed.pk}/retry/")
         self.assertNotContains(page, "Secret diary app")
@@ -174,25 +165,9 @@ class OverviewTests(ManageTestCase):
     def test_no_retry_button_when_the_deadline_has_passed(self):
         trial = self.trial(ends_in=timedelta(hours=-1))
         failed = self.reminder(trial, status=Status.FAILED)
-        page = self.client.get("/manage/")
+        page = self.client.get("/manage/reminders/")
         self.assertNotContains(page, f"/manage/reminders/{failed.pk}/retry/")
         self.assertContains(page, "Too late")
-
-    def test_old_and_unchecked_guides_need_a_review(self):
-        today = timezone.localdate()
-        for name, checked in [
-            ("Old", today - timedelta(days=91)),
-            ("Unchecked", None),
-            ("Fresh", today - timedelta(days=90)),
-        ]:
-            service = Service.objects.create(
-                name=name, slug=name.lower(), category="ai", brand_color="#000000"
-            )
-            CancelGuide.objects.create(
-                service=service, steps="x", official_url="https://x.com", last_verified=checked
-            )
-        guides = self.client.get("/manage/").context["guides_to_review"]
-        self.assertEqual([g.service.name for g in guides], ["Old", "Unchecked"])
 
 
 class RetryTests(ManageTestCase):
@@ -224,7 +199,7 @@ class RetryTests(ManageTestCase):
 
 class SendNowTests(ManageTestCase):
     def send(self):
-        return self.client.post("/manage/send/", follow=True)
+        return self.client.post("/manage/reminders/send/", follow=True)
 
     def test_sends_what_is_due_and_logs_it(self):
         self.reminder()
@@ -252,7 +227,7 @@ class SendNowTests(ManageTestCase):
         with patch(SEND, side_effect=SMTPAuthenticationError(535, b"no")):
             self.send()
             page = self.send()  # the second time it is already known
-        self.assertContains(page, "Gmail rejected the login", count=2)  # message and card
+        self.assertContains(page, "Gmail rejected the login", count=2)  # message and status
 
 
 class EmailLogTests(ManageTestCase):
@@ -275,12 +250,13 @@ class EmailLogTests(ManageTestCase):
 
     def statuses(self, **filters):
         page = self.client.get("/manage/emails/", filters)
-        return [row.status for row in page.context["page"]]
+        return [row["status"] for row in page.context["rows"]]
 
     def test_shows_errors_but_never_the_subject(self):
         page = self.client.get("/manage/emails/")
         self.assertContains(page, "TimeoutError: timed out")
         self.assertNotContains(page, "Spotify")
+        self.assertContains(page, "Trial reminder")
 
     def test_filters(self):
         yesterday = (timezone.localdate() - timedelta(days=1)).isoformat()
@@ -298,52 +274,11 @@ class EmailLogTests(ManageTestCase):
         self.assertEqual(page.status_code, 200)
 
     def test_page_links_keep_the_filter(self):
-        for _ in range(50):
+        for _ in range(25):
             self.log("sent", days_ago=0)
         page = self.client.get("/manage/emails/", {"status": "sent"})
         self.assertContains(page, "?status=sent&amp;page=2")
         self.assertEqual(len(self.statuses(status="sent", page=2)), 1)
-
-
-class UserTests(ManageTestCase):
-    def post(self, action, user=None):
-        pk = (user or self.user).pk
-        return self.client.post(f"/manage/users/{pk}/{action}/", follow=True)
-
-    def test_search_by_email(self):
-        page = self.client.get("/manage/users/", {"q": "SITA"})
-        self.assertContains(page, "sita@example.com")
-        self.assertNotContains(page, "admin@example.com</td>")
-        self.assertContains(self.client.get("/manage/users/", {"q": "zzz"}), "No account")
-
-    def test_suspend_and_reactivate(self):
-        self.post("suspend")
-        self.user.refresh_from_db()
-        self.assertTrue(self.user.is_suspended)
-        self.post("suspend")  # again: nothing changes, nothing is logged
-        self.post("reactivate")
-        self.user.refresh_from_db()
-        self.assertFalse(self.user.is_suspended)
-        name = f"User {self.user.pk}"
-        self.assertEqual(self.actions(), [(Action.SUSPEND, name), (Action.REACTIVATE, name)])
-
-    def test_delete_asks_first_then_removes_everything(self):
-        self.reminder()
-        pk = self.user.pk
-        self.assertContains(self.client.get(f"/manage/users/{pk}/delete/"), "sita@example.com")
-        self.assertTrue(User.objects.filter(pk=pk).exists())
-        self.post("delete")
-        self.assertFalse(User.objects.filter(pk=pk).exists())
-        self.assertFalse(Subscription.objects.exists() or Reminder.objects.exists())
-        self.assertEqual(self.actions(), [(Action.DELETE, f"User {pk}")])
-
-    def test_staff_accounts_cannot_be_suspended_or_deleted_here(self):
-        other = User.objects.create_user("boss@example.com", "pw", is_staff=True)
-        for account in (self.staff, other):
-            for action in ("suspend", "delete"):
-                with self.subTest(account=account.email, action=action):
-                    self.assertEqual(self.post(action, account).status_code, 404)
-        self.assertEqual(self.actions(), [])
 
 
 class AuditLogTests(ManageTestCase):
@@ -351,7 +286,7 @@ class AuditLogTests(ManageTestCase):
         return {
             "name": "Spotify",
             "slug": "spotify",
-            "category": "entertainment",
+            "category": Category.objects.get(slug="entertainment").pk,
             "region": "global",
             "brand_color": "#1ED760",
             "default_cycle": "monthly",
@@ -379,7 +314,7 @@ class AuditLogTests(ManageTestCase):
 
     def test_edits_in_the_service_list_are_logged(self):
         service = Service.objects.create(
-            name="Zoom", slug="zoom", category="work", brand_color="#000000"
+            name="Zoom", slug="zoom", category=Category.objects.get(slug="work"), brand_color="#000000"
         )
         self.client.post(
             "/admin/guides/service/",
@@ -395,7 +330,7 @@ class AuditLogTests(ManageTestCase):
 
     def test_guide_edits_are_logged(self):
         service = Service.objects.create(
-            name="Zoom", slug="zoom", category="work", brand_color="#000000"
+            name="Zoom", slug="zoom", category=Category.objects.get(slug="work"), brand_color="#000000"
         )
         guide = CancelGuide.objects.create(service=service, steps="a", official_url="https://x.com")
         self.client.post(

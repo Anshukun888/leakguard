@@ -1,26 +1,31 @@
 """Numbers and actions for the /manage/ pages.
 
 Staff see totals, never one person's subscriptions. So nothing here returns a
-service name together with a user.
+service name, price or trial date together with a user.
 """
 
+import re
 from datetime import timedelta
+from smtplib import SMTPException
 
 from django.db import transaction
-from django.db.models import Count, F, Q
+from django.db.models import Avg, Count, Q
 from django.db.models.functions import Lower, Trim
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.timesince import timesince
 
 from accounts.models import User
-from accounts.services import delete_account
-from guides.models import CancelGuide
+from accounts.services import delete_account, send_password_reset
+from feedback.models import Feedback
+from guides.models import CancelGuide, Category, Service
+from guides.services import normalise
 from reminders import sending
-from reminders.models import Reminder, WorkerHeartbeat
-from reminders.services import retry_failed
+from reminders.models import EmailLog, Reminder, WorkerHeartbeat
+from reminders.services import retry_failed, settings_for
 from subscriptions.models import Subscription
 
-from .audit import record
+from .audit import describe, record
 from .models import AuditLog
 
 Action = AuditLog.Action
@@ -29,52 +34,61 @@ Status = Reminder.Status
 WORKER_IS_LATE_AFTER = timedelta(minutes=2)
 LISTED_REMINDERS = 10
 LISTED_FAILURES = 20
+LISTED_CUSTOM_NAMES = 50
 # A name that only one person typed could tell staff something about that person.
 PEOPLE_PER_CUSTOM_NAME = 2
 
 
-# --- Numbers -----------------------------------------------------------------
+class ActionError(Exception):
+    """An admin action that did not work. The page shows the text."""
 
 
-def trial_stats():
-    # A kept trial becomes a regular subscription but keeps its trial end date.
-    cancelled_in_time = Q(
-        state=Subscription.State.CANCELLED, cancelled_at__lt=F("trial_end_at")
-    )
-    return Subscription.objects.filter(trial_end_at__isnull=False).aggregate(
-        added=Count("pk"),
-        cancelled_in_time=Count("pk", filter=cancelled_in_time),
-        kept=Count("pk", filter=Q(state=Subscription.State.KEPT)),
-    )
+def count_of(number, word):
+    """1 reminder, 2 reminders"""
+    return f"{number} {word}{'' if number == 1 else 's'}"
 
 
-def reminder_counts():
-    """[("sent", "Sent", 12), ...] with every status, also when it is 0."""
-    rows = Reminder.objects.order_by().values_list("status").annotate(Count("pk"))
-    counts = dict(rows)
-    return [(value, label, counts.get(value, 0)) for value, label in Status.choices]
+# --- Hiding personal details -------------------------------------------------
 
 
-def popular_custom_names():
-    """Names people typed because the service is not in the catalog."""
-    return (
-        Subscription.objects.exclude(custom_name="")
-        .order_by()
-        .values(name=Lower(Trim("custom_name")))
-        .annotate(people=Count("user", distinct=True))
-        .filter(people__gte=PEOPLE_PER_CUSTOM_NAME)
-        .order_by("-people", "name")[:10]
-    )
+def mask_address(address):
+    """sita@gmail.com becomes s***@gmail.com."""
+    name, _, domain = address.rpartition("@")
+    return f"{name[:1]}***@{domain}"
+
+
+def mask_addresses(text):
+    """Gmail's error messages often repeat the address the email was for."""
+    return re.sub(r"[^\s<>()\[\]'\",;:]+@[\w.-]+\w", lambda found: mask_address(found[0]), text)
+
+
+def safe_subject(subject):
+    """What the email was about, without the service name and the date.
+
+    The real subject is like "Your Netflix trial ends in 3 days (LeakGuard)". Next
+    to an address it would tell staff what that person uses.
+    """
+    if " was deleted (" in subject:
+        return "Item deleted"
+    if " added, it " in subject:
+        return "Item added"
+    if " changed, it now " in subject:
+        return "Date changed"
+    if " trial ends " in subject:
+        return "Trial reminder"
+    if " subscription renews " in subject:
+        return "Renewal reminder"
+    return "Reminder"
+
+
+# --- Worker ------------------------------------------------------------------
 
 
 def worker_status():
     heartbeat = WorkerHeartbeat.load()
+    error = mask_addresses(heartbeat.last_error)
     if heartbeat.last_check_at is None:
-        return {
-            "running": False,
-            "text": "Stopped, it has never run",
-            "error": heartbeat.last_error,
-        }
+        return {"running": False, "text": "Stopped, it has never run", "error": error}
     age = timezone.now() - heartbeat.last_check_at
     running = age < WORKER_IS_LATE_AFTER
     seconds = max(0, int(age.total_seconds()))
@@ -82,8 +96,56 @@ def worker_status():
     return {
         "running": running,
         "text": f"{'Running' if running else 'Stopped'}, last check {ago} ago",
-        "error": heartbeat.last_error,
+        "error": error,
     }
+
+
+# --- What needs attention ----------------------------------------------------
+
+
+def attention():
+    """What staff can do something about now, most urgent first. Only counts."""
+    items = []
+
+    def add(text, button, url_name, query="", urgent=False):
+        url = reverse(f"adminpanel:{url_name}") + query
+        items.append({"text": text, "button": button, "url": url, "urgent": urgent})
+
+    if not worker_status()["running"]:
+        text = "The email worker is stopped, so no reminders go out"
+        add(text, "Open reminder health", "reminders", urgent=True)
+    if failed := retryable().count():
+        text = f"{count_of(failed, 'failed reminder')} can still arrive in time"
+        add(text, "See failed reminders", "reminders", urgent=True)
+    if new := Feedback.objects.filter(is_reviewed=False).count():
+        add(f"{new} new feedback message{'' if new == 1 else 's'}", "Read feedback", "feedback")
+    if old := CancelGuide.objects.filter(needs_review_filter()).count():
+        text = f"{count_of(old, 'cancel guide')} to check again"
+        add(text, "Review guides", "guides", "?review=needed")
+    return items
+
+
+# --- Reminder health ---------------------------------------------------------
+
+
+def health_context():
+    counts = reminder_counts()
+    failed_total = next(number for value, _, number in counts if value == Status.FAILED)
+    return {
+        "worker": worker_status(),
+        "counts": counts,
+        "failed_total": failed_total,
+        "next_reminders": next_reminders(),
+        "failed_reminders": failed_reminders(),
+        "retry_count": retryable().count(),
+    }
+
+
+def reminder_counts():
+    """[("sent", "Sent", 12), ...] with every status, also when it is 0."""
+    rows = Reminder.objects.order_by().values_list("status").annotate(Count("pk"))
+    counts = dict(rows)
+    return [(value, label, counts.get(value, 0)) for value, label in Status.choices]
 
 
 def next_reminders():
@@ -99,8 +161,13 @@ def next_reminders():
     ]
 
 
+def retryable():
+    """Failed reminders that can still arrive in time."""
+    return Reminder.objects.filter(status=Status.FAILED, deadline_at__gt=timezone.now())
+
+
 def failed_reminders():
-    """No service name, because the error text can contain the user's email address."""
+    """No service name and no user, only what is needed to find the problem."""
     failed = Reminder.objects.filter(status=Status.FAILED).order_by("-remind_at")
     now = timezone.now()
     return [
@@ -108,76 +175,245 @@ def failed_reminders():
             "pk": r.pk,
             "type": r.get_type_display(),
             "time": r.remind_at,
-            "error": r.last_error,
+            "error": mask_addresses(r.last_error),
             "can_retry": r.deadline_at > now,
         }
         for r in failed[:LISTED_FAILURES]
     ]
 
 
-def overview_context():
-    counts = reminder_counts()
-    totals = {value: number for value, _, number in counts}
-    guides = CancelGuide.objects.select_related("service")
-    return {
-        "user_count": User.objects.count(),
-        "trials": trial_stats(),
-        "counts": counts,
-        "totals": totals,
-        "worker": worker_status(),
-        "next_reminders": next_reminders(),
-        "failed_reminders": failed_reminders(),
-        "custom_names": popular_custom_names(),
-        "people_per_name": PEOPLE_PER_CUSTOM_NAME,
-        "guides_to_review": [guide for guide in guides if guide.needs_review],
-    }
-
-
-# --- Actions. Each one writes to the audit log. ------------------------------
-
-
-def count_reminders(number):
-    return f"{number} reminder{'' if number == 1 else 's'}"
-
-
 @transaction.atomic
 def retry_reminder(admin, reminder_id):
     if not retry_failed(reminder_id):
-        return False
+        raise ActionError(
+            f"Reminder {reminder_id} cannot be retried. It is not failed, or it is too late."
+        )
     record(admin, Action.RETRY, f"Reminder {reminder_id}")
-    return True
+
+
+@transaction.atomic
+def retry_all(admin):
+    """Queue every failed reminder that can still arrive in time. Returns how many."""
+    queued = sum(retry_failed(pk) for pk in list(retryable().values_list("pk", flat=True)))
+    record(admin, Action.RETRY, f"All failed ({count_of(queued, 'reminder')})")
+    return queued
 
 
 def send_now(admin):
-    """Send what is due. Returns (worked, message for the admin)."""
+    """Send what is due. Returns a sentence, or raises ActionError if some did not go out."""
     due = len(sending.due_reminder_ids())
     # Logged first, so there is a record even if sending stops half way.
-    record(admin, Action.SEND_NOW, f"{count_reminders(due)} due")
+    record(admin, Action.SEND_NOW, f"{count_of(due, 'reminder')} due")
     sent = sending.send_due_reminders(lambda line: None, is_worker=False)
     if due == 0:
-        return True, "No reminders are due."
-    text = f"{count_reminders(sent)} sent."
+        return "No reminders are due."
+    text = f"{count_of(sent, 'reminder')} sent."
     left = due - sent
     if left <= 0:
-        return True, text
+        return text
     error = WorkerHeartbeat.load().last_error
     if error in (sending.LOGIN_MISSING, sending.LOGIN_REJECTED):
-        return False, f"{text} {error}"
+        raise ActionError(f"{text} {error}")
     were = "was" if left == 1 else "were"
-    return False, f"{text} {left} {were} not sent. The counts and the email log show why."
+    raise ActionError(f"{text} {left} {were} not sent. The counts and the email log show why.")
+
+
+# --- Email log ---------------------------------------------------------------
+
+
+def email_rows(logs):
+    """The rows of the email log, without the personal parts."""
+    now = timezone.now()
+    rows = []
+    for log in logs:
+        reminder = log.reminder
+        # Only the last attempt gets a button. The earlier ones are about the same reminder.
+        can_retry = (
+            log.status == EmailLog.Status.FAILED
+            and reminder is not None
+            and reminder.status == Status.FAILED
+            and reminder.deadline_at > now
+            and reminder.attempts == log.attempt_number
+        )
+        rows.append(
+            {
+                "time": log.created_at,
+                "subject": safe_subject(log.subject),
+                "to": mask_address(log.to_address),
+                "status": log.status,
+                "status_text": log.get_status_display(),
+                "attempt": log.attempt_number,
+                "error": mask_addresses(log.error),
+                "retry_pk": reminder.pk if can_retry else None,
+            }
+        )
+    return rows
+
+
+# --- Users -------------------------------------------------------------------
+
+
+def users_with_trial_count():
+    """The number of trials is the only thing staff see about what a person tracks."""
+    trials = Count("subscriptions", filter=Q(subscriptions__trial_end_at__isnull=False))
+    # order_by is needed: a query that counts ignores the order in the model.
+    return User.objects.annotate(trial_count=trials).order_by("email")
+
+
+def why_not(admin, user, action):
+    """Why this admin cannot do this to this user, or "" if it is fine."""
+    if user.is_superuser and not admin.is_superuser:
+        return "Only a superuser can change this account."
+    if action == "reset-password":
+        if user.is_suspended or not user.is_active:
+            return "Reactivate the account first."
+        if not user.has_usable_password():
+            return "This account has no password. The person logs in with Google."
+    elif user == admin:
+        return "You cannot do this to your own account."
+    elif action == "make-staff" and user.subscriptions.exists():
+        # Staff cannot open the pages for trials, so they could not change or stop these.
+        return "This person tracks trials. Add a separate staff account instead."
+    return ""
+
+
+@transaction.atomic
+def create_user(admin, form):
+    user = form.save(commit=False)
+    user.is_staff = form.cleaned_data["role"] == "staff"
+    user.save()
+    settings_for(user)  # creates the default reminder settings
+    role = "staff" if user.is_staff else "test account"
+    record(admin, Action.ADD, f"{describe(user)} ({role})")
+    return user
 
 
 @transaction.atomic
 def set_suspended(admin, user, suspended):
     """The worker skips reminders of suspended accounts, and they cannot log in."""
-    if user.is_suspended == suspended:
+    # /admin/ can also turn an account off. Reactivating undoes both.
+    is_blocked = user.is_suspended or not user.is_active
+    if is_blocked == suspended:
         return
     user.is_suspended = suspended
-    user.save(update_fields=["is_suspended"])
-    record(admin, Action.SUSPEND if suspended else Action.REACTIVATE, f"User {user.pk}")
+    user.is_active = user.is_active or not suspended
+    user.save(update_fields=["is_suspended", "is_active"])
+    record(admin, Action.SUSPEND if suspended else Action.REACTIVATE, describe(user))
+
+
+@transaction.atomic
+def set_staff(admin, user, staff):
+    if user.is_staff == staff:
+        return
+    user.is_staff = staff
+    user.save(update_fields=["is_staff"])
+    record(admin, Action.MAKE_STAFF if staff else Action.REMOVE_STAFF, describe(user))
+
+
+def send_reset_email(admin, user):
+    try:
+        send_password_reset(user)
+    except (SMTPException, OSError) as error:
+        raise ActionError(
+            "The email could not be sent. Check the internet connection and the Gmail login "
+            "in .env, then try again."
+        ) from error
+    record(admin, Action.RESET_EMAIL, describe(user))
 
 
 @transaction.atomic
 def delete_user(admin, user):
-    record(admin, Action.DELETE, f"User {user.pk}")
+    record(admin, Action.DELETE, describe(user))
     delete_account(user.pk)
+
+
+# --- Saving and deleting services, categories, guides, feedback and settings -
+
+
+@transaction.atomic
+def save_form(admin, form):
+    """Save any of the add and edit forms, and write it to the audit log."""
+    adding = form.instance.pk is None
+    saved = form.save()
+    if adding or form.has_changed():
+        record(admin, Action.ADD if adding else Action.CHANGE, describe(saved))
+    return saved
+
+
+def save_service(admin, form):
+    old_logo = form.initial.get("uploaded_logo")
+    service = save_form(admin, form)
+    if old_logo and old_logo.name != service.uploaded_logo.name:
+        delete_file(old_logo)
+
+
+def delete_file(logo):
+    try:
+        logo.storage.delete(logo.name)
+    except OSError:
+        pass  # Windows refuses while a program reads it. A left-over logo does no harm.
+
+
+def why_not_delete(item):
+    """Why a service or category cannot be deleted, or "" if it can."""
+    if isinstance(item, Category):
+        used, one, many, tip = item.services.count(), "service uses", "services use", ""
+    elif isinstance(item, Service):
+        used, one, many = item.subscription_set.count(), "subscription uses", "subscriptions use"
+        tip = " Untick Active to hide it instead."
+    else:
+        return ""
+    if not used:
+        return ""
+    return f"Can't delete {item.name}: {used} {one if used == 1 else many} it.{tip}"
+
+
+def delete_item(admin, item):
+    logo = item.uploaded_logo if isinstance(item, Service) else None
+    with transaction.atomic():
+        record(admin, Action.DELETE, describe(item))
+        item.delete()
+    if logo:
+        delete_file(logo)
+
+
+# --- Cancel guides, feedback and custom services -----------------------------
+
+
+def needs_review_filter():
+    """The same rule as CancelGuide.needs_review, for use in filter()."""
+    return Q(last_verified=None) | Q(last_verified__lt=CancelGuide.review_limit())
+
+
+@transaction.atomic
+def mark_verified(admin, guide):
+    guide.last_verified = timezone.localdate()
+    guide.save(update_fields=["last_verified"])
+    record(admin, Action.VERIFY, describe(guide))
+
+
+@transaction.atomic
+def mark_reviewed(admin, feedback):
+    if feedback.is_reviewed:
+        return
+    feedback.is_reviewed = True
+    feedback.save(update_fields=["is_reviewed"])
+    record(admin, Action.REVIEW, describe(feedback))
+
+
+def feedback_stats():
+    return Feedback.objects.aggregate(average=Avg("rating"), total=Count("pk"))
+
+
+def popular_custom_names():
+    """Names people typed because the service is not in the catalog. Only counts."""
+    rows = (
+        Subscription.objects.exclude(custom_name="")
+        .order_by()
+        .values(name=Lower(Trim("custom_name")))
+        .annotate(people=Count("user", distinct=True))
+        .filter(people__gte=PEOPLE_PER_CUSTOM_NAME)
+        .order_by("-people", "name")[:LISTED_CUSTOM_NAMES]
+    )
+    known = {normalise(term) for service in Service.objects.all() for term in service.search_terms}
+    return [{**row, "in_catalog": normalise(row["name"]) in known} for row in rows]

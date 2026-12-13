@@ -1,6 +1,20 @@
+from django.conf import settings
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
+
+from core.models import SiteSettings
 from reminders.services import settings_for
 
 from .models import User
+
+
+def start_page(user):
+    """Where someone goes after logging in. Staff manage the system, others track trials."""
+    return "adminpanel:analytics" if user.is_staff else "core:home"
 
 
 def delete_account(user_id):
@@ -29,3 +43,25 @@ def google_account(profile):
 def connect_google(user, google_id):
     user.google_id = google_id
     user.save(update_fields=["google_id"])
+
+
+def send_password_reset(user):
+    """Email a link for choosing a new password. Staff start this in /manage/.
+
+    The link has a signed code. It stops working after 3 days, after one use, and
+    when the person logs in. Raises an error if the email cannot be sent.
+    """
+    code = {
+        "uidb64": urlsafe_base64_encode(force_bytes(user.pk)),
+        "token": default_token_generator.make_token(user),
+    }
+    link = settings.SITE_URL.rstrip("/") + reverse("accounts:reset_password", kwargs=code)
+    message = EmailMultiAlternatives(
+        subject="Choose a new LeakGuard password",
+        body=render_to_string("accounts/email/reset_password.txt", {"link": link}),
+        from_email=SiteSettings.load().sender,
+        to=[user.email],
+    )
+    html = render_to_string("accounts/email/reset_password.html", {"link": link})
+    message.attach_alternative(html, "text/html")
+    message.send()

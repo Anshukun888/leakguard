@@ -1,8 +1,9 @@
-{# The links at the top of every /manage/ page. #}
-{% with page=request.resolver_match.url_name %}
-<nav class="lg-actions mb-4" aria-label="Manage">
-  <a class="btn btn-outline-primary" href="{% url 'adminpanel:overview' %}"{% if page == 'overview' %} aria-current="page"{% endif %}>Overview</a>
-  <a class="btn btn-outline-primary" href="{% url 'adminpanel:emails' %}"{% if page == 'emails' %} aria-current="page"{% endif %}>Email log</a>
-  <a class="btn btn-outline-primary" href="{% url 'adminpanel:users' %}"{% if page == 'users' %} aria-current="page"{% endif %}>Users</a>
-</nav>
-{% endwith %}
+{# Made by the admin_menu tag. #}
+{% for group, links in menu %}
+{% if group %}<p id="admin-menu-{{ forloop.counter }}">{{ group }}</p>{% endif %}
+<ul{% if group %} aria-labelledby="admin-menu-{{ forloop.counter }}"{% endif %}>
+  {% for url_name, text, is_current in links %}
+  <li><a href="{% url url_name %}"{% if is_current %} aria-current="page"{% endif %}>{{ text }}</a></li>
+  {% endfor %}
+</ul>
+{% endfor %}

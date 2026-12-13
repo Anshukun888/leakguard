@@ -49,6 +49,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "reminders.middleware.user_time_zone",  # needs request.user
     "django.contrib.messages.middleware.MessageMiddleware",
+    "accounts.middleware.StaffUseManage",  # needs request.user and messages
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.page_for_405",
 ]
@@ -117,6 +118,10 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATIC_ROOT.mkdir(exist_ok=True)  # WhiteNoise warns if this folder is missing
+
+# Logos that staff upload in /manage/. guides/views.py serves them.
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},

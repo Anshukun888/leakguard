@@ -1,0 +1,67 @@
+{% extends "adminpanel/base.html" %}
+{% load static %}
+
+{% block title %}Analytics - LeakGuard admin{% endblock %}
+
+{% block page %}
+<div class="lg-admin-head">
+  <h1>Analytics</h1>
+  <a class="btn btn-outline-primary" href="{% url 'adminpanel:analytics_export' %}?{{ request.GET.urlencode }}">Export CSV</a>
+</div>
+
+{% include "adminpanel/_attention.html" %}
+
+<div class="lg-analytics-controls">
+  <nav class="lg-actions" aria-label="Period">
+    <a class="btn {% if period.monthly %}btn-outline-primary{% else %}btn-primary{% endif %}" href="?view=weekly{% if dates %}&amp;{{ dates }}{% endif %}"{% if not period.monthly %} aria-current="true"{% endif %}>Weekly</a>
+    <a class="btn {% if period.monthly %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?view=monthly{% if dates %}&amp;{{ dates }}{% endif %}"{% if period.monthly %} aria-current="true"{% endif %}>Monthly</a>
+  </nav>
+  <form method="get" novalidate class="lg-filters">
+    <input type="hidden" name="view" value="{% if period.monthly %}monthly{% else %}weekly{% endif %}">
+    {% include "core/_field.html" with field=form.start %}
+    {% include "core/_field.html" with field=form.end %}
+    <div class="lg-actions">
+      <button class="btn btn-outline-primary" type="submit">Show dates</button>
+      {% if dates %}<a class="btn btn-outline-primary" href="?view={% if period.monthly %}monthly{% else %}weekly{% endif %}">Clear</a>{% endif %}
+    </div>
+  </form>
+</div>
+
+<section>
+  <h2>{{ period.heading }}</h2>
+  <p class="lg-small lg-muted">{{ period.numbers }}, compared with {{ period.compared_with }}. Admin accounts are not counted.</p>
+  <div class="lg-groups">
+    {% for group, rows in summary %}
+    <div class="lg-admin-panel">
+      <h3>{{ group }}</h3>
+      <dl class="lg-numbers">
+        {% for row in rows %}<div><dt>{{ row.label }}</dt><dd>{{ row.value }}<span class="lg-change">{{ row.short_change }}</span></dd></div>{% endfor %}
+      </dl>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<p class="lg-section lg-small lg-muted">The charts and tables below show {{ period.charts }}.{% if not dates %} The last {% if period.monthly %}month{% else %}week{% endif %} is not over yet, so it has fewer days.{% endif %}</p>
+{% include "adminpanel/_chart.html" with chart=outcomes class="lg-chart-tall" %}
+
+<div class="lg-charts">
+  {% for chart in charts %}
+  {% include "adminpanel/_chart.html" %}
+  {% endfor %}
+    <section class="lg-admin-panel">
+      <h2>Money people were warned about before a charge</h2>
+      {% if money %}
+      <dl class="lg-stats">
+        {% for row in money %}<div><dt>{{ row.currency }}</dt><dd>{{ row.text }}<span class="lg-change">{{ row.trials }} trial{{ row.trials|pluralize }}</span></dd></div>{% endfor %}
+      </dl>
+      <p class="lg-small lg-muted mt-3">The prices of all trials that got at least one reminder. Currencies are not converted.</p>
+      {% else %}
+      <p>No activity in this period yet.</p>
+      {% endif %}
+    </section>
+</div>
+
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+<script src="{% static 'js/analytics.js' %}" defer></script>
+{% endblock %}

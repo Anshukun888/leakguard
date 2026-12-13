@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from core.dates import days_until_words
+from core.models import SiteSettings
 from core.templatetags.money import money
 from subscriptions.lifecycle import catch_up_renewals
 
@@ -152,7 +153,7 @@ def skip_reason(reminder):
         return "The user turned off all reminders."
     if subscription.mute_reminders:
         return "This subscription is muted."
-    if not subscription.is_tracked:
+    if not subscription.is_tracked and reminder.type != Reminder.Type.DELETED:
         return f"The subscription is marked as {subscription.get_state_display().lower()}."
     return ""
 
@@ -168,18 +169,28 @@ def build_email(reminder, address):
     price = money(subscription.price, subscription.currency)
 
     with timezone.override(ZoneInfo(settings_for(reminder.user).timezone)):
-        if reminder.type == Reminder.Type.TRIAL_ADDED:
-            template = "trial_added"
-            subject = f"{name} trial added, it ends {subscription.ends_words} (LeakGuard)"
-        elif subscription.is_trial:
-            template = "trial_reminder"
-            subject = f"Your {name} trial ends {subscription.ends_words} (LeakGuard)"
+        if subscription.is_trial:
+            what, verb, when = "trial", "ends", subscription.ends_words
         else:
-            template = "renewal_reminder"
+            what, verb = "subscription", "renews"
             when = days_until_words(subscription.next_charge_date)
-            subject = f"Your {name} subscription renews {when} (LeakGuard)"
+
+        if reminder.type == Reminder.Type.DELETED:
+            template = "deleted"
+            subject = f"Your {name} {what} was deleted (LeakGuard)"
+        elif reminder.type == Reminder.Type.ADDED:
+            template = "saved"
+            subject = f"{name} {what} added, it {verb} {when} (LeakGuard)"
+        elif reminder.type == Reminder.Type.CHANGED:
+            template = "saved"
+            subject = f"{name} {what} changed, it now {verb} {when} (LeakGuard)"
+        else:
+            template = "trial_reminder" if subscription.is_trial else "renewal_reminder"
+            subject = f"Your {name} {what} {verb} {when} (LeakGuard)"
         context = {
             "name": name,
+            "what": what,
+            "is_change": reminder.type == Reminder.Type.CHANGED,
             "subscription": subscription,
             "price": f"{price}/{subscription.cycle_word}",
             "coming": upcoming_reminders(subscription),
@@ -192,7 +203,9 @@ def build_email(reminder, address):
         text = render_to_string(f"reminders/email/{template}.txt", context)
         html = render_to_string(f"reminders/email/{template}.html", context)
 
-    message = EmailMultiAlternatives(subject=subject, body=text, to=[address])
+    message = EmailMultiAlternatives(
+        subject=subject, body=text, from_email=SiteSettings.load().sender, to=[address]
+    )
     message.attach_alternative(html, "text/html")
     return message
 

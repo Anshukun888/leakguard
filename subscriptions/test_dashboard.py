@@ -12,7 +12,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from guides.models import CancelGuide, Service
+from guides.models import CancelGuide, Category, Service
 from guides.services import seed_services
 from reminders import sending
 from reminders.models import Reminder, ReminderSettings
@@ -383,7 +383,7 @@ class CalendarTests(Phase5TestCase):
 class CancelGuideTests(Phase5TestCase):
     def test_shows_steps_link_and_date(self):
         service = Service.objects.create(
-            name="Spotify", slug="spotify", category="entertainment", brand_color="#1ED760"
+            name="Spotify", slug="spotify", category=Category.objects.get(slug="entertainment"), brand_color="#1ED760"
         )
         guide = CancelGuide.objects.create(
             service=service, steps="Open settings\nClick cancel", official_url="https://s.example/"

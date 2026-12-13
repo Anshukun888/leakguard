@@ -90,6 +90,11 @@ class Subscription(models.Model):
         return self.kind == self.Kind.TRIAL
 
     @property
+    def charge_date(self):
+        """When the money goes: the trial end, or the next renewal."""
+        return self.trial_end_at if self.is_trial else self.next_charge_date
+
+    @property
     def display_name(self):
         return self.service.name if self.service else self.custom_name
 

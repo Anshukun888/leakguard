@@ -1,0 +1,5 @@
+{% extends "reminders/email/_layout.html" %}
+{% block facts %}<p style="margin:0 0 16px;">You deleted your {{ name }} {{ what }} from LeakGuard. We will not remind you about it again.</p>
+{% if subscription.is_tracked and not subscription.end_has_passed %}<p style="margin:0 0 24px;"><strong>This does not cancel it with {{ name }}. It {% if subscription.is_trial %}ends {{ subscription.trial_end_at|date:"l j F" }} at {{ subscription.trial_end_at|date:"g:i A" }}{% else %}renews {{ subscription.next_charge_date|date:"l j F" }}{% endif %}, and you will be charged {{ price }} unless you cancel there.</strong></p>{% endif %}{% endblock %}
+{# The item is gone, so the links to it are left out. #}
+{% block links %}{% endblock %}

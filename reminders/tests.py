@@ -146,13 +146,108 @@ class NewTrialEmailTests(ReminderTestCase):
         self.run_worker(ktm(2, 10, 2))
         self.assertEqual(len(mail.outbox), 1)
 
-    def test_editing_does_not_send_it_again(self):
+    def post(self, path, data, now):
+        with at(now):
+            return self.client.post(path, data, follow=True)
+
+    def edit(self, end, now, price="11.99"):
+        pk = Subscription.objects.get().pk
+        data = {
+            "custom_name": "Gym app",
+            "custom_category": "other",
+            "price": price,
+            "currency": "USD",
+            "billing_cycle": "monthly",
+            "trial_end_at": end.strftime("%Y-%m-%dT%H:%M"),
+        }
+        return self.post(f"/subscriptions/{pk}/edit/", data, now)
+
+    def test_every_change_of_date_or_time_sends_the_new_dates(self):
         self.add("sita@example.com", "Gym app", ktm(9, 10))
-        self.reschedule(Subscription.objects.get(), trial_end_at=ktm(10, 10))
-        for minute in (1, 2):
-            self.run_worker(ktm(2, 10, minute))
+        page = self.edit(ktm(12, 10), ktm(2, 11))  # another day
+        self.assertContains(page, "Changes saved. We emailed the reminder dates to sita@example")
+        self.edit(ktm(12, 15), ktm(2, 12))  # another time
+        self.edit(ktm(9, 10), ktm(2, 13))  # back to the first date
+        self.assertEqual(len(mail.outbox), 4)
+        message = mail.outbox[1]
+        self.assertEqual(message.to, ["sita@example.com"])
+        self.assertEqual(
+            message.subject, "Gym app trial changed, it now ends in 10 days (LeakGuard)"
+        )
+        for body in (message.body, message.alternatives[0][0]):
+            self.assertIn("It now ends Thursday 12 March at 10:00 AM", body)
+            self.assertIn("Monday 9 March, 8:00 AM", body)
+
+    def test_changing_only_the_price_sends_nothing(self):
+        self.add("sita@example.com", "Gym app", ktm(9, 10))
+        page = self.edit(ktm(9, 10), ktm(2, 11), price="15")
+        self.assertContains(page, "Changes saved.")
         self.assertEqual(len(mail.outbox), 1)
 
+    def test_reminders_after_an_edit_follow_the_new_date(self):
+        self.add("sita@example.com", "Gym app", ktm(9, 10))
+        self.edit(ktm(12, 10), ktm(2, 11))
+        mail.outbox.clear()
+        self.run_worker(ktm(6, 8, 1))  # 3 days before the old date
+        self.assertEqual(mail.outbox, [])
+        self.run_worker(ktm(9, 8, 1))  # 3 days before the new date
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_deleting_sends_a_confirmation_and_stops_the_rest(self):
+        self.add("sita@example.com", "Gym app", ktm(9, 10))
+        mail.outbox.clear()
+        pk = Subscription.objects.get().pk
+        page = self.post(f"/subscriptions/{pk}/delete/", {}, ktm(2, 11))
+        self.assertContains(page, "Gym app deleted. We emailed a confirmation to sita@example")
+        self.assertFalse(Subscription.objects.exists() or Reminder.objects.exists())
+        (message,) = mail.outbox
+        self.assertEqual(message.subject, "Your Gym app trial was deleted (LeakGuard)")
+        for body in (message.body, message.alternatives[0][0]):
+            self.assertIn("This does not cancel it with Gym app.", body)
+            self.assertNotIn(f"/subscriptions/{pk}/", body)  # those pages are gone
+        self.run_worker(ktm(9, 8, 1))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(EmailLog.objects.count(), 2)
+
+    def test_deleting_a_cancelled_trial_does_not_warn_about_a_charge(self):
+        self.add("sita@example.com", "Gym app", ktm(9, 10))
+        trial = Subscription.objects.get()
+        with at(ktm(2, 11)):
+            mark_state(trial, "cancelled")
+        self.post(f"/subscriptions/{trial.pk}/delete/", {}, ktm(2, 12))
+        self.assertNotIn("charged", mail.outbox[-1].body)
+
+    def test_item_is_deleted_even_if_gmail_fails(self):
+        self.add("sita@example.com", "Gym app", ktm(9, 10))
+        pk = Subscription.objects.get().pk
+        with patch(SEND, side_effect=OSError("offline")):
+            page = self.post(f"/subscriptions/{pk}/delete/", {}, ktm(2, 11))
+        self.assertContains(page, "could not be sent")
+        self.assertFalse(Subscription.objects.exists())
+
+    def test_regular_subscriptions_get_the_same_emails(self):
+        self.client.force_login(self.user)
+        data = {
+            "custom_name": "Internet",
+            "custom_category": "other",
+            "price": "1500",
+            "currency": "NPR",
+            "billing_cycle": "monthly",
+            "next_charge_date": "2026-03-20",
+        }
+        self.post("/subscriptions/add/regular/?custom=Internet", data, NOW)
+        pk = Subscription.objects.get().pk
+        data["next_charge_date"] = "2026-03-25"
+        self.post(f"/subscriptions/{pk}/edit/", data, ktm(2, 11))
+        self.post(f"/subscriptions/{pk}/delete/", {}, ktm(2, 12))
+        self.assertEqual(
+            [message.subject for message in mail.outbox],
+            [
+                "Internet subscription added, it renews in 18 days (LeakGuard)",
+                "Internet subscription changed, it now renews in 23 days (LeakGuard)",
+                "Your Internet subscription was deleted (LeakGuard)",
+            ],
+        )
     def test_not_sent_when_the_user_turned_reminders_off(self):
         self.change_settings(email_enabled=False)
         page = self.add("sita@example.com", "Gym app", ktm(9, 10))
@@ -642,7 +737,7 @@ class SubscriptionPageTests(ReminderTestCase):
 
     def scheduled(self):
         """The waiting reminders without the email that goes out at once."""
-        return [row for row in self.times() if row[0] != Type.TRIAL_ADDED]
+        return [row for row in self.times() if row[0] not in Reminder.NOTICES]
 
     def test_adding_a_trial_schedules_and_lists_the_reminders(self):
         _, response = self.add()

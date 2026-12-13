@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{# Every /manage/ page: the menu on the left, the page next to it. On phones the menu folds in. #}
+{% load admin_menu static %}
+
+{% block head %}<link rel="stylesheet" href="{% static 'css/admin.css' %}">{% endblock %}
+{% block body_attrs %} class="lg-admin-body"{% endblock %}
+
+{% block content %}
+<div class="lg-admin">
+  <div class="lg-admin-side">
+    <button class="btn btn-outline-primary d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#admin-menu" aria-controls="admin-menu" aria-expanded="false">Admin menu</button>
+    <nav class="collapse d-lg-block lg-admin-menu" id="admin-menu" aria-label="Admin">{% admin_menu %}</nav>
+  </div>
+  <div class="lg-admin-page">{% block page %}{% endblock %}</div>
+</div>
+{% endblock %}

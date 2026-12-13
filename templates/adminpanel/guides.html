@@ -1,0 +1,36 @@
+{% extends "adminpanel/base.html" %}
+
+{% block title %}Cancel guides - LeakGuard admin{% endblock %}
+
+{% block page %}
+<div class="lg-admin-head">
+  <h1>Cancel guides</h1>
+  <a class="btn btn-primary" href="{% url 'adminpanel:guide_add' %}">Add guide</a>
+</div>
+{% include "adminpanel/_filters.html" %}
+
+{% if rows %}
+<div class="table-responsive" tabindex="0" role="region" aria-label="Cancel guides">
+  <table class="table lg-table">
+    <thead><tr><th scope="col">Service</th><th scope="col">Review</th><th scope="col">Last verified</th><th scope="col" class="text-end">Steps</th><th scope="col">Action</th></tr></thead>
+    <tbody>
+      {% for guide in rows %}
+      <tr>
+        <td><a href="{% url 'adminpanel:guide_edit' guide.pk %}">{{ guide.service.name }}</a></td>
+        <td>{% if guide.needs_review %}<span class="lg-badge lg-badge-soon text-nowrap">Needs review</span>{% else %}<span class="lg-status lg-status-running">Checked</span>{% endif %}</td>
+        <td class="text-nowrap">{{ guide.last_verified|date:"j M Y"|default:"Never" }}</td>
+        <td class="text-end">{{ guide.step_list|length }}</td>
+        <td><form method="post" action="{% url 'adminpanel:guide_verify' guide.pk %}">{% csrf_token %}<button class="btn btn-outline-primary" type="submit" aria-label="Mark verified today: {{ guide.service.name }}">Mark verified today</button></form></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "adminpanel/_pages.html" %}
+<p class="lg-small lg-muted">A guide needs a review when nobody has followed the steps in the last 90 days. Follow them on the real site before you mark it.</p>
+{% elif filters %}
+<p>No guide needs a review. Clear the filter to see all of them.</p>
+{% else %}
+<p>No cancel guides yet. Add the first one, so people know how to cancel.</p>
+{% endif %}
+{% endblock %}

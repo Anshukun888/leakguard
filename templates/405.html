@@ -5,5 +5,5 @@
 {% block content %}
 <h1>Nothing was changed</h1>
 <p>This address only works from a button. Open the start page and press the button again.</p>
-<a class="btn btn-primary" href="{% url 'core:home' %}">Go to the start page</a>
+<a class="btn btn-primary" href="{% if user.is_staff %}{% url 'adminpanel:analytics' %}{% else %}{% url 'core:home' %}{% endif %}">Go to the start page</a>
 {% endblock %}

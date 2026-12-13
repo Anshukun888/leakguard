@@ -1,0 +1,16 @@
+{# What staff should do now. Made by services.attention(). #}
+<section class="lg-attention" aria-labelledby="attention-title">
+  <h2 id="attention-title">Needs attention</h2>
+  {% if attention %}
+  <ul class="lg-list">
+    {% for item in attention %}
+    <li class="lg-row">
+      <span class="lg-row-main"><span class="lg-status{% if item.urgent %} lg-status-failed{% endif %}">{{ item.text }}</span></span>
+      <a class="btn btn-outline-primary" href="{{ item.url }}">{{ item.button }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="mb-0"><span class="lg-status lg-status-running">Nothing right now. The email worker is running.</span></p>
+  {% endif %}
+</section>

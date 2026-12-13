@@ -2,6 +2,7 @@ from django import forms
 from django.utils import timezone
 
 from core.forms import BootstrapFormMixin
+from core.models import SiteSettings
 
 from .models import Subscription
 
@@ -17,6 +18,12 @@ class SubscriptionForm(BootstrapFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        currencies = SiteSettings.load().currency_choices(also=self.instance.currency)
+        self.fields["currency"].choices = currencies
+        if self.initial["currency"] not in dict(currencies):
+            # Quick add found a currency that staff turned off, so its price is of no use.
+            self.initial["currency"] = self.instance.currency
+            self.initial["price"] = None
         if self.instance.service_id:
             del self.fields["custom_name"]
             del self.fields["custom_category"]

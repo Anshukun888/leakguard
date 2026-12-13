@@ -4,10 +4,11 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 from django.db import transaction
+from django.db.models import Q
 
-from core.choices import Category
+from core import choices
 
-from .models import CancelGuide, Service
+from .models import CancelGuide, Category, Service
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -22,15 +23,29 @@ def read_json(file_name):
     return json.loads((DATA_DIR / file_name).read_text(encoding="utf-8"))
 
 
+def seeded_category(slug):
+    """The category for a slug in services.json, created if it is missing.
+
+    It is also found by name, because an admin may have changed the slug.
+    """
+    name = choices.Category(slug).label
+    found = Category.objects.filter(Q(slug=slug) | Q(name__iexact=name)).first()
+    return found or Category.objects.create(
+        slug=slug, name=name, sort_order=(choices.Category.values.index(slug) + 1) * 10
+    )
+
+
 @transaction.atomic
 def seed_services():
     """Load services and cancel guides. Safe to run again at any time.
 
     Running it again refreshes the details from services.json. It keeps what an
-    admin controls: hidden services, the sort order, and any existing guide.
+    admin controls: hidden services, the sort order, uploaded logos, and any
+    existing guide.
     """
     services = read_json("services.json")
     for position, details in enumerate(services, start=1):
+        details["category"] = seeded_category(details["category"])
         Service.objects.update_or_create(
             slug=details["slug"],
             defaults=details,
@@ -107,13 +122,14 @@ def popular_services(count=8):
 
 def picker_context(chosen_slug="", custom_name=""):
     """Everything templates/guides/_service_picker.html needs."""
-    services = list(Service.objects.filter(is_active=True))
+    services = list(Service.objects.filter(is_active=True).select_related("category"))
     used = {service.category for service in services}
+    categories = sorted(used, key=lambda category: (category.sort_order, category.name))
     return {
         "services": services,
-        "categories": [(value, label) for value, label in Category.choices if value in used],
+        "categories": [(category.slug, category.name) for category in categories],
         "search_data": [
-            {"slug": s.slug, "category": s.category, "terms": s.search_terms} for s in services
+            {"slug": s.slug, "category": s.category.slug, "terms": s.search_terms} for s in services
         ],
         "chosen": next((s for s in services if s.slug == chosen_slug), None),
         "custom_name": custom_name.strip()[:80],

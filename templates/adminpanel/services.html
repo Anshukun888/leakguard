@@ -1,0 +1,37 @@
+{% extends "adminpanel/base.html" %}
+{% load service_logos %}
+
+{% block title %}Services - LeakGuard admin{% endblock %}
+
+{% block page %}
+<div class="lg-admin-head">
+  <h1>Services</h1>
+  <a class="btn btn-primary" href="{% url 'adminpanel:service_add' %}">Add service</a>
+</div>
+{% include "adminpanel/_filters.html" %}
+
+{% if rows %}
+<div class="table-responsive" tabindex="0" role="region" aria-label="Services">
+  <table class="table lg-table">
+    <thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Category</th><th scope="col">Region</th><th scope="col">Usual billing</th><th scope="col" class="text-end">Order</th></tr></thead>
+    <tbody>
+      {% for service in rows %}
+      <tr>
+        <td><span class="lg-admin-service">{% service_logo service %}<a href="{% url 'adminpanel:service_edit' service.pk %}">{{ service.name }}</a></span></td>
+        <td><span class="lg-status{% if service.is_active %} lg-status-running{% endif %}">{% if service.is_active %}Active{% else %}Hidden{% endif %}</span></td>
+        <td>{{ service.category.name }}</td>
+        <td>{{ service.get_region_display }}</td>
+        <td>{{ service.get_default_cycle_display }}</td>
+        <td class="text-end">{{ service.sort_order }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "adminpanel/_pages.html" %}
+{% elif filters %}
+<p>No service matches. Check the spelling or clear the filters.</p>
+{% else %}
+<p>No services yet. Add the first one, or run <code>python manage.py seed_services</code> to load the built-in list.</p>
+{% endif %}
+{% endblock %}

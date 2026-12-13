@@ -2,11 +2,29 @@ from datetime import timedelta
 
 from django.core.validators import RegexValidator
 from django.db import models
+from django.templatetags.static import static
 from django.utils import timezone
 
-from core.choices import BillingCycle, Category, Currency
+from core.choices import BillingCycle, Currency
+
+from .logos import logo_path, validate_logo
 
 REVIEW_AFTER_DAYS = 90
+
+
+class Category(models.Model):
+    """A group of services. The picker shows one filter button for each."""
+
+    name = models.CharField(max_length=40, unique=True)
+    slug = models.SlugField(unique=True)
+    sort_order = models.PositiveIntegerField(default=100)
+
+    class Meta:
+        ordering = ["sort_order", "name"]
+        verbose_name_plural = "categories"
+
+    def __str__(self):
+        return self.name
 
 
 class Service(models.Model):
@@ -18,12 +36,20 @@ class Service(models.Model):
 
     name = models.CharField(max_length=80)
     slug = models.SlugField(unique=True)
-    category = models.CharField(max_length=20, choices=Category.choices)
+    # PROTECT: a category that is in use cannot be deleted.
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="services")
     region = models.CharField(max_length=10, choices=Region.choices, default=Region.GLOBAL)
     logo_file = models.CharField(
         max_length=100,
         blank=True,
         help_text="File name in static/logos, for example spotify.svg. Blank shows a letter.",
+    )
+    uploaded_logo = models.FileField(
+        "logo",
+        upload_to=logo_path,
+        blank=True,
+        validators=[validate_logo],
+        help_text="SVG or PNG, at most 200 KB. It is used instead of the built-in logo.",
     )
     brand_color = models.CharField(
         max_length=7,
@@ -48,6 +74,13 @@ class Service(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def logo_url(self):
+        """The uploaded logo, else the built-in one, else "" (the page then shows a letter)."""
+        if self.uploaded_logo:
+            return self.uploaded_logo.url
+        return static(f"logos/{self.logo_file}") if self.logo_file else ""
 
     @property
     def search_terms(self):
@@ -80,4 +113,9 @@ class CancelGuide(models.Model):
     def needs_review(self):
         if self.last_verified is None:
             return True
-        return timezone.localdate() - self.last_verified > timedelta(days=REVIEW_AFTER_DAYS)
+        return self.last_verified < self.review_limit()
+
+    @staticmethod
+    def review_limit():
+        """Guides verified before this day need a review."""
+        return timezone.localdate() - timedelta(days=REVIEW_AFTER_DAYS)

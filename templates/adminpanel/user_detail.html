@@ -1,0 +1,31 @@
+{% extends "adminpanel/base.html" %}
+
+{% block title %}User {{ account.pk }} - LeakGuard admin{% endblock %}
+
+{% block page %}
+<h1 class="text-break">{{ account.email }}</h1>
+<dl class="lg-facts lg-admin-panel lg-admin-facts">
+  <div><dt>Status</dt><dd>{% include "adminpanel/_user_status.html" %}</dd></div>
+  <div><dt>Staff</dt><dd>{% if account.is_staff %}Yes{% else %}No{% endif %}</dd></div>
+  <div><dt>Joined</dt><dd>{{ account.created_at|date:"j M Y" }}</dd></div>
+  <div><dt>Last login</dt><dd>{{ account.last_login|date:"j M Y, g:i A"|default:"Never" }}</dd></div>
+  <div><dt>Trials added</dt><dd>{{ account.trial_count }}</dd></div>
+  <div><dt>Number in the audit log</dt><dd>User {{ account.pk }}</dd></div>
+</dl>
+<p class="lg-small lg-muted">Only the number of trials is shown. What someone tracks is private.</p>
+
+{% if allowed %}
+<h2>Change this account</h2>
+<p>Each button asks you to confirm first.</p>
+<div class="lg-actions">
+  {% for name, button in allowed %}<a class="btn btn-outline-primary" href="{% url 'adminpanel:user_act' account.pk name %}">{{ button }}</a>{% endfor %}
+</div>
+{% endif %}
+{% if not_allowed %}
+<h2 class="mt-4">Not possible for this account</h2>
+<ul class="lg-list">
+  {% for button, problem in not_allowed %}<li class="lg-row"><span class="lg-row-main">{{ button }}<br><span class="lg-small lg-muted">{{ problem }}</span></span></li>{% endfor %}
+</ul>
+{% endif %}
+<p class="mt-4"><a href="{% url 'adminpanel:users' %}">Back to all users</a></p>
+{% endblock %}

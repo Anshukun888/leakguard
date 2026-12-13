@@ -1,0 +1,32 @@
+{% extends "adminpanel/base.html" %}
+
+{% block title %}Audit log - LeakGuard admin{% endblock %}
+
+{% block page %}
+<h1>Audit log</h1>
+<p>Every change staff made. Nobody can edit or delete these rows.</p>
+{% include "adminpanel/_filters.html" %}
+
+{% if rows %}
+<div class="table-responsive" tabindex="0" role="region" aria-label="Audit log">
+  <table class="table lg-table">
+    <thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Admin</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td class="text-nowrap">{{ row.created_at|date:"j M Y, g:i A" }}</td>
+        <td>{{ row.get_action_display }}</td>
+        <td>{{ row.target }}</td>
+        <td>{{ row.who }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "adminpanel/_pages.html" %}
+{% elif filters %}
+<p>No rows match. Change or clear the filters.</p>
+{% else %}
+<p>Nothing yet. A row appears here after the first change on these pages.</p>
+{% endif %}
+{% endblock %}

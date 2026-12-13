@@ -1,0 +1,14 @@
+{% extends "adminpanel/form.html" %}
+{% load service_logos static %}
+
+{% block preview %}
+<div class="lg-field">
+  <p class="form-label" id="preview-label">Preview of the tile</p>
+  <div class="lg-tile lg-tile-plain lg-admin-preview" id="service-preview" role="group" aria-labelledby="preview-label">
+    {% service_logo form.instance %}
+    <span data-preview-name>{{ form.name.value|default:"New service" }}</span>
+  </div>
+  <p class="lg-help">Without a logo, the tile shows the first letter on the brand colour.</p>
+</div>
+<script src="{% static 'js/service-preview.js' %}" defer></script>
+{% endblock %}

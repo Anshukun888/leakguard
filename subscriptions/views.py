@@ -11,6 +11,7 @@ from django.utils.text import slugify
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from guides.services import picker_context
+from reminders.models import Reminder
 from reminders.services import settings_for, upcoming_reminders
 
 from . import services
@@ -51,14 +52,8 @@ def add(request, kind):
     if request.method == "POST" and form.is_valid():
         subscription = services.save_form(form)
         what = "Trial" if subscription.is_trial else "Subscription"
-        text = f"{what} added."
-        settings = settings_for(request.user)
-        if subscription.is_trial and settings.email_enabled:
-            if services.send_new_trial_email(subscription):
-                text += f" We emailed the reminder dates to {settings.address}."
-            else:
-                text += f" The email to {settings.address} did not go out yet. We will try again."
-        messages.success(request, text)
+        emailed = services.send_notice(subscription, Reminder.Type.ADDED)
+        messages.success(request, f"{what} added.{emailed}")
         return redirect("subscriptions:detail", pk=subscription.pk)
     context = {
         "kind": kind,
@@ -113,10 +108,14 @@ def detail(request, pk):
 def edit(request, pk):
     subscription = get_own(request, pk)
     name = subscription.display_name  # the form may change it before the page is drawn
+    old_date = subscription.charge_date
     form = form_class_for(subscription.kind)(request.POST or None, instance=subscription)
     if request.method == "POST" and form.is_valid():
         services.save_form(form)
-        messages.success(request, "Changes saved.")
+        emailed = ""
+        if subscription.charge_date != old_date:
+            emailed = services.send_notice(subscription, Reminder.Type.CHANGED)
+        messages.success(request, f"Changes saved.{emailed}")
         return redirect("subscriptions:detail", pk=pk)
     context = {"form": form, "subscription": subscription, "name": name}
     return render(request, "subscriptions/edit.html", context)
@@ -129,8 +128,8 @@ def delete(request, pk):
     subscription = get_own(request, pk)
     if request.method == "POST":
         name = subscription.display_name
-        subscription.delete()  # its reminders are deleted with it
-        messages.success(request, f"{name} deleted.")
+        emailed = services.delete_with_notice(subscription)
+        messages.success(request, f"{name} deleted.{emailed}")
         return redirect("core:home")
     return render(request, "subscriptions/delete.html", {"subscription": subscription})
 

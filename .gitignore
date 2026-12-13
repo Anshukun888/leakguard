@@ -5,3 +5,4 @@ db-backup*
 __pycache__/
 *.pyc
 staticfiles/
+media/

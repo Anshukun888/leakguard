@@ -1,102 +1,162 @@
+"""Analytics, reminder health, email log, feedback, settings and audit log.
+
+Users are in views_users.py. Services, categories and guides are in views_catalog.py.
+"""
+
 from django.contrib import messages
-from django.core.paginator import Paginator
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from accounts.models import User
 from core.decorators import staff_required
+from core.models import SiteSettings
+from feedback.models import Feedback
 from reminders.models import EmailLog
 
-from . import services
-from .forms import EmailLogFilterForm
-
-ROWS_PER_PAGE = 50
-
-
-def get_page(request, rows):
-    """One page of rows, and the current filters for the links to the other pages."""
-    filters = request.GET.copy()
-    filters.pop("page", None)
-    return {
-        "page": Paginator(rows, ROWS_PER_PAGE).get_page(request.GET.get("page")),
-        "filters": filters.urlencode(),
-    }
-
-
-def get_normal_user(pk):
-    """Staff accounts give a 404, so staff cannot lock each other out from these pages."""
-    return get_object_or_404(User, pk=pk, is_staff=False)
+from . import analytics, services
+from .forms import AnalyticsForm, AuditFilterForm, EmailLogFilterForm, FeedbackFilterForm, SiteSettingsForm
+from .models import AuditLog
+from .pages import delete_page, form_page, list_page
 
 
 @staff_required
 @require_GET
-def overview(request):
-    return render(request, "adminpanel/overview.html", services.overview_context())
+def analytics_page(request):
+    form = AnalyticsForm(request.GET)
+    dates = {name: request.GET[name] for name in ("start", "end") if request.GET.get(name)}
+    context = {
+        **analytics.page_numbers(form.period()),
+        "form": form,
+        "attention": services.attention(),
+        "dates": urlencode(dates),  # Weekly and Monthly keep the dates
+    }
+    return render(request, "adminpanel/analytics.html", context)
+
+
+@staff_required
+@require_GET
+def analytics_export(request):
+    """The same address as the page, plus export/. So it has the same dates."""
+    period = AnalyticsForm(request.GET).period()
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="leakguard-analytics.csv"'},
+    )
+    analytics.write_csv(response, period)
+    return response
+
+
+# --- Reminder health and email log -------------------------------------------
+
+
+@staff_required
+@require_GET
+def reminders(request):
+    return render(request, "adminpanel/reminders.html", services.health_context())
 
 
 @staff_required
 @require_POST
 def send_now(request):
-    worked, text = services.send_now(request.user)
-    (messages.success if worked else messages.error)(request, text)
-    return redirect("adminpanel:overview")
+    try:
+        messages.success(request, services.send_now(request.user))
+    except services.ActionError as error:
+        messages.error(request, str(error))
+    return redirect("adminpanel:reminders")
 
 
 @staff_required
 @require_POST
 def retry(request, pk):
-    if services.retry_reminder(request.user, pk):
-        messages.success(request, f"Reminder {pk} is queued again. It goes out at the next check.")
+    try:
+        services.retry_reminder(request.user, pk)
+    except services.ActionError as error:
+        messages.error(request, str(error))
     else:
-        messages.error(
-            request, f"Reminder {pk} cannot be retried. It is not failed, or it is too late."
-        )
-    return redirect("adminpanel:overview")
+        messages.success(request, f"Reminder {pk} is queued again. It goes out at the next check.")
+    # The email log has this button too. It sends its own address, so the filters stay.
+    next_page = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_page, allowed_hosts={request.get_host()}):
+        return redirect(next_page)
+    return redirect("adminpanel:reminders")
+
+
+@staff_required
+@require_POST
+def retry_all(request):
+    queued = services.retry_all(request.user)
+    if queued:
+        number = services.count_of(queued, "reminder")
+        messages.success(request, f"{number} queued again. They go out at the next check.")
+    else:
+        messages.error(request, "No failed reminder can still arrive in time.")
+    return redirect("adminpanel:reminders")
 
 
 @staff_required
 @require_GET
 def email_log(request):
+    rows = EmailLog.objects.select_related("reminder")
     form = EmailLogFilterForm(request.GET)
-    context = {"form": form, **get_page(request, form.apply(EmailLog.objects.all()))}
-    return render(request, "adminpanel/email_log.html", context)
+    return list_page(request, "email_log.html", rows, form, prepare=services.email_rows)
+
+
+# --- Feedback ----------------------------------------------------------------
 
 
 @staff_required
 @require_GET
-def users(request):
-    search = request.GET.get("q", "").strip()
-    found = User.objects.filter(email__icontains=search)
-    context = {"search": search, **get_page(request, found)}
-    return render(request, "adminpanel/users.html", context)
+def feedback_list(request):
+    return list_page(
+        request,
+        "feedback.html",
+        Feedback.objects.all(),
+        FeedbackFilterForm(request.GET),
+        stats=services.feedback_stats(),
+    )
 
 
 @staff_required
 @require_POST
-def suspend(request, pk):
-    user = get_normal_user(pk)
-    services.set_suspended(request.user, user, True)
-    messages.success(request, f"{user.email} suspended.")
-    return redirect("adminpanel:users")
-
-
-@staff_required
-@require_POST
-def reactivate(request, pk):
-    user = get_normal_user(pk)
-    services.set_suspended(request.user, user, False)
-    messages.success(request, f"{user.email} reactivated.")
-    return redirect("adminpanel:users")
+def feedback_review(request, pk):
+    services.mark_reviewed(request.user, get_object_or_404(Feedback, pk=pk))
+    messages.success(request, "Feedback marked as reviewed.")
+    return redirect("adminpanel:feedback")
 
 
 @staff_required
 @require_http_methods(["GET", "POST"])
-def delete_user(request, pk):
-    """GET shows the confirmation page; only POST deletes."""
-    user = get_normal_user(pk)
-    if request.method == "POST":
-        services.delete_user(request.user, user)
-        messages.success(request, f"{user.email} deleted.")
-        return redirect("adminpanel:users")
-    # Not named "user": the templates use that for the person who is logged in.
-    return render(request, "adminpanel/delete_user.html", {"account": user})
+def feedback_delete(request, pk):
+    return delete_page(
+        request,
+        get_object_or_404(Feedback, pk=pk),
+        heading=f"Delete feedback {pk}?",
+        text="The rating no longer counts in the average. You cannot undo this.",
+        button="Delete feedback",
+        done="Feedback deleted.",
+        back="adminpanel:feedback",
+    )
+
+
+# --- Settings and audit log --------------------------------------------------
+
+
+@staff_required
+@require_http_methods(["GET", "POST"])
+def settings(request):
+    return form_page(
+        request,
+        SiteSettingsForm(request.POST or None, instance=SiteSettings.load()),
+        heading="Settings",
+        done="Settings saved.",
+        back="adminpanel:settings",
+        hide_back=True,
+    )
+
+
+@staff_required
+@require_GET
+def audit_log(request):
+    rows = AuditLog.objects.select_related("admin")
+    return list_page(request, "audit_log.html", rows, AuditFilterForm(request.GET))

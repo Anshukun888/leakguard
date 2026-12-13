@@ -1,0 +1,9 @@
+{% autoescape off %}{% if is_change %}You changed the date of your {{ name }} {{ what }}. It now {% if subscription.is_trial %}ends {{ subscription.trial_end_at|date:"l j F" }} at {{ subscription.trial_end_at|date:"g:i A" }}{% else %}renews {{ subscription.next_charge_date|date:"l j F" }}{% endif %}.{% else %}You added your {{ name }} {{ what }} to LeakGuard. It {% if subscription.is_trial %}ends {{ subscription.trial_end_at|date:"l j F" }} at {{ subscription.trial_end_at|date:"g:i A" }}{% else %}renews {{ subscription.next_charge_date|date:"l j F" }}{% endif %}.{% endif %} You will be charged {{ price }} unless you cancel.
+
+{% if coming %}We will email you again on:
+{% for item in coming %}- {{ item.remind_at|date:"l j F, g:i A" }}
+{% endfor %}{% else %}No other email is planned before that, so decide now.
+{% endif %}
+Open cancel guide: {{ guide_url }}
+{% if subscription.is_trial %}Add to calendar: {{ calendar_url }}
+{% endif %}{% include "reminders/email/_links.txt" %}{% endautoescape %}

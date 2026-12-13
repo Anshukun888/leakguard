@@ -7,6 +7,9 @@ from django.core import mail
 from django.core.management import CommandError, call_command
 from django.test import Client, TestCase, override_settings
 
+from guides.models import Service
+from subscriptions.models import Subscription
+
 User = get_user_model()
 
 
@@ -33,16 +36,32 @@ class PublicPageTests(TestCase):
 
 
 class LandingPageTests(TestCase):
-    def test_says_what_it_is_and_shows_the_real_dashboard(self):
+    def test_says_what_it_is(self):
         page = self.client.get("/")
         self.assertContains(page, "Get reminded before a free trial charges you</h1>")
         for text in ("No bank connection", "Email and calendar reminders", "Free to use"):
             self.assertContains(page, text)
         self.assertContains(page, "Read the privacy note")
         self.assertContains(page, "belong to their owners")
-        for name in ("img/dashboard.png", "img/dashboard-phone.png"):
+        for name in ("img/dashboard.png", "img/icon.svg"):  # the share picture and the tab icon
             self.assertContains(page, name)
             self.assertIsNotNone(finders.find(name), name)
+
+    def test_the_example_uses_the_catalog_and_saves_nothing(self):
+        self.assertNotContains(self.client.get("/"), "lg-example")  # no services yet
+        call_command("seed_services", stdout=StringIO())
+        page = self.client.get("/")
+        self.assertContains(page, "$47.48")  # the three examples that end this week
+        self.assertContains(page, "Your Netflix trial ends in 3 days (LeakGuard)")
+        self.assertContains(page, "Finish Cancellation")  # a step of the real guide
+        self.assertFalse(Subscription.objects.exists())
+
+    def test_a_hidden_service_is_not_in_the_example(self):
+        call_command("seed_services", stdout=StringIO())
+        Service.objects.filter(slug="netflix").update(is_active=False)
+        page = self.client.get("/")
+        self.assertContains(page, "lg-example")
+        self.assertNotContains(page, "Netflix")
 
     def test_shows_real_services_from_the_catalog(self):
         self.assertNotContains(self.client.get("/"), "Pick the service")

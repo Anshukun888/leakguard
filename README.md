@@ -32,7 +32,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Open http://localhost:8000. Staff can also open `/manage/`, `/admin/` and `/styleguide/`.
+Open http://localhost:8000. Staff accounts start at `/manage/` and can also open `/admin/` and `/styleguide/`.
 
 ## Set up Gmail
 
@@ -69,7 +69,9 @@ Every person gets the emails for their own trials, at the email they log in with
 
 | When | Email |
 |---|---|
-| As soon as a trial is added, even if the worker is closed | "Trial added", with the dates of the next emails |
+| As soon as a trial or subscription is added, even if the worker is closed | "Added", with the dates of the next emails |
+| As soon as the date or time of an item is changed | "Changed", with the new dates |
+| As soon as an item is deleted | "Deleted", with a warning that this does not cancel it with the service |
 | 3 days before, 1 day before and on the final day, at 8:00 AM | Reminder with the price and the cancel guide |
 | 3 days before a regular subscription renews | Renewal reminder |
 
@@ -81,21 +83,49 @@ python manage.py send_reminders
 
 It checks every 30 seconds and prints one line for each email it sends, so a quiet terminal is normal. Press Ctrl+C to stop it. Restart it after changing `.env`. To check one time only, add `--once`.
 
-If an email fails, it is tried again after 20 and 60 seconds and then marked as failed. Reminders that come due while the worker is stopped go out when it starts again, unless the trial has already ended. Results are in `/admin/` under Reminders and Email logs.
+If an email fails, it is tried again after 20 and 60 seconds and then marked as failed. Reminders that come due while the worker is stopped go out when it starts again, unless the trial has already ended. Results are in `/manage/` under Reminder health and Email log.
 
 The worker also moves the renewal date of regular subscriptions on after each charge, so the next reminder is planned without a visit to the site.
 
 ## Manage the site (staff)
 
-`/manage/` shows totals, whether the worker is running, the next and failed reminders, the email log and the users. Staff can retry a failed reminder, send due reminders now, and suspend, reactivate or delete a user. A suspended user is logged out at once and gets no reminders.
+Log in with a staff account and you start at `/manage/`. The menu is on the left, or behind "Admin menu" on a phone.
 
+Staff accounts are for managing only. They cannot open the dashboard, trials, reminder settings or profile, so use a second, normal account to track trials. Someone who already tracks trials cannot be made staff.
+
+| Page | What staff do there |
+|---|---|
+| Analytics | See users, trials and reminders per week or month, choose dates, export as CSV |
+| Users | Add, suspend, reactivate or delete an account, make someone staff, send a password reset email |
+| Feedback | Read it, mark it reviewed, delete it, export it as CSV |
+| Services | Add, edit, hide or delete a service and upload its logo |
+| Categories | Add, edit or delete a category. One that a service uses cannot be deleted |
+| Cancel guides | Edit the steps and mark them as verified. After 90 days a guide shows "Needs review" |
+| Custom services | See the names people typed most and add them to the catalog |
+| Reminder health | See the next and failed reminders, retry failed ones, send due reminders now |
+| Email log | Find an email by status or date and retry a failed one |
+| Settings | Default reminder time, sender name and currencies |
+| Audit log | See who changed what. Nobody can edit it |
+
+- Analytics counts weeks from Sunday and uses Kathmandu time. The numbers at the top are the last 7 or 30 days; the charts are the last 12 weeks or months. Trials that a user deleted are gone from the counts.
+- "Active users" counts people who logged in. Days with a login are stored since this page was added; before that only each person's last login is known.
+- A suspended user is logged out at once and gets no reminders.
 - "Send due reminders now" works without the worker, and does not change the worker status on the page.
-- Staff accounts can only be changed in `/admin/`.
-- Use an account made with `createsuperuser`. `/admin/`, where services and cancel guides are edited, is closed to staff without that permission.
-- Every change is written to the audit log in `/admin/`, which nobody can edit there. Users appear in it by number, for example "User 12".
+- Nobody can suspend, delete or remove staff rights from their own account. Only a superuser can change another superuser.
+- Make the first staff account with `createsuperuser`. Everyday work needs only `/manage/`. `/admin/` is for superusers.
+- Every change is written to the audit log. Users appear in it by number, for example "User 12".
 - Staff see totals and never a list of one person's subscriptions. Names that users typed themselves are shown only when at least 2 people typed the same one.
 
-Users send feedback from the link in the footer. Staff download it as a CSV file from `/manage/`.
+Users send feedback from the link in the footer. Uploaded logos are saved in `media/logos/`, which is not in git. Back up the `media/` folder together with the database.
+
+## Demo data for the analytics page
+
+```powershell
+python manage.py seed_analytics
+python manage.py seed_analytics --clear
+```
+
+The first command adds 60 made-up people with a year of trials and reminders. Their emails end in `@demo.leakguard.local`, nobody can log in to them and they never get an email. Run it again to make the dates end today. The second command removes them all. `seed_demo` and `reset_demo` are separate: they make the demo admin and the demo user.
 
 ## Demo day
 
@@ -104,7 +134,7 @@ Fill in the four `DEMO_` lines in `.env` once. `DEMO_USER_EMAIL` receives both d
 **The day before**
 
 1. Do a full rehearsal with the steps below. Check that both emails land in the inbox and not in spam. If one is in spam, mark it "Not spam".
-2. Check the cancel guides in `/manage/` against the real sites.
+2. Check the cancel guides in `/manage/guides/` against the real sites.
 3. Stop both programs and back up the database: `Copy-Item db.sqlite3 db-backup.sqlite3`. To restore it, stop both programs, delete any `db.sqlite3-wal` and `db.sqlite3-shm`, and copy it back.
 
 **About 10 minutes before**
@@ -118,7 +148,7 @@ python manage.py reset_demo --demo-time "2026-03-10 11:00"
 
 2. Terminal 1: `python manage.py runserver`
 3. Terminal 2: `python manage.py send_reminders`
-4. Open `/manage/` as the demo admin. It must say "Running".
+4. Open `/manage/reminders/` as the demo admin. It must say "Running".
 
 The demo time is in Kathmandu time. The command prints when the emails go out:
 
@@ -133,9 +163,9 @@ The worker checks every 30 seconds, so an email can leave up to 30 seconds later
 
 | Problem | Fix |
 |---|---|
-| No email arrives | Look at `/manage/`. "Stopped" means Terminal 2 is not running. Then look in spam. |
+| No email arrives | Look at `/manage/reminders/`. "Stopped" means Terminal 2 is not running. Then look in spam. |
 | "Gmail rejected the login" | Make a new app password, put it in `.env` and restart both terminals. |
-| Failed reminders after a Wi-Fi problem | Press "Retry" in `/manage/`, then "Send due reminders now". |
+| Failed reminders after a Wi-Fi problem | Press "Retry all failed" in `/manage/reminders/`, then "Send due reminders now". |
 | Pages have no styling | Run `collectstatic` again and restart Terminal 1. |
 | "That port is already in use" | Close the old `runserver` window, or run `python manage.py runserver 8001` and open that port. |
 | Demo starts late | Run `reset_demo` again with the new time. The terminals can stay open. |
@@ -149,11 +179,11 @@ python manage.py check
 
 ## Services and cancel guides
 
-`python manage.py seed_services` loads 28 services and 6 cancel guides from `guides/data/`. You can run it again after editing `services.json`. It keeps hidden services, the sort order and existing cancel guides as they are in the admin.
+`python manage.py seed_services` loads 28 services and 6 cancel guides from `guides/data/`. You can run it again after editing `services.json`. It keeps hidden services, the sort order, uploaded logos and existing cancel guides. It resets the other details of these 28 services and adds back the ones that were deleted, so hide a service instead of deleting it.
 
-The steps for Netflix, Spotify, ChatGPT Plus and YouTube Premium were compared with the official help pages on 13 December 2026. The Canva Pro and Adobe guides still need a check: follow the steps on the site, correct them in `/admin/`, and fill in "Last verified".
+The steps for Netflix, Spotify, ChatGPT Plus and YouTube Premium were compared with the official help pages on 13 December 2026. The Canva Pro and Adobe guides still need a check: follow the steps on the site, correct them in `/manage/guides/`, and press "Mark verified today".
 
-To add a logo, see `static/logos/README.md`.
+To add a logo, upload it in `/manage/services/`. The built-in logos are described in `static/logos/README.md`.
 
 ## Settings in .env
 
@@ -178,11 +208,11 @@ With `DEBUG=False`, run `python manage.py collectstatic --noinput` first, and ag
 |---|---|
 | `leakguard/` | Settings and main URLs |
 | `accounts/` | User model, sign up, login, profile, account deletion. `google.py` talks to Google for "Continue with Google" |
-| `core/` | Landing page, money format, privacy note, style guide, test email command, demo data (`demo.py`) |
+| `core/` | Landing page, money format, privacy note, style guide, test email command, demo data (`demo.py`), site settings |
 | `guides/` | Services, cancel guides and the service picker |
 | `subscriptions/` | Trials and regular subscriptions. `dashboard.py` collects the dashboard data, `quick_add.py` reads a typed line, `lifecycle.py` handles passed dates, keep and snooze, `ics.py` makes the calendar file |
 | `reminders/` | Reminder settings, scheduling (`services.py`), sending (`sending.py`) and the `send_reminders` command |
-| `adminpanel/` | The `/manage/` pages and the audit log (`audit.py` writes it) |
+| `adminpanel/` | The `/manage/` pages and the audit log. `services.py` holds the actions, `analytics.py` the numbers and charts, `demo_history.py` the made-up year, `pages.py` the shared list, form and confirm pages, `audit.py` writes the log |
 | `feedback/` | Feedback form and CSV export |
 | `templates/` | HTML pages and emails |
 | `static/` | CSS, fonts and Bootstrap, all stored locally |

@@ -53,12 +53,17 @@ class Reminder(models.Model):
     """One email that is waiting, was sent, or was stopped."""
 
     class Type(models.TextChoices):
-        TRIAL_ADDED = "trial_added", "trial added"
+        ADDED = "trial_added", "item added"
+        CHANGED = "changed", "date changed"
+        DELETED = "deleted", "item deleted"
         TRIAL_3D = "trial_3d", "3 days before"
         TRIAL_1D = "trial_1d", "1 day before"
         TRIAL_DAY_OF = "trial_day_of", "final day"
         RENEWAL = "renewal", "before renewal"
         SNOOZE = "snooze", "you asked for this later"
+
+    # These are sent at once, after the user did something. The others wait for a date.
+    NOTICES = [Type.ADDED, Type.CHANGED, Type.DELETED]
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"

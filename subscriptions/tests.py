@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from core.templatetags.money import money
-from guides.models import Service
+from guides.models import Category, Service
 
 from .forms import RegularForm, TrialForm
 from .models import Subscription
@@ -24,7 +24,8 @@ def make_user(email="sita@example.com"):
 
 
 def make_service(name="Spotify", slug="spotify", **extra):
-    fields = {"category": "entertainment", "brand_color": "#1ED760", **extra}
+    category = Category.objects.get(slug="entertainment")
+    fields = {"category": category, "brand_color": "#1ED760", **extra}
     return Service.objects.create(name=name, slug=slug, **fields)
 
 
@@ -339,9 +340,9 @@ class OwnerOnlyTests(TestCase):
         self.trial.refresh_from_db()
         self.assertEqual((self.trial.custom_name, self.trial.state), ("Gym app", State.ACTIVE))
 
-    def test_staff_get_404_too(self):
+    def test_staff_cannot_open_them_either(self):
         self.client.force_login(User.objects.create_superuser("admin@example.com", "pw"))
-        self.assertEqual(self.client.get(self.urls[0]).status_code, 404)
+        self.assertRedirects(self.client.get(self.urls[0]), "/manage/")
 
     def test_login_is_required(self):
         for url in self.urls:
