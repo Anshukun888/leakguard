@@ -1,0 +1,19 @@
+{% load money service_logos %}
+{# The active trials in "trials". #}
+<div class="lg-table-scroll" role="region" aria-label="Table of active trials" tabindex="0">
+  <table class="lg-table">
+    <thead><tr><th scope="col">Name</th><th scope="col" class="lg-wide">Ends</th><th scope="col">Time left</th><th scope="col" class="lg-num lg-wide">Amount</th><th scope="col" class="lg-wide">Status</th><th scope="col"><span class="lg-hide">Actions</span></th></tr></thead>
+    <tbody>
+      {% for item in trials %}
+      <tr>
+        <td class="lg-table-main"><div class="lg-table-name">{% service_logo item.logo_source %}<a href="{% url 'subscriptions:detail' item.pk %}">{{ item.display_name }}<small class="lg-narrow-only">{{ item.trial_end_at|date:"D j M, g:i A" }}</small></a></div></td>
+        <td class="lg-wide">{{ item.trial_end_at|date:"D j M, g:i A" }}</td>
+        <td><span class="lg-pill lg-is-{{ item.urgency }}"><time data-countdown datetime="{{ item.trial_end_at|date:'c' }}">{{ item.time_left_words }}</time></span><small class="lg-narrow-only lg-under-pill">{{ item.price|money:item.currency }}</small></td>
+        <td class="lg-num lg-wide">{{ item.price|money:item.currency }}</td>
+        <td class="lg-wide lg-muted">{% if item.is_snoozed %}Snoozed{% elif item.mute_reminders %}Reminders off{% elif item.days_left <= 3 %}Decide now{% else %}Waiting{% endif %}</td>
+        <td class="lg-table-end">{% include "subscriptions/_row_menu.html" %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

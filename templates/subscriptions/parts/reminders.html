@@ -1,0 +1,17 @@
+{% load service_logos %}
+<section class="lg-panel" aria-labelledby="reminders-title">
+  <div class="lg-panel-head"><h2 class="lg-panel-title" id="reminders-title">Upcoming reminders</h2></div>
+  <div class="lg-panel-body">
+    {% if not emails_on %}
+    <p class="lg-muted">All your reminder emails are off. <a href="{% url 'reminders:settings' %}">Turn them on in Settings</a></p>
+    {% elif reminders %}
+    <ol class="lg-timeline">
+      {% for reminder in reminders %}
+      <li><span class="lg-logo-sm">{% service_logo reminder.subscription.logo_source %}</span><div><a href="{% url 'subscriptions:detail' reminder.subscription_id %}">{{ reminder.subscription.display_name }}</a><span class="lg-muted">{{ reminder.get_type_display|capfirst }}</span></div><time datetime="{{ reminder.remind_at|date:'c' }}">{{ reminder.remind_at|date:"D j M" }}<small>{{ reminder.remind_at|date:"g:i A" }}</small></time></li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="lg-muted">No reminders are planned.</p>
+    {% endif %}
+  </div>
+</section>

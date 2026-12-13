@@ -1,23 +1,15 @@
-{% extends "base.html" %}
+{% extends "accounts/_auth.html" %}
 
 {% block title %}Log in - LeakGuard{% endblock %}
-{% block main_class %}lg-ink lg-auth{% endblock %}
-{% block messages_class %}lg-auth-box{% endblock %}
 
 {% block content %}
-<div class="lg-auth-box">
-  <div class="lg-auth-card lg-auth-main">
-    <div class="lg-auth-strip" aria-hidden="true"><span class="lg-urgency-safe"></span><span class="lg-urgency-soon"></span><span class="lg-urgency-due"></span></div>
-    <p class="lg-auth-brand">LeakGuard</p>
-    <h1 class="lg-auth-title">Log in</h1>
-    <form method="post" novalidate>
-      {% csrf_token %}
-      <input type="hidden" name="next" value="{{ next }}">
-      {% include "core/_form_fields.html" %}
-      <button class="btn btn-primary w-100" type="submit">Log in</button>
-    </form>
-    {% include "accounts/_google.html" %}
-  </div>
-  <p class="lg-auth-card lg-auth-switch">New to LeakGuard? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
-</div>
+<h1 class="lg-type-32">Log in</h1>
+<p class="lg-muted">New to LeakGuard? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
+<form class="lg-form" method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% include "core/_form_fields.html" %}
+  <button class="lg-btn lg-btn-primary lg-btn-lg" type="submit">Log in</button>
+</form>
+{% include "accounts/_google.html" %}
 {% endblock %}

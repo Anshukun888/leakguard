@@ -1,0 +1,26 @@
+{% load money ui %}
+<section class="lg-hero lg-dark" aria-labelledby="hero-title">
+  <div class="lg-hero-text">
+    {% if week_count %}
+    <h2 class="lg-type-32" id="hero-title">You could be charged {% for currency, amount in week_sums %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}<span class="lg-hero-amount" data-count="week-{{ currency }}">{{ amount|money:currency }}</span>{% endfor %} in the next 7 days.</h2>
+    {% elif trials %}
+    <h2 class="lg-type-32" id="hero-title">No free trial charges you in the next 7 days.</h2>
+    {% else %}
+    <h2 class="lg-type-32" id="hero-title">No free trial can charge you right now.</h2>
+    {% endif %}
+    {% if waiting_count %}
+    <p>{{ waiting_count }} trial{{ waiting_count|pluralize }} need{{ waiting_count|pluralize:"s," }} a decision</p>
+    <a class="lg-btn lg-btn-primary" href="#decisions">Review now</a>
+    {% elif next_trial %}
+    <p>Nothing to decide today. The next one is {{ next_trial.display_name }}, which ends {{ next_trial.trial_end_at|date:"D j M" }}.</p>
+    {% else %}
+    <p>Add the next one when you sign up, and we remind you before it ends.</p>
+    {% endif %}
+  </div>
+  {% if protection.total %}
+  <figure class="lg-hero-ring">
+    <div class="lg-ring">{% ring protection.done protection.total %}<p class="lg-ring-text"><span class="lg-ring-value">{{ protection.done }} of {{ protection.total }}</span>decided</p></div>
+    <figcaption>Trials that end in the next 30 days</figcaption>
+  </figure>
+  {% endif %}
+</section>

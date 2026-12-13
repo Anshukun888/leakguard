@@ -1,0 +1,177 @@
+/* LeakGuard design tokens, v2. The rules are in DESIGN.md.
+   This is the only file with raw colour values. Components use the role names
+   (--text, --line, --accent ...), which change by themselves on a dark surface. */
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/instrument-sans-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Only downloaded when a page has the rupee sign or an accented letter outside Latin-1. */
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/instrument-sans-latin-ext.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0;
+}
+
+:root {
+  /* Petrol: the brand, from the deepest surface to the palest tint */
+  --petrol-950: #05202A;
+  --petrol-900: #0A2C37;
+  --petrol-800: #123B48;
+  --petrol-700: #00566A;
+  --petrol-600: #00687C;
+  --petrol-300: #7CCBDA;
+  --petrol-100: #D6ECF1;
+  --petrol-50: #EDF6F8;
+
+  /* Neutrals: white and 9 steps with a little petrol in them */
+  --grey-0: #FFFFFF;
+  --grey-50: #F4F7F8;
+  --grey-100: #EAEFF1;
+  --grey-200: #DCE3E6;
+  --grey-300: #C3CDD1;
+  --grey-400: #7E8C92;
+  --grey-500: #5C6A71;
+  --grey-600: #4C5A60;
+  --grey-700: #36444A;
+  --grey-900: #0E1A1F;
+
+  /* Roles */
+  --app: var(--grey-50);
+  --surface: var(--grey-0);
+  --surface-sunken: var(--grey-100);
+  --surface-hover: var(--grey-50);
+  --surface-raised: var(--grey-0);
+  --text: var(--grey-900);
+  --text-soft: var(--grey-700);
+  --text-muted: var(--grey-500);
+  --line: var(--grey-200);
+  --line-strong: var(--grey-300);
+  --line-control: var(--grey-400);
+  --accent: var(--petrol-600);
+  --accent-hover: var(--petrol-700);
+  --accent-press: var(--petrol-800);
+  --accent-tint: var(--petrol-50);
+  --accent-line: var(--petrol-100);
+  --on-accent: var(--grey-0);
+  --focus: var(--petrol-600);
+
+  /* Status: text on its tint, and a stronger mark for dots and lines */
+  --safe: #1E6B3A;
+  --safe-mark: #2F8F52;
+  --safe-tint: #E7F3EB;
+  --soon: #8A5200;
+  --soon-mark: #C07A0C;
+  --soon-tint: #FBF1DF;
+  --due: #A8242F;
+  --due-mark: #CF3F48;
+  --due-tint: #FBEBEC;
+  --danger: #A8242F;
+  --danger-hover: #8C1B26;
+
+  /* Charts, always in this order. Checked for colour blindness. */
+  --chart-1: #007F9E;
+  --chart-2: #C98211;
+  --chart-3: #4B5FA8;
+  --chart-4: #6E9B3B;
+  --chart-5: #B85C80;
+
+  /* Type */
+  --font: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-12: 0.75rem;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-20: 1.25rem;
+  --text-24: 1.5rem;
+  --text-32: 2rem;
+  --text-48: 3rem;
+  --text-64: 4rem;
+  --regular: 400;
+  --medium: 500;
+  --bold: 600;
+  --tight: -0.01em;
+  --tighter: -0.018em;
+  --tightest: -0.026em;
+
+  /* Space: 4 px steps */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* Shape */
+  --radius-control: 6px;
+  --radius-panel: 12px;
+  --radius-large: 20px;
+  --radius-full: 999px;
+
+  /* Depth. 0 is a line only, 1 rests on the page, 2 floats, 3 stops everything else. */
+  --depth-0: 0 0 0 1px var(--line);
+  --depth-1: 0 0 0 1px rgb(10 44 55 / .08), 0 1px 2px rgb(10 44 55 / .05), 0 2px 6px -2px rgb(10 44 55 / .05);
+  --depth-2: 0 0 0 1px rgb(10 44 55 / .09), 0 4px 8px -2px rgb(10 44 55 / .08), 0 12px 24px -6px rgb(10 44 55 / .14);
+  --depth-3: 0 0 0 1px rgb(10 44 55 / .08), 0 12px 24px -8px rgb(5 32 42 / .18), 0 32px 64px -16px rgb(5 32 42 / .32);
+  --backdrop: rgb(5 32 42 / .5);
+
+  /* Motion */
+  --fast: 150ms;
+  --normal: 250ms;
+  --slow: 400ms;
+  --scene: 700ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+/* The dark surface: landing hero, admin sidebar, protection panel */
+.lg-dark {
+  --app: var(--petrol-950);
+  --surface: var(--petrol-900);
+  --surface-sunken: var(--petrol-950);
+  --surface-hover: var(--petrol-800);
+  --surface-raised: var(--petrol-800);
+  --text: #FFFFFF;
+  --text-soft: #D5E2E6;
+  --text-muted: #A9C0C8;
+  --line: #1D4754;
+  --line-strong: #2F5C6A;
+  --line-control: #6D8E99;
+  --accent: #FFFFFF;
+  --accent-hover: var(--petrol-100);
+  --accent-press: var(--petrol-300);
+  --accent-tint: var(--petrol-800);
+  --accent-line: #2A5A68;
+  --on-accent: var(--petrol-900);
+  --focus: var(--petrol-300);
+  --safe: #7FD6A0;
+  --safe-mark: #4DB878;
+  --safe-tint: #12433F;
+  --soon: #F0BE6A;
+  --soon-mark: #E0A23C;
+  --soon-tint: #34402F;
+  --due: #FFA3A3;
+  --due-mark: #F0757A;
+  --due-tint: #3C3640;
+  --chart-1: #2AA0BA;
+  --chart-2: #C98A2E;
+  --chart-3: #6E82CC;
+  --chart-4: #7BA348;
+  --chart-5: #C76C90;
+  --depth-1: 0 0 0 1px var(--line);
+  --depth-2: 0 0 0 1px #3F7180, 0 4px 8px -2px rgb(0 0 0 / .3), 0 16px 32px -6px rgb(0 0 0 / .5);
+  color: var(--text);
+  background: var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --fast: 0ms; --normal: 0ms; --slow: 0ms; --scene: 0ms; }
+}

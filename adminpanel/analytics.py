@@ -11,8 +11,18 @@ from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
-from django.db.models import Count, DateTimeField, Exists, ExpressionWrapper, F, OuterRef, Q, Sum
-from django.db.models.functions import Coalesce, TruncMonth, TruncWeek
+from django.db.models import (
+    Count,
+    DateTimeField,
+    Exists,
+    ExpressionWrapper,
+    F,
+    OuterRef,
+    Q,
+    Subquery,
+    Sum,
+)
+from django.db.models.functions import Coalesce, TruncDay, TruncMonth, TruncWeek
 from django.utils import timezone
 from django.utils.formats import date_format
 
@@ -20,7 +30,7 @@ from accounts.models import User
 from core.choices import Category as CategoryChoice
 from core.templatetags.money import money
 from feedback.services import safe_cell
-from guides.models import Category
+from guides.models import Category, Service
 from reminders.models import Reminder
 from subscriptions.models import Subscription
 
@@ -30,7 +40,17 @@ from .models import LoginDay
 ZONE = ZoneInfo(settings.TIME_ZONE)
 ONE_DAY = timedelta(days=1)
 WEEKS = MONTHS = 12
-TOP_SERVICES = 10
+TOP_SERVICES = 8
+DONUT_PARTS = 5  # more colours than this are hard to tell apart, so the rest is "Other"
+MOST_SPARK_DAYS = 62  # a longer period gets one point per month
+
+# What the buttons above the numbers choose: text, number of days, what it is compared with
+RANGES = {
+    "today": ("Today", 1, "yesterday"),
+    "7d": ("7 days", 7, "previous 7 days"),
+    "30d": ("30 days", 30, "previous 30 days"),
+    "12m": ("12 months", 365, "previous 12 months"),
+}
 
 State = Subscription.State
 Type = Reminder.Type
@@ -68,48 +88,61 @@ class Days(NamedTuple):
 
 
 class Period(NamedTuple):
-    monthly: bool
+    range: str  # a key of RANGES, or "" for dates the admin picked
+    unit: str  # one bar in the charts: "week" or "month"
     heading: str
-    numbers: Days  # for the numbers at the top
+    numbers: Days  # for everything that is one total
     compared_with: str
-    charts: Days
+    charts: Days  # for the bars, always long enough to see a change
+    sparks: Days
+    spark_unit: str
 
 
-def bucket_start(day, monthly):
-    """The first day of the month, or the Sunday on or before this day."""
-    if monthly:
+def bucket_start(day, unit):
+    """The day itself, the Sunday on or before it, or the first of its month."""
+    if unit == "month":
         return day.replace(day=1)
-    return day - timedelta(days=day.isoweekday() % 7)
+    return day - timedelta(days=day.isoweekday() % 7) if unit == "week" else day
 
 
-def bucket_starts(period):
-    """The first day of every week or month in the charts."""
+def bucket_starts(days, unit):
+    """The first day of every day, week or month in this time."""
     starts = []
-    start = bucket_start(period.charts.first, period.monthly)
-    while start <= period.charts.last:
+    start = bucket_start(days.first, unit)
+    while start <= days.last:
         starts.append(start)
-        a_bit_later = start + timedelta(days=31 if period.monthly else 7)
-        start = bucket_start(a_bit_later, period.monthly)
+        a_bit_later = start + timedelta(days={"day": 1, "week": 7, "month": 31}[unit])
+        start = bucket_start(a_bit_later, unit)
     return starts
 
 
-def choose_period(monthly=False, start=None, end=None):
-    """The last 12 weeks or months, or the dates the admin picked."""
+def last_months(today):
+    """This month and the 11 before it."""
+    month = today.year * 12 + today.month - 1 - (MONTHS - 1)
+    return Days(date(month // 12, month % 12 + 1, 1), today)
+
+
+def choose_period(monthly=False, chosen="7d", start=None, end=None):
+    """One of the RANGES, or the dates the admin picked."""
+    unit = "month" if monthly else "week"
+    today = timezone.localdate(timezone=ZONE)
     if start and end:
         days = Days(start, end)
         length = (end - start).days + 1
-        before = "the day before" if length == 1 else f"the {length} days before"
-        return Period(monthly, "Chosen dates", days, before, days)
-    today = timezone.localdate(timezone=ZONE)
-    if monthly:
-        month = today.year * 12 + today.month - 1 - (MONTHS - 1)  # 11 months ago
-        charts = Days(date(month // 12, month % 12 + 1, 1), today)
-        numbers = Days(today - timedelta(days=29), today)
-        return Period(True, "Last 30 days", numbers, "the month before", charts)
-    this_week = bucket_start(today, monthly=False)
-    charts = Days(this_week - timedelta(weeks=WEEKS - 1), today)
-    numbers = Days(today - timedelta(days=6), today)
-    return Period(False, "Last 7 days", numbers, "the week before", charts)
+        before = "the day before" if length == 1 else f"previous {length} days"
+        spark_unit = "day" if length <= MOST_SPARK_DAYS else "month"
+        return Period("", unit, "Chosen dates", days, before, days, days, spark_unit)
+    text, length, before = RANGES[chosen]
+    numbers = Days(today - timedelta(days=length - 1), today)
+    weeks = 52 if chosen == "12m" else WEEKS
+    this_week = bucket_start(today, "week")
+    charts = last_months(today) if monthly else Days(this_week - timedelta(weeks=weeks - 1), today)
+    if chosen == "12m":
+        sparks, spark_unit = last_months(today), "month"
+    else:  # one day is not a line, so "Today" shows the week that led to it
+        sparks, spark_unit = Days(today - timedelta(days=max(length, 7) - 1), today), "day"
+    heading = text if chosen == "today" else f"Last {text}"
+    return Period(chosen, unit, heading, numbers, before, charts, sparks, spark_unit)
 
 
 # --- What is counted ---------------------------------------------------------
@@ -148,21 +181,26 @@ DELIVERY = {
 }
 
 
-def per_bucket(rows, field, period, **counts):
-    """One dict of counts for each week or month, also for the empty ones."""
-    if period.monthly:
-        bucket = TruncMonth(field, tzinfo=ZONE)
-        shift = timedelta(0)
-    else:
+def per_bucket(rows, field, days, unit, **counts):
+    """One dict of counts for each day, week or month, also for the empty ones."""
+    shift = timedelta(0)
+    if unit == "week":
         # Django's weeks start on Monday. Moved one day on, our Sunday is a Monday.
         shift = ONE_DAY
         moved = ExpressionWrapper(F(field) + shift, output_field=DateTimeField())
         bucket = TruncWeek(moved, tzinfo=ZONE)
+    else:
+        bucket = (TruncMonth if unit == "month" else TruncDay)(field, tzinfo=ZONE)
     found = {}
     for row in rows.annotate(bucket=bucket).values("bucket").annotate(**counts):
         found[row["bucket"].date() - shift] = row
     empty = dict.fromkeys(counts, 0)
-    return [found.get(start, empty) for start in bucket_starts(period)]
+    return [found.get(start, empty) for start in bucket_starts(days, unit)]
+
+
+def active_people(days):
+    """The days people logged in. LoginDay has one row per person and day."""
+    return LoginDay.objects.filter(user__is_staff=False, day__range=days).order_by()
 
 
 # --- The numbers at the top, with a comparison -------------------------------
@@ -196,12 +234,11 @@ def count_everything(days):
         new=Count("pk", filter=days.contain("created_at")),
         total=Count("pk", filter=Q(created_at__lt=midnight(days.last + ONE_DAY))),
     )
-    logins = LoginDay.objects.filter(user__is_staff=False, day__range=days).order_by()
     ended = ended_trials(days).aggregate(total=Count("pk"), **OUTCOMES)
     return {
         "new_users": users["new"],
         "total_users": users["total"],
-        "active_users": logins.aggregate(people=Count("user", distinct=True))["people"],
+        "active_users": active_people(days).aggregate(people=Count("user", distinct=True))["people"],
         "added": trials().filter(days.contain("created_at")).count(),
         "ended": ended["total"],
         "cancelled": ended["cancelled"],
@@ -211,168 +248,241 @@ def count_everything(days):
     }
 
 
-def summary(period):
-    """[(group, [{"label", "value", "change", "short_change"}, ...]), ...]"""
-    now, before = count_everything(period.numbers), count_everything(period.numbers.before())
+class Comparison:
+    """The numbers of a period, and of the same number of days before it."""
 
-    def row(label, value, change):
-        short = change or "Nothing to compare"  # the page says once what it is compared with
-        change = f"{change} vs {period.compared_with}" if change else short
-        return {"label": label, "value": value, "change": change, "short_change": short}
+    def __init__(self, period):
+        self.period = period
+        self.now = count_everything(period.numbers)
+        self.before = count_everything(period.numbers.before())
+
+    def count(self, key):
+        now, before = self.now[key], self.before[key]
+        return f"{now:,}", change_in_count(now, before), now - before
+
+    def share(self, key):
+        """How many of the trials that ended, as a percentage."""
+        return self.rate(key, "ended")
+
+    def rate(self, key, *whole):
+        now, before = (
+            percent(numbers[key], sum(numbers[part] for part in whole))
+            for numbers in (self.now, self.before)
+        )
+        step = 0 if now is None or before is None else now - before
+        return None if now is None else f"{now}%", change_in_percent(now, before), step
+
+    def versus(self, change):
+        return f"{change} vs {self.period.compared_with}" if change else "Nothing to compare"
+
+
+def summary(numbers):
+    """Every number in words, for the CSV file: [(label, value, change), ...]"""
 
     def count(label, key):
-        return row(label, f"{now[key]:,}", change_in_count(now[key], before[key]))
+        value, change, _ = numbers.count(key)
+        return label, value, numbers.versus(change)
 
     def outcome(label, key):
-        share, old_share = (percent(numbers[key], numbers["ended"]) for numbers in (now, before))
-        value = "No trial ended" if share is None else f"{now[key]:,} ({share}%)"
-        return row(label, value, change_in_percent(share, old_share))
+        share, change, _ = numbers.share(key)
+        value = f"{numbers.now[key]:,} ({share})" if share else "No trial ended"
+        return label, value, numbers.versus(change)
 
-    rate, old_rate = (percent(n["sent"], n["sent"] + n["failed"]) for n in (now, before))
-    rate_text = "Nothing sent" if rate is None else f"{rate}%"
+    rate, change, _ = numbers.rate("sent", "sent", "failed")
     return [
-        (
-            "Users",
-            [
-                count("New users", "new_users"),
-                count("Total users", "total_users"),
-                count("Active users", "active_users"),
-            ],
-        ),
-        (
-            "Trials",
-            [
-                count("Trials added", "added"),
-                outcome("Cancelled before charge", "cancelled"),
-                outcome("Kept on purpose", "kept"),
-                outcome("Ended with no decision", "undecided"),
-            ],
-        ),
-        (
-            "Reminders",
-            [
-                count("Reminders sent", "sent"),
-                row("Delivery rate", rate_text, change_in_percent(rate, old_rate)),
-                count("Failed reminders", "failed"),
-            ],
-        ),
+        count("New users", "new_users"),
+        count("Total users", "total_users"),
+        count("Active users", "active_users"),
+        count("Trials added", "added"),
+        outcome("Cancelled before charge", "cancelled"),
+        outcome("Kept on purpose", "kept"),
+        outcome("Ended with no decision", "undecided"),
+        count("Reminders sent", "sent"),
+        ("Delivery rate", rate or "Nothing sent", numbers.versus(change)),
+        count("Failed reminders", "failed"),
+    ]
+
+
+def spark_values(period):
+    """One list of numbers for the little line in each tile."""
+    days, unit = period.sparks, period.spark_unit
+
+    def counts(rows, field):
+        rows = per_bucket(rows.filter(days.contain(field)), field, days, unit, n=Count("pk"))
+        return [row["n"] for row in rows]
+
+    def rates(rows, key, *whole):
+        """Days without anything to count have no rate, so the line skips them."""
+        shares = [percent(row[key], sum(row[part] for part in whole)) for row in rows]
+        return [share for share in shares if share is not None]
+
+    # A day is a plain date, so it needs no time zone.
+    bucket = TruncMonth("day") if unit == "month" else F("day")
+    logins = active_people(days).annotate(bucket=bucket).values_list("bucket")
+    logins = dict(logins.annotate(people=Count("user", distinct=True)))
+    ended = per_bucket(ended_trials(days), "trial_end_at", days, unit, **OUTCOMES)
+    delivery = per_bucket(reminders(days), "when", days, unit, **DELIVERY)
+    return {
+        "new_users": counts(people(), "created_at"),
+        "active_users": [logins.get(start, 0) for start in bucket_starts(days, unit)],
+        "added": counts(trials(), "created_at"),
+        "cancelled": rates(ended, "cancelled", *OUTCOMES),
+        "rate": rates(delivery, "sent", *DELIVERY),
+        "failed": [row["failed"] for row in delivery],
+    }
+
+
+def tiles(numbers):
+    """The six numbers at the top of the page."""
+    sparks = spark_values(numbers.period)
+    now = numbers.now
+
+    def tile(label, key, number, note="", more_is_good=True):
+        value, change, step = number
+        status = "quiet" if not step else "safe" if (step > 0) == more_is_good else "due"
+        return {
+            "label": label,
+            "value": value or "–",
+            "note": note,
+            "change": change.lstrip("+-").replace("point", "pt"),
+            "arrow": "arrow-up" if step > 0 else "arrow-down" if step < 0 else "",
+            "status": status,
+            "spark": sparks[key],
+        }
+
+    asked = f"{now['cancelled']:,} of {now['ended']:,} that ended" if now["ended"] else "No trial ended"
+    emails = now["sent"] + now["failed"]
+    sent = f"{now['sent']:,} of {emails:,} sent" if emails else "Nothing sent"
+    return [
+        tile("New users", "new_users", numbers.count("new_users"), f"{now['total_users']:,} in total"),
+        tile("Active users", "active_users", numbers.count("active_users"), "Logged in at least once"),
+        tile("Trials added", "added", numbers.count("added")),
+        tile("Cancelled before charge", "cancelled", numbers.share("cancelled"), asked),
+        tile("Reminder delivery", "rate", numbers.rate("sent", "sent", "failed"), sent),
+        tile("Failed reminders", "failed", numbers.count("failed"), more_is_good=False),
     ]
 
 
 # --- Charts ------------------------------------------------------------------
 
 
-def make_chart(key, title, axis, unit, labels, bars, note="", **options):
-    """One chart. The drawing, its table and the CSV file all use this.
+def make_chart(key, title, unit_text, period, bars, line, note=""):
+    """Bars over time with a line above them. The drawing, its table and the CSV file use this.
 
-    bars: [(name, colour, numbers)]. The colour is a --lg- variable without its start.
+    bars: [(name, numbers)], line: (name, numbers, sign)
     """
-    numbers = [values for _, _, values in bars]
+    monthly = period.unit == "month"
+    starts = bucket_starts(period.charts, period.unit)
+    labels = [date_format(day, "M Y" if monthly else "j M") for day in starts]
+    long = [date_format(day, "F Y" if monthly else "j M Y") for day in starts]
+    name, values, sign = line
+    texts = ["" if value is None else f"{value}{sign}" for value in values]
+    numbers = [values for _, values in bars]
     return {
+        "key": key,
         "script_id": f"chart-{key}",
         "title": title,
         "note": note,
-        "columns": [axis, *(name for name, _, _ in bars)],
-        "rows": list(zip(labels, *numbers, strict=True)),
+        "columns": ["Month" if monthly else "Week starting on Sunday", *(n for n, _ in bars), name],
+        "rows": list(zip(labels, *numbers, texts, strict=True)),
         "is_empty": not any(any(values) for values in numbers),
         # static/js/analytics.js reads this part.
         "drawing": {
             "labels": labels,
-            "axis": axis,
-            "unit": unit,
-            "bars": [
-                {"label": name, "colour": colour, "data": values} for name, colour, values in bars
-            ],
-            **options,
+            "titles": long if monthly else [f"Week of {day}" for day in long],
+            "unit": unit_text,
+            "bars": [{"label": name, "data": values} for name, values in bars],
+            "line": {"label": name, "data": values, "sign": sign},
         },
     }
 
 
-def add_line(chart, name, values, sign=""):
-    """A line over the bars. It has its own axis on the right."""
-    chart["drawing"]["line"] = {"label": name, "data": values, "sign": sign}
-    chart["columns"].append(name)
-    texts = ["" if value is None else f"{value}{sign}" for value in values]
-    chart["rows"] = [(*row, text) for row, text in zip(chart["rows"], texts, strict=True)]
-
-
 def time_charts(period):
-    days = period.charts
-    word = "month" if period.monthly else "week"
-    axis = "Month" if period.monthly else "Week starting on Sunday"
-    labels = [date_format(day, "M Y" if period.monthly else "j M") for day in bucket_starts(period)]
+    """Users, outcomes and reminders, per week or month."""
+    days, unit = period.charts, period.unit
 
     def column(rows, key):
         return [row[key] for row in rows]
 
-    ended = per_bucket(ended_trials(days), "trial_end_at", period, **OUTCOMES)
-    outcomes = make_chart(
-        "outcomes",
-        f"What happened to trials, per {word}",
-        axis,
-        "Trials that ended",
-        labels,
-        [
-            ("Cancelled before charge", "safe", column(ended, "cancelled")),
-            ("Kept on purpose", "ink", column(ended, "kept")),
-            ("Ended with no decision", "due", column(ended, "undecided")),
-        ],
-        f"A trial counts in the {word} it ended. Green is the goal: cancelled in time, "
-        "so nothing was charged by surprise.",
-        stacked=True,
-    )
-
     new_people = people().filter(days.contain("created_at"))
-    joined = column(per_bucket(new_people, "created_at", period, people=Count("pk")), "people")
-    users = make_chart(
-        "users", f"New users per {word}", axis, "New users", labels, [("New users", "ink", joined)]
-    )
+    joined = column(per_bucket(new_people, "created_at", days, unit, people=Count("pk")), "people")
     total = people().filter(created_at__lt=midnight(days.first)).count()
     totals = []
     for number in joined:
         total += number
         totals.append(total)
-    add_line(users, "Total users", totals)
 
-    new_trials = trials().filter(days.contain("created_at"))
-    added = column(per_bucket(new_trials, "created_at", period, trials=Count("pk")), "trials")
-    trials_added = make_chart(
-        "trials", f"Trials added per {word}", axis, "Trials", labels,
-        [("Trials added", "ink", added)],
-    )
+    ended = per_bucket(ended_trials(days), "trial_end_at", days, unit, **OUTCOMES)
+    success = [percent(row["cancelled"], sum(row[key] for key in OUTCOMES)) for row in ended]
 
-    delivery = per_bucket(reminders(days), "when", period, **DELIVERY)
+    delivery = per_bucket(reminders(days), "when", days, unit, **DELIVERY)
     sent, failed = column(delivery, "sent"), column(delivery, "failed")
-    emails = make_chart(
-        "reminders", f"Reminders per {word}", axis, "Reminders", labels,
-        [("Sent", "ink", sent), ("Failed", "due", failed)],
-        "Emails that confirm a click, such as \"Item added\", are not counted.",
-    )
     rates = [percent(good, good + bad) for good, bad in zip(sent, failed, strict=True)]
-    add_line(emails, "Delivery rate", rates, sign="%")
-    return [outcomes, users, trials_added, emails]
+
+    return {
+        "users": make_chart(
+            "users",
+            "Users growth",
+            "New users",
+            period,
+            [("New users", joined)],
+            ("Total users", totals, ""),
+            f"New users per {unit}, and the total above",
+        ),
+        "outcomes": make_chart(
+            "outcomes",
+            "Trials decided before the charge",
+            "Trials that ended",
+            period,
+            [
+                ("Cancelled", column(ended, "cancelled")),
+                ("Kept", column(ended, "kept")),
+                ("No decision", column(ended, "undecided")),
+            ],
+            ("Success rate", success, "%"),
+            "Success is a trial cancelled in time, so nothing was charged by surprise",
+        ),
+        "reminders": make_chart(
+            "reminders",
+            "Reminder delivery",
+            "Reminders",
+            period,
+            [("Sent", sent), ("Failed", failed)],
+            ("Delivery rate", rates, "%"),
+            "Emails that only confirm a click are not counted",
+        ),
+    }
 
 
-def ranked_chart(key, title, axis, rows, note):
-    """A horizontal bar for every (name, number)."""
-    labels, numbers = [name for name, _ in rows], [number for _, number in rows]
-    bars = [("Trials added", "ink", numbers)]
-    return make_chart(key, title, axis, "Trials added", labels, bars, note, horizontal=True)
+def trials_added(period):
+    """(week or month, number), only for the CSV file."""
+    days, unit = period.charts, period.unit
+    rows = trials().filter(days.contain("created_at"))
+    numbers = per_bucket(rows, "created_at", days, unit, trials=Count("pk"))
+    labels = [date_format(day, "M Y" if unit == "month" else "j M") for day in bucket_starts(days, unit)]
+    return [(label, row["trials"]) for label, row in zip(labels, numbers, strict=True)]
 
 
 def top_services(days):
+    """[{"service", "trials", "share"}]. Names that people typed themselves are not in it."""
     rows = (
         trials()
         .filter(days.contain("created_at"), service__isnull=False)
-        .values_list("service__name")
+        .values_list("service")
         .annotate(number=Count("pk"))
         .order_by("-number", "service__name")[:TOP_SERVICES]
     )
-    note = "Names that people typed themselves are not listed here."
-    return ranked_chart("services", f"Top {TOP_SERVICES} services", "Service", list(rows), note)
+    numbers = dict(rows)
+    services = Service.objects.in_bulk(numbers)
+    most = max(numbers.values(), default=1)
+    return [
+        {"service": services[pk], "trials": number, "share": round(100 * number / most)}
+        for pk, number in numbers.items()
+    ]
 
 
 def trials_by_category(days):
+    """[(category, number)], the largest first."""
     rows = (
         trials()
         .filter(days.contain("created_at"))
@@ -386,21 +496,37 @@ def trials_by_category(days):
     for slug, number in rows:
         name = names.get(slug, "Other")
         totals[name] = totals.get(name, 0) + number
-    ranked = sorted(totals.items(), key=lambda row: -row[1])
-    return ranked_chart("categories", "Trials by category", "Category", ranked, "")
+    return sorted(totals.items(), key=lambda row: -row[1])
 
 
-def money_warned_about(days):
-    """The prices of the trials that got at least one reminder, added up per currency."""
+def category_parts(categories):
+    """For the donut: the largest categories, with the small ones together as Other."""
+    total = sum(number for _, number in categories)
+    named = [row for row in categories if row[0] != "Other"]
+    if len(categories) > DONUT_PARTS or len(named) < len(categories):
+        named = named[: DONUT_PARTS - 1]
+    rest = total - sum(number for _, number in named)
+    rows = [*named, ("Other", rest)] if rest else named
+    parts = [{"name": n, "amount": a, "percent": 100 * a / total} for n, a in rows]
+    return {"total": total, "parts": parts, "currency": ""}
+
+
+def warned_trials(days):
+    """Trials that got at least one reminder, with the time of the first one in this period."""
     warnings = Reminder.objects.filter(
         days.contain("sent_at"),
         subscription=OuterRef("pk"),
         type__in=WARNINGS,
         status=Status.SENT,
     )
+    first = Subquery(warnings.order_by("sent_at").values("sent_at")[:1])
+    return trials().filter(Exists(warnings)).annotate(warned_at=first)
+
+
+def money_warned_about(days):
+    """The prices of the trials that got at least one reminder, added up per currency."""
     rows = (
-        trials()
-        .filter(Exists(warnings))
+        warned_trials(days)
         .values("currency")
         .annotate(total=Sum("price"), trials=Count("pk"))
         .order_by("-trials", "currency")
@@ -408,18 +534,64 @@ def money_warned_about(days):
     return [{**row, "text": money(row["total"], row["currency"])} for row in rows]
 
 
+def money_by_month(today):
+    """{currency: [{"label", "text", "share"}]} for the small bars, the last 12 months."""
+    days = last_months(today)
+    months = bucket_starts(days, "month")
+    rows = (
+        warned_trials(days)
+        .annotate(month=TruncMonth("warned_at", tzinfo=ZONE))
+        .values_list("currency", "month")
+        .annotate(total=Sum("price"))
+    )
+    found = {}
+    for currency, month, total in rows:
+        found.setdefault(currency, {})[month.date()] = total
+    result = {}
+    for currency, totals in found.items():
+        most = max(totals.values())
+        result[currency] = [
+            {
+                "label": date_format(month, "M Y"),
+                "text": money(totals.get(month, 0), currency),
+                "share": round(100 * totals.get(month, 0) / most) if most else 0,
+            }
+            for month in months
+        ]
+    return result
+
+
 # --- The page and the CSV file -----------------------------------------------
 
 
 def page_numbers(period):
-    outcomes, *others = time_charts(period)
-    days = period.charts
+    numbers = Comparison(period)
+    days = period.numbers
+    categories = trials_by_category(days)
     return {
         "period": period,
-        "summary": summary(period),
-        "outcomes": outcomes,
-        "charts": [*others, top_services(days), trials_by_category(days)],
+        "numbers": numbers,
+        "charts": time_charts(period),
+        "services": top_services(days),
+        "categories": categories,
         "money": money_warned_about(days),
+    }
+
+
+def page_context(period):
+    """What the page shows: the numbers above, plus the parts that are only for looking at."""
+    page = page_numbers(period)
+    months = money_by_month(timezone.localdate(timezone=ZONE))
+    money = [{**row, "months": months.get(row["currency"], [])} for row in page["money"]]
+    return {
+        **page,
+        "tiles": tiles(page["numbers"]),
+        "donut": category_parts(page["categories"]),
+        "money": money,
+        "money_table": [
+            (month["label"], [row["months"][index]["text"] for row in money if row["months"]])
+            for index, month in enumerate(money[0]["months"] if money else [])
+        ],
     }
 
 
@@ -432,22 +604,27 @@ def csv_change(text):
 
 def write_csv(file, period):
     """The numbers of the page: first the ones at the top, then every chart as a table."""
-    numbers = page_numbers(period)
+    page = page_numbers(period)
     file.write(BOM_UTF8.decode())  # tells Excel the file is UTF-8
     writer = csv.writer(file)
+
+    def table(title, days, columns, rows):
+        writer.writerow([])
+        writer.writerow([f"{title}: {days}"])
+        writer.writerow(columns)
+        for label, *values in rows:
+            writer.writerow([safe_cell(label), *values])
+
     writer.writerow([f"{period.heading}: {period.numbers}"])
     writer.writerow(["Number", "Value", "Change"])
-    for _, rows in numbers["summary"]:
-        for row in rows:
-            writer.writerow([row["label"], row["value"], csv_change(row["change"])])
-    for chart in [numbers["outcomes"], *numbers["charts"]]:
-        writer.writerow([])
-        writer.writerow([f"{chart['title']}: {period.charts}"])
-        writer.writerow(chart["columns"])
-        for label, *values in chart["rows"]:
-            writer.writerow([safe_cell(label), *values])
-    writer.writerow([])
-    writer.writerow([f"Money people were warned about before a charge: {period.charts}"])
-    writer.writerow(["Currency", "Total", "Trials"])
-    for row in numbers["money"]:
-        writer.writerow([row["currency"], f"{row['total']:.2f}", row["trials"]])
+    for label, value, change in summary(page["numbers"]):
+        writer.writerow([label, value, csv_change(change)])
+    for chart in page["charts"].values():
+        table(chart["title"], period.charts, chart["columns"], chart["rows"])
+    table("Trials added", period.charts, ["Start", "Trials"], trials_added(period))
+    services = [(row["service"].name, row["trials"]) for row in page["services"]]
+    table(f"Top {TOP_SERVICES} services", period.numbers, ["Service", "Trials added"], services)
+    table("Trials by category", period.numbers, ["Category", "Trials added"], page["categories"])
+    money_rows = [(row["currency"], f"{row['total']:.2f}", row["trials"]) for row in page["money"]]
+    title = "Money people were warned about before a charge"
+    table(title, period.numbers, ["Currency", "Total", "Trials"], money_rows)

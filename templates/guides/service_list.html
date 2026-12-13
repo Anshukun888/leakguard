@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Services - LeakGuard{% endblock %}
 
 {% block content %}
-<h1>Choose a service</h1>
+<header class="lg-page-head"><h1 class="lg-type-24">Choose a service</h1></header>
 {% if chosen %}
-<div class="lg-message" role="status">You chose {{ chosen.name }}. <a href="{% url 'subscriptions:add_trial' %}?service={{ chosen.slug }}">Add a trial for it</a></div>
+<p class="lg-notice" role="status">{% icon "circle-check" %}<span>You chose {{ chosen.name }}. <a href="{% url 'subscriptions:add_trial' %}?service={{ chosen.slug }}">Add a trial for it</a></span></p>
 {% elif custom_name %}
-<div class="lg-message" role="status">You typed {{ custom_name }}. <a href="{% url 'subscriptions:add_trial' %}?custom={{ custom_name|urlencode }}">Add a trial for it</a></div>
+<p class="lg-notice" role="status">{% icon "circle-check" %}<span>You typed {{ custom_name }}. <a href="{% url 'subscriptions:add_trial' %}?custom={{ custom_name|urlencode }}">Add a trial for it</a></span></p>
 {% endif %}
 {% include "guides/_service_picker.html" %}
 {% endblock %}

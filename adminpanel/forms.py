@@ -5,7 +5,7 @@ from django.utils.text import slugify
 from accounts.forms import SignUpForm
 from accounts.models import User
 from core.choices import Currency
-from core.forms import BootstrapFormMixin
+from core.forms import StyledFormMixin
 from core.models import SiteSettings
 from feedback.models import Feedback
 from guides.models import CancelGuide, Category, Service
@@ -18,7 +18,37 @@ from .services import needs_review_filter
 # --- Filters above the lists. Every field is optional. -----------------------
 
 
-class FilterForm(BootstrapFormMixin, forms.Form):
+class FilterForm(StyledFormMixin, forms.Form):
+    """The filters of a list. A few fixed choices are links that look like chips."""
+
+    CHIPS = ()  # names of choice fields
+
+    def chips(self):
+        """[(label, [{"text", "query", "on"}])], one group for each field in CHIPS."""
+        groups = []
+        for name in self.CHIPS:
+            now, options = self.data.get(name, ""), []
+            for value, text in self.fields[name].choices:
+                query = self.data.copy()
+                query.pop("page", None)
+                query.pop(name, None)
+                if value != "":
+                    query[name] = value
+                on = now == str(value)
+                options.append({"text": text, "query": query.urlencode(), "on": on})
+            groups.append((self[name].label, options))
+        return groups
+
+    def kept(self):
+        """The chip that is on, sent along when someone uses the other filters."""
+        return [(name, self.data[name]) for name in self.CHIPS if self.data.get(name)]
+
+    def inputs(self):
+        return [field for field in self if field.name not in self.CHIPS]
+
+    def has_dates(self):
+        return "start" in self.fields
+
     def apply(self, rows):
         """Use the fields that are filled in correctly."""
         self.is_valid()
@@ -37,7 +67,12 @@ class UserFilterForm(FilterForm):
         "suspended": {"is_suspended": True},
         "off": {"is_suspended": False, "is_active": False},
     }
-    q = forms.CharField(label="Email contains", required=False)
+    CHIPS = ("status",)
+    q = forms.CharField(
+        label="Search by email",
+        required=False,
+        widget=forms.TextInput(attrs={"type": "search", "placeholder": "Search by email"}),
+    )
     status = forms.ChoiceField(
         required=False,
         choices=[
@@ -55,7 +90,11 @@ class UserFilterForm(FilterForm):
 
 
 class ServiceFilterForm(FilterForm):
-    q = forms.CharField(label="Name contains", required=False)
+    q = forms.CharField(
+        label="Search by name",
+        required=False,
+        widget=forms.TextInput(attrs={"type": "search", "placeholder": "Search by name"}),
+    )
     category = forms.ModelChoiceField(
         Category.objects.all(), required=False, empty_label="Any category"
     )
@@ -65,6 +104,7 @@ class ServiceFilterForm(FilterForm):
 
 
 class GuideFilterForm(FilterForm):
+    CHIPS = ("review",)
     review = forms.ChoiceField(
         label="Show", required=False, choices=[("", "All guides"), ("needed", "Needs review")]
     )
@@ -91,6 +131,7 @@ class DateRangeForm(FilterForm):
 
 class EmailLogFilterForm(DateRangeForm):
     LOOKUPS = {"start": "created_at__date__gte", "end": "created_at__date__lte"}
+    CHIPS = ("status",)
     field_order = ["status", "start", "end"]
     status = forms.ChoiceField(
         required=False, choices=[("", "Any status"), *EmailLog.Status.choices]
@@ -101,12 +142,18 @@ class EmailLogFilterForm(DateRangeForm):
 
 
 class AnalyticsForm(DateRangeForm):
-    """The dates above the charts. Without dates the page shows the last 12 weeks or months."""
+    """The period of the overview: one of four ranges, or two dates."""
 
     MOST_DAYS = 731
     view = forms.ChoiceField(
         required=False,
         choices=[("weekly", "Weekly"), ("monthly", "Monthly")],
+        widget=forms.HiddenInput,
+    )
+
+    range = forms.ChoiceField(
+        required=False,
+        choices=[(key, text) for key, (text, _, _) in analytics.RANGES.items()],
         widget=forms.HiddenInput,
     )
 
@@ -129,15 +176,16 @@ class AnalyticsForm(DateRangeForm):
     def period(self):
         """What to show. Wrong dates are explained under the field and not used."""
         correct = self.is_valid()
-        monthly = self.cleaned_data.get("view") == "monthly"
+        answers = self.cleaned_data
+        monthly = answers.get("view") == "monthly"
+        chosen = answers.get("range") or "7d"
         if not correct:
-            return analytics.choose_period(monthly)
-        return analytics.choose_period(
-            monthly, self.cleaned_data["start"], self.cleaned_data["end"]
-        )
+            return analytics.choose_period(monthly, chosen)
+        return analytics.choose_period(monthly, chosen, answers["start"], answers["end"])
 
 
 class FeedbackFilterForm(FilterForm):
+    CHIPS = ("rating",)
     rating = forms.ChoiceField(
         required=False, choices=[("", "Any rating"), *Feedback.Rating.choices]
     )
@@ -181,7 +229,7 @@ class NameAndSlugMixin:
         return slug
 
 
-class ServiceForm(NameAndSlugMixin, BootstrapFormMixin, forms.ModelForm):
+class ServiceForm(NameAndSlugMixin, StyledFormMixin, forms.ModelForm):
     class Meta:
         model = Service
         fields = [
@@ -228,7 +276,7 @@ class ServiceForm(NameAndSlugMixin, BootstrapFormMixin, forms.ModelForm):
         return colour
 
 
-class CategoryForm(NameAndSlugMixin, BootstrapFormMixin, forms.ModelForm):
+class CategoryForm(NameAndSlugMixin, StyledFormMixin, forms.ModelForm):
     class Meta:
         model = Category
         fields = ["name", "slug", "sort_order"]
@@ -236,7 +284,7 @@ class CategoryForm(NameAndSlugMixin, BootstrapFormMixin, forms.ModelForm):
         error_messages = {"name": {"required": "Enter the name of the category."}}
 
 
-class CancelGuideForm(BootstrapFormMixin, forms.ModelForm):
+class CancelGuideForm(StyledFormMixin, forms.ModelForm):
     class Meta:
         model = CancelGuide
         fields = ["service", "steps", "official_url", "last_verified"]
@@ -291,10 +339,10 @@ class UserCreateForm(SignUpForm):
         self.fields["email"].widget.attrs["autocomplete"] = "off"
 
 
-class SiteSettingsForm(BootstrapFormMixin, forms.ModelForm):
+class SiteSettingsForm(StyledFormMixin, forms.ModelForm):
     allowed_currencies = forms.MultipleChoiceField(
         choices=Currency.choices,
-        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
+        widget=forms.CheckboxSelectMultiple,
         help_text=SiteSettings._meta.get_field("allowed_currencies").help_text,
         error_messages={"required": "Tick at least one currency."},
     )

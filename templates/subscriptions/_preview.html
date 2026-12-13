@@ -1,0 +1,16 @@
+{% load ui %}
+{# When the reminders would go out. Needs preview_context() from the views. #}
+{% if not has_date %}
+<p class="lg-muted">{% if kind == "trial" %}Pick when the trial ends to see your reminder dates.{% else %}Pick the next renewal date to see your reminder date.{% endif %}</p>
+{% elif not emails_on %}
+<p class="lg-muted">Your reminder emails are off. You can turn them on in Settings.</p>
+{% elif planned %}
+<p class="lg-preview-title">We will remind you on</p>
+<ol class="lg-preview-list">
+  {% for item in planned %}<li>{% icon "bell" %}<span><strong>{{ item.at|date:"l j F" }}</strong>{{ item.at|date:"g:i A" }}, {{ item.label|lower }}</span></li>{% endfor %}
+  {% if kind == "trial" %}<li class="lg-preview-end">{% icon "credit-card" %}<span><strong>{{ subscription.trial_end_at|date:"l j F" }}</strong>{{ subscription.trial_end_at|date:"g:i A" }}, the trial ends and you are charged</span></li>
+  {% else %}<li class="lg-preview-end">{% icon "credit-card" %}<span><strong>{{ subscription.next_charge_date|date:"l j F" }}</strong>The subscription renews</span></li>{% endif %}
+</ol>
+{% else %}
+<p class="lg-muted">No reminder fits before this date. Pick a later date, or check your reminder settings.</p>
+{% endif %}

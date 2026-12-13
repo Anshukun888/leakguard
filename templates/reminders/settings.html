@@ -4,11 +4,28 @@
 
 {% block content %}
 <div class="lg-narrow">
-  <h1>Reminder settings</h1>
-  <form method="post" novalidate>
+  {% include "accounts/_settings_tabs.html" with heading="Reminder settings" %}
+  <form class="lg-stack" method="post" novalidate>
     {% csrf_token %}
-    {% include "core/_form_fields.html" %}
-    <button class="btn btn-primary" type="submit">Save changes</button>
+    {% if form.non_field_errors %}<div class="lg-form-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+    <div class="lg-panel lg-switches">{% include "core/_field.html" with field=form.email_enabled %}</div>
+    <section class="lg-panel" aria-labelledby="when-title">
+      <div class="lg-panel-head"><h2 class="lg-panel-title" id="when-title">When to remind you</h2></div>
+      <div class="lg-switches">
+        {% include "core/_field.html" with field=form.trial_3d %}
+        {% include "core/_field.html" with field=form.trial_1d %}
+        {% include "core/_field.html" with field=form.trial_day_of %}
+      </div>
+      <div class="lg-panel-body lg-form">{% include "core/_field.html" with field=form.renewal_days %}</div>
+    </section>
+    <section class="lg-panel" aria-labelledby="where-title">
+      <div class="lg-panel-head"><h2 class="lg-panel-title" id="where-title">Time and address</h2></div>
+      <div class="lg-panel-body lg-form">
+        <div class="lg-form-row">{% include "core/_field.html" with field=form.send_time %}{% include "core/_field.html" with field=form.timezone %}</div>
+        {% include "core/_field.html" with field=form.reminder_email %}
+      </div>
+    </section>
+    <div class="lg-actions"><button class="lg-btn lg-btn-primary" type="submit">Save changes</button></div>
   </form>
 </div>
 {% endblock %}

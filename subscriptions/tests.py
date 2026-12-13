@@ -452,14 +452,14 @@ class HomeListTests(TestCase):
         make_trial(
             self.user, custom_name="Sooner", trial_end_at=timezone.now() + timedelta(days=1)
         )
-        html = self.client.get("/").content.decode()
+        html = self.client.get("/subscriptions/trials/").content.decode()
         self.assertLess(html.index("Sooner"), html.index("Later"))
 
     def test_a_decided_trial_leaves_the_active_list(self):
         mark_state(make_trial(self.user), State.CANCELLED)
-        response = self.client.get("/")
-        self.assertNotContains(response, "Active trials")
-        self.assertContains(response, "Already decided")
+        self.assertContains(self.client.get("/"), "No active trials")
+        self.assertNotContains(self.client.get("/subscriptions/trials/"), "Gym app")
+        self.assertContains(self.client.get("/subscriptions/trials/?show=decided"), "Gym app")
 
     def test_typed_names_are_escaped(self):
         make_trial(self.user, custom_name="<b>Gym</b>")

@@ -7,7 +7,8 @@
   const count = picker.querySelector("#service-count");
   const buttons = picker.querySelectorAll("[data-category]");
   const manualTile = picker.querySelector("[data-manual-tile]");
-  const manualText = manualTile.textContent;
+  const manualLabel = manualTile.querySelector("[data-manual-text]");
+  const manualText = manualLabel.textContent;
   let category = "";
 
   // Keep only letters and numbers, so "disney +" finds "Disney+".
@@ -31,10 +32,18 @@
     });
 
     // The last tile always offers manual entry and carries the typed name over.
-    manualTile.textContent =
+    manualLabel.textContent =
       shown === 0 && typed !== "" ? 'Add "' + typed + '" manually' : manualText;
     manualTile.href = "?custom=" + encodeURIComponent(typed);
     count.textContent = describe(shown);
+    tiles().forEach((tile, index) =>
+      tile.classList.toggle("lg-tile-first", typed !== "" && index === 0)
+    );
+  }
+
+  // The links that are on the page now.
+  function tiles() {
+    return [...picker.querySelectorAll("li:not([hidden]) > .lg-tile")];
   }
 
   function describe(shown) {
@@ -45,11 +54,22 @@
   }
 
   search.addEventListener("input", update);
-  // Enter jumps past the category buttons to the first result. Enter again picks it.
+  // Enter picks the first result after typing. The arrow keys walk through the tiles.
   search.addEventListener("keydown", function (event) {
-    if (event.key !== "Enter") return;
+    if (event.key !== "Enter" && event.key !== "ArrowDown") return;
     event.preventDefault();
-    picker.querySelector("li:not([hidden]) > .lg-tile").focus();
+    if (event.key === "Enter" && search.value.trim() !== "") tiles()[0].click();
+    else tiles()[0].focus();
+  });
+  picker.querySelector(".lg-tiles").addEventListener("keydown", function (event) {
+    const list = tiles();
+    const columns = list.filter((tile) => tile.offsetTop === list[0].offsetTop).length;
+    const steps = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns };
+    if (!(event.key in steps)) return;
+    event.preventDefault();
+    const next = list.indexOf(document.activeElement) + steps[event.key];
+    if (next < 0) search.focus();
+    else list[Math.min(next, list.length - 1)].focus();
   });
   buttons.forEach(function (button) {
     button.addEventListener("click", function () {

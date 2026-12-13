@@ -1,8 +1,9 @@
 // Updates the tile above the service form while the admin types.
 // Without this file the tile shows what is saved.
-(function () {
-  const form = document.querySelector(".lg-admin-form");
+function servicePreview() {
   const tile = document.getElementById("service-preview");
+  if (!tile) return;
+  const form = tile.closest(".lg-form-card").querySelector("form");
   const name = tile.querySelector("[data-preview-name]");
   const letter = tile.querySelector(".lg-logo-letter");
   const savedImage = tile.querySelector("img");
@@ -18,7 +19,7 @@
       return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
     });
     const brightness = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-    return brightness < 0.24 ? "var(--lg-surface)" : "var(--lg-ink)";
+    return brightness < 0.24 ? "var(--grey-0)" : "var(--grey-900)";
   }
 
   function update() {
@@ -38,7 +39,6 @@
     else if (savedSource) image.src = savedSource;
     const show = Boolean(file || (savedSource && !(remove && remove.checked)));
     if (show && !image.isConnected) {
-      image.width = image.height = 40;
       image.alt = "";
       letter.before(image);
     }
@@ -49,4 +49,6 @@
   form.addEventListener("input", update);
   form.addEventListener("change", updateLogo);
   update();
-})();
+}
+servicePreview();
+document.addEventListener("panel:filled", servicePreview); // the form in the side panel

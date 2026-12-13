@@ -1,14 +1,13 @@
-{% extends "adminpanel/base.html" %}
+{% extends frame %}
 {# Asks before something happens. confirm_page() in pages.py fills it in. #}
 
-{% block title %}{{ heading }} - LeakGuard admin{% endblock %}
-
 {% block page %}
-<h1 class="text-break">{{ heading }}</h1>
-<p>{{ text }}</p>
-<form method="post" class="lg-actions">
-  {% csrf_token %}
-  <button class="btn btn-primary" type="submit">{{ button }}</button>
-  <a class="btn btn-outline-primary" href="{{ back }}">Go back</a>
-</form>
+<div class="lg-form-card">
+  <p>{{ text }}</p>
+  <form class="lg-form-end" method="post" action="{{ request.path }}">
+    {% csrf_token %}
+    <a class="lg-btn lg-btn-secondary" href="{{ back }}" data-close>Go back</a>
+    <button class="lg-btn {% if is_safe %}lg-btn-primary{% else %}lg-btn-danger{% endif %}" type="submit">{{ button }}</button>
+  </form>
+</div>
 {% endblock %}

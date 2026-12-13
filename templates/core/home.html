@@ -1,128 +1,281 @@
-{% extends "base.html" %}
-{% load money static service_logos %}
+{% extends "layout.html" %}
+{% load money static service_logos ui %}
+{# The public landing page. The made-up trials come from core/landing.py. #}
 
 {% block title %}LeakGuard - free trial reminders{% endblock %}
 {% block description %}LeakGuard emails you before a free trial ends, so you are not charged by surprise. Free, with no bank connection.{% endblock %}
-{% block main_class %}lg-landing{% endblock %}
-{% block messages_class %}container pt-4{% endblock %}
 {% block head %}
+<link rel="stylesheet" href="{% static 'css/pages/landing.css' %}">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Get reminded before a free trial charges you">
-<meta property="og:description" content="LeakGuard emails you before a free trial ends. Free, with no bank connection.">
+<meta property="og:title" content="Cancel before the charge, not after.">
+<meta property="og:description" content="LeakGuard reminds you before every free trial ends. No bank connection. Free.">
 <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{% url 'core:home' %}">
-<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/dashboard.png' %}">
-<meta property="og:image:alt" content="The LeakGuard dashboard with trials on a line of the next 14 days.">
+<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/share.png' %}">
+<meta property="og:image:alt" content="A line of days with the date that each free trial ends.">
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/landing.js' %}" defer></script>{% endblock %}
 
-{% block content %}
-{# The example comes from core/landing.py. It uses the dashboard's own code and today's date. #}
-<section class="lg-ink lg-hero{% if line_trials %} lg-hero-over{% endif %}">
-  <div class="container lg-split lg-split-end">
-    <h1 class="lg-hero-title">Get reminded before a free trial charges you</h1>
-    <div>
-      <p class="lg-lead">Tell LeakGuard when a trial ends, and it emails you while there is still time to cancel.</p>
-      <div class="lg-actions">
-        <a class="btn btn-primary" href="{% url 'accounts:signup' %}">Create free account</a>
-        {% if featured %}<a class="btn btn-outline-primary" href="#emails">See the email</a>{% endif %}
-      </div>
+{% block body %}
+<header class="lp-nav" data-nav>
+  <div class="lp-wrap">
+    <a class="lg-brand" href="/">{% include "components/brand.html" %}</a>
+    <nav class="lp-nav-links" aria-label="Page">
+      <a href="#how">How it works</a><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a>
+    </nav>
+    <div class="lp-nav-end">
+      <a class="lg-btn lg-btn-ghost lp-nav-login" href="{% url 'accounts:login' %}">Log in</a>
+      <a class="lg-btn lg-btn-primary" href="{% url 'accounts:signup' %}"><span>Create <span class="lp-nav-free">free </span>account</span></a>
+      <button class="lg-btn lg-btn-ghost lg-btn-icon lp-nav-menu" type="button" popovertarget="page-menu" aria-label="Menu">{% icon "menu" %}</button>
     </div>
   </div>
-</section>
-
-{% if line_trials %}
-<div class="container lg-hero-picture">
-  <div class="lg-example">
-    <p class="lg-example-charge">You could be charged <span class="lg-num">{{ week_amounts }}</span> this week if you do nothing.</p>
-    <p class="lg-muted mb-0">An example dashboard with {{ line_trials|length }} free trials.</p>
-    {% include "subscriptions/_deadline_line.html" %}
-  </div>
+</header>
+<div class="lg-pop lg-menu" id="page-menu" popover>
+  <a class="lg-menu-item" href="#how">How it works</a>
+  <a class="lg-menu-item" href="#features">Features</a>
+  <a class="lg-menu-item" href="#privacy">Privacy</a>
+  <a class="lg-menu-item" href="#faq">FAQ</a>
+  <div class="lg-menu-line"></div>
+  <a class="lg-menu-item" href="{% url 'accounts:login' %}">Log in</a>
 </div>
-{% endif %}
 
-<section class="lg-band" id="emails">
-  <div class="container lg-split lg-split-email">
-    <div>
-      <h2 class="lg-band-title">An email at every step</h2>
-      <p>Each one goes to your own address and says the date and the price.</p>
-      <ol class="lg-plan{% if featured %} lg-plan-side{% endif %}">
-        <li class="lg-urgency-safe"><h3>When you add it</h3><p>A list of the dates we will email you.</p></li>
-        <li class="lg-urgency-soon"><h3>3 days before</h3><p>Time to decide if you still use it.</p></li>
-        <li class="lg-urgency-due"><h3>1 day before</h3><p>The last full day to cancel.</p></li>
-        <li class="lg-urgency-due"><h3>The final day</h3><p>A last reminder, with a link to the cancel steps.</p></li>
-      </ol>
-    </div>
-    {% if featured %}
-    {# The same words as templates/reminders/email/trial_reminder.html. Nothing in it can be clicked. #}
-    <div class="lg-mail" role="group" aria-label="Example of the email you get 3 days before a trial ends">
-      <div class="lg-mail-head">
-        <p class="lg-mail-subject">Your {{ featured.display_name }} trial ends {{ featured.ends_words }} (LeakGuard)</p>
-        <p class="lg-small lg-muted">From LeakGuard, to you</p>
-      </div>
-      <div class="lg-mail-body">
-        <p>Your {{ featured.display_name }} trial ends {{ featured.trial_end_at|date:"l j F" }} at {{ featured.trial_end_at|date:"g:i A" }}. <strong>You will be charged {{ featured.price|money:featured.currency }}/{{ featured.cycle_word }} unless you cancel.</strong></p>
-        <p><span class="lg-mail-button">Open cancel guide</span></p>
-        <p><span class="lg-mail-link">Add to calendar</span><br><span class="lg-mail-link">Mark as not using</span></p>
-        <p class="lg-mail-foot">You get this email because you asked LeakGuard to remind you.<br><span class="lg-mail-link">Manage reminders</span><br><span class="lg-mail-link">Turn off all reminders</span></p>
+<main id="content" tabindex="-1">
+<section class="lp-hero lg-dark">
+  <div class="lp-wrap">
+    <div class="lp-hero-text">
+      <h1>Cancel before the charge, not after.</h1>
+      <div>
+        <p class="lp-lead">LeakGuard reminds you before every free trial ends. No bank connection. Free.</p>
+        <div class="lg-actions">
+          <a class="lg-btn lg-btn-primary lg-btn-lg" href="{% url 'accounts:signup' %}">Create free account</a>
+          <a class="lg-btn lg-btn-ghost lg-btn-lg" href="#how">See how it works</a>
+        </div>
       </div>
     </div>
-    {% endif %}
+
+    {% if scene %}{% with first=scene.cancelled %}
+    {# The whole scene is one CSS timeline in landing.css. Without motion it stands at its last moment. #}
+    <div class="lp-scene" data-scene>
+      <p class="lg-hide">Example: your {{ first.display_name }} trial ends {{ first.ends_words }}. LeakGuard emails you, you cancel it, and you save {{ first.price|money:first.currency }}.</p>
+      <div class="lp-stage" aria-hidden="true" style="--days:{{ scene.days|length }};--today:{{ scene.today }}">
+        <div class="lp-saved">
+          <span>Saved this month</span>
+          <strong class="lp-saved-window"><span class="lp-saved-strip" style="--steps:{{ scene.saved|length }}">{% for amount in scene.saved %}<span>{{ amount|money:first.currency }}</span>{% endfor %}</span></strong>
+        </div>
+        <div class="lp-note">
+          <p class="lp-note-from">{% icon "mail" %}Email from LeakGuard<span>now</span></p>
+          <p class="lp-note-text">Your {{ first.display_name }} trial ends {{ first.ends_words }} · {{ first.price|money:first.currency }}</p>
+          <p class="lp-note-buttons"><span class="lg-btn lg-btn-primary lp-note-cancel">Cancel it</span><span class="lg-btn lg-btn-secondary">Keep it</span></p>
+          <svg class="lp-cursor" viewBox="0 0 24 24"><path d="M4 2.5 19.5 10l-6.6 2.1-3 6.4z" fill="#fff" stroke="#05202A" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="lp-line"></div>
+        {% for flag in scene.flags %}{% with trial=flag.trial %}
+        <div class="lp-flag{% if flag.flipped %} lp-flag-left{% endif %}" style="--day:{{ flag.day }};--lane:{{ flag.lane }};--lane-phone:{{ flag.lane_phone }};--order:{{ forloop.counter0 }}">
+          <div class="lp-chip">
+            {% service_logo trial.logo_source %}
+            <div class="lp-chip-words">
+              <span class="lp-chip-before"><span>{{ trial.display_name }}</span><strong>{{ trial.price|money:trial.currency }}</strong></span>
+              {% if forloop.first %}<span class="lp-chip-after"><span>Cancelled</span><strong>{{ trial.price|money:trial.currency }} saved</strong></span>{% endif %}
+            </div>
+          </div>
+        </div>
+        {% endwith %}{% endfor %}
+        <div class="lp-today"><span>Today</span></div>
+        <div class="lp-days">{% for day in scene.days %}<span>{{ day|date:"j" }}</span>{% endfor %}</div>
+      </div>
+      <button class="lg-btn lg-btn-ghost lg-btn-sm lp-pause" type="button" data-pause hidden><span data-when="playing">{% icon "pause" %}Pause animation</span><span data-when="paused" hidden>{% icon "play" %}Play animation</span></button>
+    </div>
+    {% endwith %}{% endif %}
   </div>
 </section>
 
-{% if guide %}
-<section class="lg-band lg-band-surface">
-  <div class="container lg-split lg-split-guide">
-    <div>
-      <h2 class="lg-band-title">Steps to cancel, with the official link</h2>
-      <p>The email opens a short guide for that service. Follow it, press "I have cancelled", and the reminders stop.</p>
-      <p class="mb-0">Guides for {{ guide_services|length }} service{{ guide_services|length|pluralize }} so far. Any other service gets general steps.</p>
-      <ul class="lg-guide-logos">
-        {% for service in guide_services %}<li>{% service_logo service %}<span>{{ service.name }}</span></li>{% endfor %}
-      </ul>
+<section class="lp-band lp-facts" aria-labelledby="facts">
+  <div class="lp-wrap">
+    <h2 class="lg-type-48" id="facts">Forgetting a trial is normal, and it costs money</h2>
+    <div class="lp-fact lp-fact-big">
+      <p class="lp-number"><span data-count="48">48</span>%</p>
+      <p class="lp-fact-text">of people asked signed up for a free trial and then forgot to cancel it.</p>
+      <p class="lp-source"><a href="https://9to5mac.com/2024/10/18/half-of-americans-have-forgotten-to-cancel-a-trial-subscription/" target="_blank" rel="noopener">CNET survey of US adults, 2024<span class="lg-hide"> (new tab)</span></a></p>
     </div>
-    <div class="lg-guide">
-      <h3 class="lg-guide-title">{% service_logo guide.service %}Cancel {{ guide.service.name }}</h3>
-      <ol class="lg-steps">{% for step in guide.step_list %}<li>{{ step }}</li>{% endfor %}</ol>
-      <p><a href="{{ guide.official_url }}" target="_blank" rel="noopener">Open the official {{ guide.service.name }} page (new tab)</a></p>
-      {% if guide.last_verified %}<p class="lg-small lg-muted mb-0">Last verified {{ guide.last_verified|date:"j F Y" }}.</p>{% endif %}
+    <div class="lp-fact">
+      <p class="lp-number">$<span data-count="133">133</span></p>
+      <p class="lp-fact-text">a month more than people guessed is what they really spend on subscriptions.</p>
+      <p class="lp-source"><a href="https://www.crresearch.com/blog/subscription-service-statistics-and-costs" target="_blank" rel="noopener">C+R Research, 1,000 US consumers, 2022<span class="lg-hide"> (new tab)</span></a></p>
     </div>
+    <div class="lp-fact">
+      <p class="lp-number"><span data-count="42">42</span>%</p>
+      <p class="lp-fact-text">stopped using a subscription but forgot they were still paying for it.</p>
+      <p class="lp-source"><a href="https://www.crresearch.com/blog/subscription-service-statistics-and-costs" target="_blank" rel="noopener">C+R Research, 1,000 US consumers, 2022<span class="lg-hide"> (new tab)</span></a></p>
+    </div>
+  </div>
+</section>
+
+{% if example %}
+<section class="lp-band lp-how" id="how" aria-labelledby="how-title">
+  <div class="lp-wrap">
+    <h2 class="lg-type-48" id="how-title">How it works</h2>
+    <ol class="lp-steps" role="list" data-steps>
+      <li class="lp-step" data-step>
+        <div class="lp-step-text">
+          <span class="lp-step-number" aria-hidden="true">1</span>
+          <h3 class="lg-type-32">Add a trial in 10 seconds</h3>
+          <p>Pick the service and the day the trial ends. LeakGuard knows {{ service_count }} services, and you can type the name of any other one.</p>
+        </div>
+        <div class="lp-step-picture" aria-hidden="true">
+          <div class="lp-card lp-picker">
+            <p class="lp-card-title">Which service?</p>
+            <div class="lg-input lp-typed">{% icon "search" %}<span>{% for letter in example.display_name|slice:":3" %}<i style="--order:{{ forloop.counter0 }}">{{ letter }}</i>{% endfor %}</span></div>
+            <ul class="lp-tiles">
+              {% for service in services|slice:":6" %}<li{% if service == example.service %} class="lp-tile-picked"{% endif %}>{% service_logo service %}<span>{{ service.name }}</span></li>{% endfor %}
+            </ul>
+            <div class="lp-picked">
+              <span><small>Trial ends</small>{{ example.trial_end_at|date:"D j M" }}</span>
+              <span><small>Then it costs</small>{{ example.price|money:example.currency }} a {{ example.cycle_word }}</span>
+              <b class="lg-btn lg-btn-primary">Save trial</b>
+            </div>
+          </div>
+        </div>
+      </li>
+      <li class="lp-step" data-step>
+        <div class="lp-step-text">
+          <span class="lp-step-number" aria-hidden="true">2</span>
+          <h3 class="lg-type-32">Get an email 3 days before, 1 day before and on the day</h3>
+          <p>Each email says the date, the hour and the price. You choose the time of day it arrives.</p>
+        </div>
+        <div class="lp-step-picture" aria-hidden="true">
+          <ul class="lp-mails">
+            <li class="lg-is-soon"><span class="lp-mail-when">3 days before</span><strong>Your {{ example.display_name }} trial ends in 3 days</strong><span>There is still time to see if you use it.</span></li>
+            <li class="lg-is-due"><span class="lp-mail-when">1 day before</span><strong>Your {{ example.display_name }} trial ends tomorrow</strong><span>You will be charged {{ example.price|money:example.currency }} unless you cancel.</span></li>
+            <li class="lg-is-due"><span class="lp-mail-when">On the day</span><strong>Your {{ example.display_name }} trial ends today</strong><span>Last reminder, with the steps to cancel.</span></li>
+          </ul>
+        </div>
+      </li>
+      <li class="lp-step" data-step>
+        <div class="lp-step-text">
+          <span class="lp-step-number" aria-hidden="true">3</span>
+          <h3 class="lg-type-32">Decide: keep it or cancel it</h3>
+          <p>Cancel, and LeakGuard opens the steps for that service and stops the emails. Keep it, and the trial becomes a subscription with its own renewal date.</p>
+        </div>
+        <div class="lp-step-picture" aria-hidden="true">
+          <div class="lp-card lp-decide">
+            <div class="lp-decide-head lg-logo-lg">{% service_logo example.logo_source %}<div><p class="lp-card-title">{{ example.display_name }}</p><p class="lg-muted">Ends {{ example.trial_end_at|date:"l j F" }}</p></div></div>
+            <p class="lp-decide-price">{{ example.price|money:example.currency }}<span>a {{ example.cycle_word }} after the trial</span></p>
+            <div class="lp-decide-end">
+              <p class="lp-decide-buttons"><b class="lg-btn lg-btn-primary">Cancel it</b><b class="lg-btn lg-btn-secondary">Keep it</b></p>
+              <p class="lp-decide-done">{% icon "circle-check" %}Cancelled. You saved {{ example.price|money:example.currency }}.</p>
+            </div>
+          </div>
+        </div>
+      </li>
+    </ol>
   </div>
 </section>
 {% endif %}
 
-{% if services %}
-<section class="lg-band">
-  <div class="container">
-    <h2 class="lg-band-title">Pick the service, then type the date</h2>
-    <p>Choose from {{ service_count }} services, or type the name of any other one.</p>
-    <ul class="lg-tiles">
-      {% for service in services %}
-      <li><span class="lg-tile lg-tile-plain">{% service_logo service %}<span>{{ service.name }}</span></span></li>
-      {% endfor %}
-    </ul>
-  </div>
-</section>
-{% endif %}
-
-<section class="lg-band lg-band-surface">
-  <div class="container lg-split lg-split-trust">
-    <div>
-      <h2 class="lg-band-title">No bank connection</h2>
-      <p>You type in each trial yourself. LeakGuard never asks for a bank account, a card number or a bank password.</p>
-      <p class="mb-0"><a href="{% url 'core:privacy' %}">See what LeakGuard stores</a></p>
+{% if not example %}<span id="how"></span>{% endif %}
+<section class="lp-band lp-features" id="features" aria-labelledby="features-title">
+  <div class="lp-wrap">
+    <h2 class="lg-type-48" id="features-title">Everything is about the day a trial ends</h2>
+    <div class="lp-bento">
+      {% if line.flags %}
+      <article class="lp-tile lp-tile-line" data-seen>
+        <div class="lp-tile-text"><h3 class="lg-type-20">The deadline line</h3><p>Your next weeks on one line. Every flag stands on the day a trial starts to cost money.</p></div>
+        <div class="lp-tile-line-picture" aria-hidden="true">{% include "components/deadline.html" with still=True %}</div>
+      </article>
+      {% endif %}
+      <article class="lp-tile lp-tile-mail lg-dark" data-seen>
+        <div class="lp-tile-text"><h3 class="lg-type-20">Gmail and calendar reminders</h3><p>Reminders come to your inbox. One file puts the last day in Google, Apple or Outlook Calendar.</p></div>
+        {% if example %}
+        <div class="lp-week" aria-hidden="true">
+          <p class="lp-card-title">{{ example.trial_end_at|date:"F" }}</p>
+          <ol>{% for day in line.days|slice:"1:8" %}<li{% if day.date == example.trial_end_at.date %} class="lp-week-end"{% endif %}><span>{{ day.date|date:"D"|slice:":2" }}</span><b>{{ day.date|date:"j" }}</b></li>{% endfor %}</ol>
+          <p class="lp-week-event">{{ example.display_name }} trial ends<span>{{ example.trial_end_at|date:"g:i A" }}</span></p>
+          <p class="lp-week-alert">{% icon "bell" %}Calendar alert 1 day before</p>
+        </div>
+        {% endif %}
+      </article>
+      <article class="lp-tile" data-seen>
+        <div class="lp-tile-text"><h3 class="lg-type-20">Quick add</h3><p>Type one line. LeakGuard finds the service, the day and the price.</p></div>
+        <div class="lp-quick" aria-hidden="true">
+          <p class="lg-input">{% icon "plus" %}<span><mark>{% firstof example.display_name "Spotify" %}</mark>, ends <mark>Friday</mark>, <mark>$15.49</mark></span></p>
+          <p class="lp-quick-parts"><span>Service</span><span>Last day</span><span>Price</span></p>
+        </div>
+      </article>
+      <article class="lp-tile" data-seen>
+        <div class="lp-tile-text"><h3 class="lg-type-20">Cancel guides</h3><p>Short steps for each service, with the official link and the date we last checked them.</p></div>
+        {% if guide %}
+        <div class="lp-guide" aria-hidden="true">
+          <ol>{% for step in guide.step_list|slice:":3" %}<li style="--order:{{ forloop.counter0 }}"><i>{% icon "check" %}</i>{{ step }}</li>{% endfor %}</ol>
+        </div>
+        {% endif %}
+      </article>
+      <article class="lp-tile lp-tile-device" data-seen>
+        <div class="lp-tile-text"><h3 class="lg-type-20">Works on any device</h3><p>It runs in the browser, so there is nothing to install on your phone or computer.</p></div>
+        <div class="lp-devices" aria-hidden="true">
+          <div class="lp-laptop"><i></i><div><b style="--at:14%;--high:64%"></b><b style="--at:38%;--high:40%"></b><b style="--at:70%;--high:78%"></b></div></div>
+          <div class="lp-phone"><i></i><div><b style="--at:20%;--high:70%"></b><b style="--at:62%;--high:44%"></b></div></div>
+        </div>
+      </article>
+      <article class="lp-tile lp-tile-private" data-seen>
+        <div class="lp-tile-text"><h3 class="lg-type-20">Privacy first</h3><p>We ask for three things about a trial, and you type them in yourself.</p></div>
+        <ul class="lp-asked">
+          <li>{% icon "check" %}Service</li><li>{% icon "check" %}End date</li><li>{% icon "check" %}Price</li>
+          <li class="lp-asked-never">{% icon "x" %}Bank login</li><li class="lp-asked-never">{% icon "x" %}Card number</li>
+        </ul>
+      </article>
     </div>
-    <dl class="lg-terms">
-      <div><dt>Free to use</dt><dd>LeakGuard is a student project. There is no paid plan.</dd></div>
-      <div><dt>Email and calendar reminders</dt><dd>Add the end date to your own calendar with one file.</dd></div>
-      <div><dt>Delete your data any time</dt><dd>Your profile has a button that deletes your account and everything in it.</dd></div>
-    </dl>
   </div>
 </section>
 
-<section class="lg-band lg-ink">
-  <div class="container lg-close">
-    <h2 class="lg-band-title">Add your first trial before you forget it</h2>
-    <a class="btn btn-primary" href="{% url 'accounts:signup' %}">Create free account</a>
+<section class="lp-band lp-privacy" id="privacy" aria-labelledby="privacy-title">
+  <div class="lp-wrap">
+    <div class="lp-privacy-text">
+      <h2 class="lg-type-48" id="privacy-title">We never ask for your bank login.</h2>
+      <p class="lp-lead">Bank-linked apps find subscriptions by reading your transactions. LeakGuard only knows what you type in.</p>
+      <p><a href="{% url 'core:privacy' %}">Read the privacy note</a></p>
+    </div>
+    <table class="lp-compare">
+      <caption class="lg-hide">LeakGuard compared with apps that link to your bank</caption>
+      <thead><tr><td></td><th scope="col">LeakGuard</th><th scope="col">Bank-linked apps</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Bank access</th><td>None</td><td>You link your bank accounts and cards</td></tr>
+        <tr><th scope="row">Cost</th><td>Free, no paid plan</td><td>Free plan, and paid plans up to $15 a month</td></tr>
+        <tr><th scope="row">Platform</th><td>Any browser</td><td>iPhone, Android and web</td></tr>
+        <tr><th scope="row">Trial reminders</th><td>3 days before, 1 day before and on the day</td><td>They read payments, and a free trial has none yet</td></tr>
+      </tbody>
+    </table>
+    <p class="lp-compare-note">Prices and platforms are those of Rocket Money, a well-known bank-linked app, from its <a href="https://help.rocketmoney.com/en/articles/2217739-how-much-does-rocket-money-cost" target="_blank" rel="noopener">help page<span class="lg-hide"> (new tab)</span></a> in December 2026. Other apps differ.</p>
   </div>
 </section>
+
+<section class="lp-band lp-faq" id="faq" aria-labelledby="faq-title">
+  <div class="lp-wrap">
+    <h2 class="lg-type-48" id="faq-title">Questions people ask first</h2>
+    <div class="lp-questions">
+      <details name="faq" open><summary>Does LeakGuard cancel the trial for me?{% icon "chevron-down" %}</summary><p>No. You cancel on the service's own site, because only you can log in there. LeakGuard shows the steps and the official link, and stops the reminders when you say it is done.</p></details>
+      <details name="faq"><summary>What does it cost?{% icon "chevron-down" %}</summary><p>Nothing. LeakGuard is a student project and has no paid plan.</p></details>
+      <details name="faq"><summary>When do the emails arrive?{% icon "chevron-down" %}</summary><p>3 days before, 1 day before and on the last day, at the time you choose. If a trial ends early in the day, the last email comes at least 2 hours before. You can turn each one off in Settings.</p></details>
+      <details name="faq"><summary>What if my service is not in the list?{% icon "chevron-down" %}</summary><p>Type its name. The reminders work the same way, and you get general steps to cancel instead of a guide for that service.</p></details>
+      <details name="faq"><summary>Can I delete my data?{% icon "chevron-down" %}</summary><p>Yes. Your profile has a button that deletes your account and everything in it. It happens at once and cannot be undone.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="lp-close lg-dark">
+  <div class="lp-wrap">
+    <h2 class="lg-type-64">Add your first trial before you forget it</h2>
+    <a class="lg-btn lg-btn-primary lg-btn-lg" href="{% url 'accounts:signup' %}">Create free account</a>
+  </div>
+</section>
+</main>
+
+<footer class="lp-foot lg-dark">
+  <div class="lp-wrap">
+    <div>
+      <span class="lg-brand">{% include "components/brand.html" %}</span>
+      <p>Built by Anshu Kunwar as a college project.</p>
+    </div>
+    <p>LeakGuard never connects to your bank. Service names and logos belong to their owners, and LeakGuard is not linked to them.</p>
+    <nav aria-label="Footer"><a href="{% url 'core:privacy' %}">Privacy note</a><a href="{% url 'accounts:login' %}">Log in</a><a href="{% url 'accounts:signup' %}">Create free account</a></nav>
+  </div>
+</footer>
 {% endblock %}

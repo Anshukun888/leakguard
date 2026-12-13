@@ -1,3 +1,4 @@
+from decimal import Decimal
 from io import StringIO
 from unittest.mock import patch
 
@@ -22,7 +23,7 @@ class PublicPageTests(TestCase):
     def test_home_logged_in_shows_the_user_area(self):
         self.client.force_login(User.objects.create_user("sita@example.com", "pw"))
         response = self.client.get("/")
-        self.assertContains(response, "No trials yet")
+        self.assertContains(response, "Add your first free trial")
         self.assertContains(response, "Log out")
 
     def test_privacy_page_says_there_is_no_bank_connection(self):
@@ -38,49 +39,55 @@ class PublicPageTests(TestCase):
 class LandingPageTests(TestCase):
     def test_says_what_it_is(self):
         page = self.client.get("/")
-        self.assertContains(page, "Get reminded before a free trial charges you</h1>")
-        for text in ("No bank connection", "Email and calendar reminders", "Free to use"):
+        self.assertContains(page, "Cancel before the charge, not after.</h1>")
+        for text in ("No bank connection. Free.", "Read the privacy note", "belong to their owners"):
             self.assertContains(page, text)
-        self.assertContains(page, "Read the privacy note")
-        self.assertContains(page, "belong to their owners")
-        for name in ("img/dashboard.png", "img/icon.svg"):  # the share picture and the tab icon
+        self.assertContains(page, "Built by Anshu Kunwar")
+        for name in ("img/share.png", "img/icon.svg"):  # the share picture and the tab icon
             self.assertContains(page, name)
             self.assertIsNotNone(finders.find(name), name)
 
+    def test_every_number_names_its_source_and_year(self):
+        page = self.client.get("/")
+        self.assertContains(page, "CNET survey of US adults, 2024")
+        self.assertContains(page, "C+R Research, 1,000 US consumers, 2022", count=2)
+
     def test_the_example_uses_the_catalog_and_saves_nothing(self):
-        self.assertNotContains(self.client.get("/"), "lg-example")  # no services yet
+        page = self.client.get("/")  # no services yet
+        self.assertNotContains(page, "data-scene")
+        self.assertNotContains(page, "data-step")
         call_command("seed_services", stdout=StringIO())
         page = self.client.get("/")
-        self.assertContains(page, "$47.48")  # the three examples that end this week
-        self.assertContains(page, "Your Netflix trial ends in 3 days (LeakGuard)")
+        self.assertContains(page, "Your Spotify trial ends in 3 days")
+        self.assertContains(page, "$11.99 saved")
+        self.assertContains(page, "LeakGuard knows 28 services")
         self.assertContains(page, "Finish Cancellation")  # a step of the real guide
         self.assertFalse(Subscription.objects.exists())
 
+    def test_the_saved_amount_ends_at_the_price(self):
+        call_command("seed_services", stdout=StringIO())
+        saved = self.client.get("/").context["scene"]["saved"]
+        self.assertEqual((saved[0], saved[-1]), (0, Decimal("11.99")))
+
     def test_a_hidden_service_is_not_in_the_example(self):
         call_command("seed_services", stdout=StringIO())
-        Service.objects.filter(slug="netflix").update(is_active=False)
+        Service.objects.filter(slug__in=["netflix", "spotify"]).update(is_active=False)
         page = self.client.get("/")
-        self.assertContains(page, "lg-example")
+        self.assertContains(page, "Your ChatGPT Plus trial ends in 8 days")
         self.assertNotContains(page, "Netflix")
-
-    def test_shows_real_services_from_the_catalog(self):
-        self.assertNotContains(self.client.get("/"), "Pick the service")
-        call_command("seed_services", stdout=StringIO())
-        page = self.client.get("/")
-        self.assertContains(page, "Choose from 28 services")
-        self.assertContains(page, "lg-tile-plain", count=8)
+        self.assertNotContains(page, "Spotify")
 
     def test_new_user_gets_an_empty_dashboard_with_services_to_start_from(self):
         call_command("seed_services", stdout=StringIO())
         self.client.force_login(User.objects.create_user("sita@example.com", "pw"))
         page = self.client.get("/")
-        self.assertContains(page, "No trials yet")
-        self.assertContains(page, "?service=", count=8)
-        self.assertContains(page, "You are logged in as sita@example.com")
+        self.assertContains(page, "Add your first free trial")
+        self.assertContains(page, "?service=", count=3)
+        self.assertContains(page, "<strong>sita@example.com</strong>")
 
     def test_logged_in_users_go_straight_to_the_dashboard(self):
         self.client.force_login(User.objects.create_user("sita@example.com", "pw"))
-        self.assertNotContains(self.client.get("/"), "img/dashboard.png")
+        self.assertNotContains(self.client.get("/"), "img/share.png")
 
 
 class StyleguideTests(TestCase):

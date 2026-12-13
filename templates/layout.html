@@ -1,0 +1,27 @@
+{% load static ui %}<!doctype html>
+{# The frame of every page: styles, scripts, toasts. base.html adds the menu. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}LeakGuard{% endblock %}</title>
+  <meta name="description" content="{% block description %}LeakGuard reminds you before a free trial ends.{% endblock %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/icon.svg' %}">
+  <link rel="preload" href="{% static 'fonts/instrument-sans-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  {% block head %}{% endblock %}
+  <script src="{% static 'js/ui.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <a class="lg-skip" href="#content">Skip to content</a>
+  {% block body %}{% endblock %}
+  <div class="lg-toasts" role="status">
+    {% for message in messages %}{% include "components/toast.html" with text=message bad=message.level_tag %}{% endfor %}
+  </div>
+  <template id="toast">
+    {% include "components/toast.html" with text="" bad="" %}
+  </template>
+</body>
+</html>

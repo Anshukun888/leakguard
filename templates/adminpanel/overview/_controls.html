@@ -1,0 +1,16 @@
+{% load ui %}<div class="lg-controls">
+  <p><strong>{{ period.numbers }}</strong> vs {{ period.compared_with }}</p>
+  <div class="lg-actions">
+    <span class="lg-updated" data-updated="{{ updated|date:'c' }}">Updated just now</span>
+    <nav class="lg-segments" aria-label="Bars in the charts">{% for text, query, on in views %}<a href="{% url 'adminpanel:analytics' %}?{{ query }}" data-period="{{ query }}"{% if on %} aria-current="true"{% endif %}>{{ text }}</a>{% endfor %}</nav>
+    <button class="lg-btn lg-btn-secondary" type="button" popovertarget="dates">{% icon "calendar-days" %}Choose dates</button>
+    <a class="lg-btn lg-btn-secondary" href="{% url 'adminpanel:analytics_export' %}?{{ query }}">{% icon "download" %}Export CSV</a>
+  </div>
+  <form class="lg-pop lg-dates" id="dates" popover method="get" action="{% url 'adminpanel:analytics' %}" novalidate data-dates>
+    <input type="hidden" name="view" value="{{ view }}">
+    {% include "core/_field.html" with field=form.start %}
+    {% include "core/_field.html" with field=form.end %}
+    <button class="lg-btn lg-btn-primary" type="submit">Show these dates</button>
+  </form>
+</div>
+{% if form.start.errors or form.end.errors %}<div class="lg-form-error" role="alert">{% for error in form.start.errors %}<p>{{ error }}</p>{% endfor %}{% for error in form.end.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}

@@ -1,16 +1,18 @@
+{% load ui %}
 {# One form field: label, input, help text, errors. Django links the input to the help and error ids. #}
+{% if field.widget_type == "checkbox" %}
+<div class="lg-switch-row"><div><label class="lg-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{% include "core/_field_notes.html" %}</div>{{ field }}</div>
+{% else %}
 <div class="lg-field">
-  {% if field.widget_type == "checkbox" %}
-  <div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
-  {% elif field.widget_type == "checkboxselectmultiple" %}
+  {% if field.widget_type == "checkboxselectmultiple" %}
   <fieldset>
-    <legend class="form-label fs-6">{{ field.label }}</legend>
-    {% for box in field %}<div class="form-check">{{ box.tag }} <label class="form-check-label" for="{{ box.id_for_label }}">{{ box.choice_label }}</label></div>{% endfor %}
+    <legend class="lg-label">{{ field.label }}</legend>
+    {% for box in field %}<label class="lg-check-row" for="{{ box.id_for_label }}">{{ box.tag }}{{ box.choice_label }}</label>{% endfor %}
   </fieldset>
   {% else %}
-  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-  {{ field }}
+  <label class="lg-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {% if field.widget_type == "select" %}<div class="lg-input-wrap">{{ field }}<span class="lg-input-end">{% icon "chevron-down" %}</span></div>{% else %}{{ field }}{% endif %}
   {% endif %}
-  {% if field.help_text %}<div class="lg-help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
-  {% if field.errors %}<div class="lg-error" id="{{ field.auto_id }}_error">{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+  {% include "core/_field_notes.html" %}
 </div>
+{% endif %}

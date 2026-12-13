@@ -1,0 +1,69 @@
+{% load service_logos ui %}{# Everything on the overview that changes with the period. #}
+<dl class="lg-kpis lg-tiles-6">
+  {% for tile in tiles %}
+  <div class="lg-kpi">
+    <dt class="lg-kpi-label">{{ tile.label }}</dt>
+    <dd class="lg-kpi-value">{{ tile.value }}{% if tile.change %}<span class="lg-change lg-is-{{ tile.status }}">{% if tile.arrow == "arrow-up" %}{% icon "arrow-up" label="Up" %}{% elif tile.arrow %}{% icon "arrow-down" label="Down" %}{% endif %}{{ tile.change }}</span>{% endif %}</dd>
+    <dd class="lg-kpi-note">{% if tile.change %}vs {{ period.compared_with }}{% else %}Nothing to compare{% endif %}</dd>
+    <dd class="lg-kpi-note">{{ tile.note }}</dd>
+    <dd class="lg-kpi-spark">{% sparkline tile.spark %}</dd>
+  </div>
+  {% endfor %}
+</dl>
+
+{% include "adminpanel/overview/_chart.html" with chart=charts.users class="lg-chart-tall" %}
+<div class="lg-two">
+  {% include "adminpanel/overview/_chart.html" with chart=charts.outcomes %}
+  {% include "adminpanel/overview/_chart.html" with chart=charts.reminders show_worker=1 %}
+</div>
+
+<div class="lg-three">
+  <section class="lg-panel">
+    <div class="lg-panel-head"><div><h2 class="lg-panel-title">Top services</h2><p class="lg-help">Trials added, {{ period.numbers }}</p></div></div>
+    <div class="lg-panel-body">
+      {% if services %}
+      <table class="lg-ranking lg-logo-sm">
+        <thead class="lg-hide"><tr><th scope="col">Service</th><th scope="col">Trials added</th></tr></thead>
+        <tbody>{% for row in services %}<tr style="--share:{{ row.share }}%"><th scope="row">{% service_logo row.service %}<span>{{ row.service.name }}</span></th><td>{{ row.trials }}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% else %}<p class="lg-nothing">No trials were added in this period.</p>{% endif %}
+    </div>
+  </section>
+
+  <section class="lg-panel">
+    <div class="lg-panel-head"><div><h2 class="lg-panel-title">Trials by category</h2><p class="lg-help">Trials added, {{ period.numbers }}</p></div></div>
+    <div class="lg-panel-body">
+      {% if donut.total %}
+      <div class="lg-share">
+        <div class="lg-share-art">{% donut donut %}<p><strong>{{ donut.total }}</strong>trial{{ donut.total|pluralize }}</p></div>
+        <table class="lg-share-table">
+          <thead class="lg-hide"><tr><th scope="col">Category</th><th scope="col">Trials</th><th scope="col">Share</th></tr></thead>
+          <tbody>{% for part in donut.parts %}<tr style="--part:{% if part.name == 'Other' %}var(--line-control){% else %}var(--chart-{{ forloop.counter }}){% endif %}"><th scope="row">{{ part.name }}</th><td>{{ part.amount }}</td><td>{{ part.percent|floatformat:0 }}%</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      {% else %}<p class="lg-nothing">No trials were added in this period.</p>{% endif %}
+    </div>
+  </section>
+
+  <section class="lg-panel">
+    <div class="lg-panel-head"><div><h2 class="lg-panel-title">Money users were warned about</h2><p class="lg-help">Prices of the trials we sent a reminder for</p></div></div>
+    <div class="lg-panel-body">
+      {% if money %}
+      <ul class="lg-warned">
+        {% for row in money %}
+        <li>
+          <p><strong>{{ row.text }}</strong><span>{{ row.currency }}, {{ row.trials }} trial{{ row.trials|pluralize }}</span></p>
+          <div class="lg-bars" role="img" aria-label="{{ row.currency }} per month, the last 12 months. The table below has the numbers.">{% for month in row.months %}<span style="--share:{{ month.share }}%" title="{{ month.label }}: {{ month.text }}"></span>{% endfor %}</div>
+        </li>
+        {% endfor %}
+      </ul>
+      <details class="lg-chart-table" id="table-money"><summary>View as table<span class="lg-hide">: money per month</span></summary>
+        <div class="lg-table-scroll" tabindex="0" role="region" aria-label="Table: money per month"><table class="lg-table">
+          <thead><tr><th scope="col">Month</th>{% for row in money %}<th scope="col" class="lg-num">{{ row.currency }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for label, texts in money_table %}<tr><th scope="row">{{ label }}</th>{% for text in texts %}<td class="lg-num">{{ text }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table></div>
+      </details>
+      {% else %}<p class="lg-nothing">No reminders went out in this period.</p>{% endif %}
+    </div>
+  </section>
+</div>

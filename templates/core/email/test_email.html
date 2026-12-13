@@ -1,9 +1,3 @@
-<!doctype html>
-<html lang="en">
-<body style="margin:0;padding:24px;background:#FFFFFF;color:#16324F;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;">
-  <div style="max-width:560px;">
-    <p style="margin:0 0 16px;font-weight:bold;">Your LeakGuard email settings work.</p>
-    <p style="margin:0;">Reminders about trials that are about to end will come from this address.</p>
-  </div>
-</body>
-</html>
+{% extends "core/email/_base.html" %}
+{% block body %}<p style="margin:0 0 8px;font-size:20px;line-height:1.35;font-weight:600;">Your LeakGuard email settings work.</p>
+<p style="margin:0;color:#36444A;">Reminders about trials that are about to end will come from this address.</p>{% endblock %}

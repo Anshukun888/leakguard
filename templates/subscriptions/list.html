@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load money service_logos ui %}
+
+{% block title %}{% if kind == "trial" %}Trials{% else %}Subscriptions{% endif %} - LeakGuard{% endblock %}
+
+{% block content %}
+<header class="lg-page-head">
+  <h1 class="lg-type-24">{% if kind == "trial" %}Trials{% else %}Subscriptions{% endif %}</h1>
+  {% if kind == "trial" %}<a class="lg-btn lg-btn-primary" href="{% url 'subscriptions:add_trial' %}">{% icon "plus" %}Add a free trial</a>
+  {% else %}<a class="lg-btn lg-btn-primary" href="{% url 'subscriptions:add_regular' %}">{% icon "plus" %}Add a subscription</a>{% endif %}
+</header>
+
+<nav class="lg-segments lg-page-tabs" aria-label="Show">
+  <a href="{{ request.path }}"{% if not show_decided %} aria-current="page"{% endif %}>Active {{ active|length }}</a>
+  <a href="?show=decided"{% if show_decided %} aria-current="page"{% endif %}>Decided {{ decided|length }}</a>
+</nav>
+
+{% if unanswered and not show_decided %}
+<p class="lg-notice">{% icon "hourglass" %}<span>{{ unanswered|length }} trial{{ unanswered|length|pluralize }} ended without a decision. <a href="{% url 'core:home' %}#decisions">Tell us what you decided</a></span></p>
+{% endif %}
+
+<section class="lg-panel">
+  {% if show_decided %}
+    {% if decided %}
+    <div class="lg-table-scroll" role="region" aria-label="Decided" tabindex="0">
+      <table class="lg-table">
+        <thead><tr><th scope="col">Name</th><th scope="col">Decision</th><th scope="col" class="lg-wide">Decided on</th><th scope="col" class="lg-num">Amount</th><th scope="col"><span class="lg-hide">Actions</span></th></tr></thead>
+        <tbody>
+          {% for item in decided %}
+          <tr>
+            <td class="lg-table-main"><div class="lg-table-name">{% service_logo item.logo_source %}<a href="{% url 'subscriptions:detail' item.pk %}">{{ item.display_name }}</a></div></td>
+            <td><span class="lg-pill {% if item.state == 'cancelled' %}lg-is-safe{% else %}lg-is-quiet{% endif %}">{{ item.get_state_display }}</span></td>
+            <td class="lg-wide">{{ item.decision_at|default:item.updated_at|date:"D j M Y" }}</td>
+            <td class="lg-num">{{ item.price|money:item.currency }}</td>
+            <td class="lg-table-end">{% include "subscriptions/_row_menu.html" %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="lg-empty"><h2 class="lg-type-20">Nothing decided yet</h2><p>{% if kind == "trial" %}Trials you cancel are listed here. A trial you keep moves to Subscriptions.{% else %}Subscriptions you cancel or stop using are listed here.{% endif %}</p></div>
+    {% endif %}
+  {% elif not active %}
+    <div class="lg-empty">
+      {% include "components/empty_line.html" %}
+      {% if kind == "trial" %}
+      <h2 class="lg-type-20">No active trials</h2><p>Add a trial when you sign up for one, and we remind you before it charges you.</p>
+      {% else %}
+      <h2 class="lg-type-20">No subscriptions yet</h2><p>Add what you already pay for. You see the total cost and get a reminder before each renewal.</p>
+      {% endif %}
+    </div>
+  {% elif kind == "trial" %}
+    {% include "subscriptions/_trials_table.html" with trials=active %}
+  {% else %}
+    <div class="lg-table-scroll" role="region" aria-label="Active subscriptions" tabindex="0">
+      <table class="lg-table">
+        <thead><tr><th scope="col">Name</th><th scope="col" class="lg-wide">Category</th><th scope="col" class="lg-wide">Renews</th><th scope="col" class="lg-num">Price</th><th scope="col"><span class="lg-hide">Actions</span></th></tr></thead>
+        <tbody>
+          {% for item in active %}
+          <tr>
+            <td class="lg-table-main"><div class="lg-table-name">{% service_logo item.logo_source %}<a href="{% url 'subscriptions:detail' item.pk %}">{{ item.display_name }}<small class="lg-narrow-only">Renews {{ item.next_charge_date|date:"j M Y" }}</small></a></div></td>
+            <td class="lg-wide lg-muted">{{ item.category_name }}</td>
+            <td class="lg-wide">{{ item.next_charge_date|date:"D j M Y" }}</td>
+            <td class="lg-num">{{ item.price|money:item.currency }}<span class="lg-muted">/{{ item.cycle_word }}</span></td>
+            <td class="lg-table-end">{% include "subscriptions/_row_menu.html" %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

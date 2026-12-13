@@ -1,7 +1,7 @@
 from django import forms
 from django.utils import timezone
 
-from core.forms import BootstrapFormMixin
+from core.forms import StyledFormMixin
 from core.models import SiteSettings
 
 from .models import Subscription
@@ -12,7 +12,7 @@ PRICE_ERRORS = {
 }
 
 
-class SubscriptionForm(BootstrapFormMixin, forms.ModelForm):
+class SubscriptionForm(StyledFormMixin, forms.ModelForm):
     """The shared parts. The view passes an instance that already has its user,
     kind and service, so a user cannot change those through the form."""
 

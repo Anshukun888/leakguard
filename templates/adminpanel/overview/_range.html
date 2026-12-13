@@ -1,0 +1,1 @@
+<nav class="lg-segments" aria-label="Period">{% for text, query, on in ranges %}<a href="{% url 'adminpanel:analytics' %}?{{ query }}" data-period="{{ query }}"{% if on %} aria-current="true"{% endif %}>{{ text }}</a>{% endfor %}</nav>

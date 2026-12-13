@@ -1,16 +1,18 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Edit {{ name }} - LeakGuard{% endblock %}
+{% block scripts %}<script src="{% static 'js/add-form.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <div class="lg-narrow">
-  <h1>Edit {{ name }}</h1>
-  <form method="post" novalidate>
+  <header class="lg-page-head"><h1 class="lg-type-24">Edit {{ name }}</h1></header>
+  <form class="lg-panel lg-panel-body lg-form" method="post" novalidate>
     {% csrf_token %}
     {% include "subscriptions/_fields.html" %}
     <div class="lg-actions">
-      <button class="btn btn-primary" type="submit">Save changes</button>
-      <a class="btn btn-outline-primary" href="{% url 'subscriptions:detail' subscription.pk %}">Go back</a>
+      <button class="lg-btn lg-btn-primary" type="submit">Save changes</button>
+      <a class="lg-btn lg-btn-secondary" href="{% url 'subscriptions:detail' subscription.pk %}">Go back</a>
     </div>
   </form>
 </div>

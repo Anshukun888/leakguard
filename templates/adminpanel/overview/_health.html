@@ -1,0 +1,34 @@
+{% load ui %}{# What happened lately, and what staff can do about it. The period does not change this. #}
+<div class="lg-health">
+  <section class="lg-panel lg-health-feed">
+    <div class="lg-panel-head"><h2 class="lg-panel-title">Activity</h2><a href="{% url 'adminpanel:audit' %}">Audit log</a></div>
+    <div class="lg-panel-body">
+      {% if activity %}
+      <ul class="lg-feed">
+        {% for item in activity %}<li{% if item.status %} class="lg-is-{{ item.status }}"{% endif %}><span class="lg-feed-icon">{% icon item.icon %}</span><p><a href="{{ item.url }}">{{ item.text }}</a>{% if item.detail %}<small>{{ item.detail }}</small>{% endif %}</p>{% if item.time %}<time datetime="{{ item.time|date:'c' }}" title="{{ item.time|date:'j M Y, g:i A' }}">{{ item.ago }}</time>{% else %}<span class="lg-pill">To do</span>{% endif %}</li>{% endfor %}
+      </ul>
+      {% else %}<p class="lg-nothing">Nothing happened in the last 14 days.</p>{% endif %}
+    </div>
+  </section>
+  <section class="lg-panel lg-health-card">
+    <h2 class="lg-panel-title">Cancel guides to review</h2>
+    <p class="lg-kpi-value">{{ guide_count }}</p>
+    <p class="lg-muted">{% if guide_count %}Nobody has followed the steps in the last 90 days.{% else %}Every guide was checked in the last 90 days.{% endif %}</p>
+    {% if guide_count %}<a class="lg-btn lg-btn-secondary" href="{% url 'adminpanel:guides' %}?review=needed">Review guides</a>{% endif %}
+  </section>
+  <section class="lg-panel lg-health-card">
+    <h2 class="lg-panel-title">Failed reminders</h2>
+    <p class="lg-kpi-value">{{ failed_count }}</p>
+    <p class="lg-muted">{% if retry_count %}{{ retry_count }} can still arrive in time.{% elif failed_count %}All of them are too late to send again.{% else %}Everything was delivered.{% endif %}</p>
+    {% if retry_count %}<form method="post" action="{% url 'adminpanel:retry_all' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="lg-btn lg-btn-primary" type="submit">{% icon "refresh-cw" %}Retry all</button></form>
+    {% elif failed_count %}<a class="lg-btn lg-btn-secondary" href="{% url 'adminpanel:reminders' %}">See what failed</a>{% endif %}
+  </section>
+  <section class="lg-panel lg-health-names">
+    <div class="lg-panel-head"><div><h2 class="lg-panel-title">Missing services</h2><p class="lg-help">Names people typed because the picker did not have them</p></div>{% if missing_names %}<a href="{% url 'adminpanel:custom_names' %}">See all</a>{% endif %}</div>
+    <div class="lg-panel-body">
+      {% if missing_names %}
+      <ul class="lg-missing">{% for row in missing_names %}<li><p><strong>{{ row.name }}</strong><small>{{ row.people }} people</small></p><a class="lg-btn lg-btn-secondary lg-btn-sm" href="{% url 'adminpanel:service_add' %}?name={{ row.name|urlencode }}" aria-label="Add to catalog: {{ row.name }}" data-panel>Add to catalog</a></li>{% endfor %}</ul>
+      {% else %}<p class="lg-nothing">People found every service they looked for.</p>{% endif %}
+    </div>
+  </section>
+</div>

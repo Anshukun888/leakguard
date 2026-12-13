@@ -4,37 +4,23 @@
 {% block title %}Cancel {{ subscription.display_name }} - LeakGuard{% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center gap-2 mb-4">
-  {% service_logo subscription.logo_source %}
-  <h1 class="mb-0 text-break">Cancel {{ subscription.display_name }}</h1>
+<div class="lg-narrow">
+  <header class="lg-page-head"><div class="lg-title-logo">{% service_logo subscription.logo_source %}<h1 class="lg-type-24">Cancel {{ subscription.display_name }}</h1></div></header>
+  <section class="lg-panel lg-panel-body lg-ask">
+    {% if subscription.is_trial and not subscription.end_has_passed %}
+    <p class="lg-type-16">Cancel before <strong>{{ subscription.trial_end_at|date:"l j F, g:i A" }}</strong> to avoid the <strong>{{ subscription.price|money:subscription.currency }}</strong> charge.</p>
+    {% endif %}
+    {% include "subscriptions/_cancel_steps.html" %}
+  </section>
+  <section class="lg-panel lg-panel-body lg-ask">
+    <h2 class="lg-panel-title">Finished?</h2>
+    <p class="lg-muted">Tell LeakGuard, and the reminders stop.</p>
+    <form method="post" action="{% url 'subscriptions:state' subscription.pk %}" class="lg-actions">
+      {% csrf_token %}
+      <input type="hidden" name="from" value="dashboard">
+      <button class="lg-btn lg-btn-primary" type="submit" name="state" value="cancelled">I have cancelled</button>
+      <a class="lg-btn lg-btn-secondary" href="{% url 'subscriptions:detail' subscription.pk %}">Go back</a>
+    </form>
+  </section>
 </div>
-{% if subscription.is_trial and not subscription.end_has_passed %}
-<p class="lg-num">Cancel before {{ subscription.trial_end_at|date:"l j F, g:i A" }} to avoid the {{ subscription.price|money:subscription.currency }} charge.</p>
-{% endif %}
-
-{% if guide %}
-<ol>{% for step in guide.step_list %}<li>{{ step }}</li>{% endfor %}</ol>
-<p><a href="{{ guide.official_url }}" target="_blank" rel="noopener">Open the official {{ subscription.display_name }} page (new tab)</a></p>
-<p class="lg-small lg-muted">{% if guide.last_verified %}Last verified {{ guide.last_verified|date:"j F Y" }}.{% else %}Nobody has checked these steps yet.{% endif %}{% if guide.needs_review %} If they look different, follow the official page.{% endif %}</p>
-{% else %}
-<p>LeakGuard has no cancel guide for {{ subscription.display_name }} yet. These steps work for most services:</p>
-<ol>
-  <li>Log in to your account on the service's website.</li>
-  <li>Open the billing, plan or subscription page.</li>
-  <li>Choose to cancel, and follow it to the last step.</li>
-  <li>Check that you get an email or a page that confirms it.</li>
-</ol>
-{% if subscription.service.website %}<p><a href="{{ subscription.service.website }}" target="_blank" rel="noopener">Open the {{ subscription.display_name }} website (new tab)</a></p>{% endif %}
-{% endif %}
-
-<section class="lg-section">
-  <h2>Finished?</h2>
-  <p>Tell LeakGuard, and the reminders stop.</p>
-  <form method="post" action="{% url 'subscriptions:state' subscription.pk %}" class="lg-actions">
-    {% csrf_token %}
-    <input type="hidden" name="from" value="dashboard">
-    <button class="btn btn-primary" type="submit" name="state" value="cancelled">I have cancelled</button>
-    <a class="btn btn-outline-primary" href="{% url 'subscriptions:detail' subscription.pk %}">Go back</a>
-  </form>
-</section>
 {% endblock %}

@@ -5,14 +5,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Form expired - LeakGuard</title>
-  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
-  <link rel="stylesheet" href="{% static 'css/leakguard.css' %}">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/app.css' %}">
 </head>
 <body>
-  <main class="container">
-    <h1>This form has expired</h1>
+  <main class="lg-page lg-page-text lg-lost">
+    {% include "components/empty_line.html" %}
+    <h1 class="lg-type-32">This form has expired</h1>
     <p>You may have logged in or out in another tab. Go back, reload the page and send the form again.</p>
-    <a class="btn btn-primary" href="/">Go to the start page</a>
+    <a class="lg-btn lg-btn-primary" href="/">Go to the start page</a>
   </main>
 </body>
 </html>

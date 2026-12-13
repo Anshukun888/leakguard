@@ -4,17 +4,16 @@
 
 {% block content %}
 <div class="lg-narrow">
-  <h1>Profile</h1>
-  <form method="post" novalidate>
+  {% include "accounts/_settings_tabs.html" with heading="Profile" %}
+  <form class="lg-panel lg-panel-body lg-form" method="post" novalidate>
     {% csrf_token %}
     {% include "core/_form_fields.html" %}
-    <button class="btn btn-primary" type="submit">Save changes</button>
+    <button class="lg-btn lg-btn-primary" type="submit">Save changes</button>
   </form>
-
-  <section class="lg-section">
-    <h2>Delete account</h2>
-    <p>This removes your account and everything you added. We ask you to confirm first.</p>
-    <a class="btn btn-outline-primary" href="{% url 'accounts:delete' %}">Delete my account and data</a>
+  <section class="lg-panel lg-panel-body lg-ask">
+    <h2 class="lg-panel-title">Delete account</h2>
+    <p class="lg-muted">This removes your account and everything you added. We ask you to confirm first.</p>
+    <a class="lg-btn lg-btn-secondary lg-btn-warn" href="{% url 'accounts:delete' %}">Delete my account and data</a>
   </section>
 </div>
 {% endblock %}

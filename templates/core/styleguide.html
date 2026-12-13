@@ -1,74 +1,357 @@
-{% extends "base.html" %}
+{% extends "layout.html" %}
+{% load money service_logos static ui %}
 
 {% block title %}Style guide - LeakGuard{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/styleguide.css' %}">{% endblock %}
+{% block scripts %}<script src="{% static 'js/styleguide.js' %}" defer></script>{% endblock %}
 
-{% block content %}
-<h1>Style guide</h1>
-<p>The parts every page is built from. The rules are in DESIGN.md.</p>
+{% block body %}
+<div class="sg">
+  <nav class="lg-side lg-dark sg-side" id="guide-menu" aria-label="Style guide">
+    <a class="lg-brand" href="{% url 'adminpanel:analytics' %}">{% include "components/brand.html" %}</a>
+    <p class="lg-side-group">Foundations</p>
+    <a class="lg-side-link" href="#deadline" aria-current="true">{% icon "calendar-days" %}Deadline line</a>
+    <a class="lg-side-link" href="#colour">{% icon "blocks" %}Colour</a>
+    <a class="lg-side-link" href="#type">{% icon "book-open" %}Type</a>
+    <a class="lg-side-link" href="#shape">{% icon "layout-dashboard" %}Depth, shape, motion</a>
+    <a class="lg-side-link" href="#icons">{% icon "tag" %}Icons and logos</a>
+    <p class="lg-side-group">Components</p>
+    <a class="lg-side-link" href="#actions">{% icon "play" %}Buttons</a>
+    <a class="lg-side-link" href="#fields">{% icon "pencil" %}Fields</a>
+    <a class="lg-side-link" href="#choices">{% icon "list-filter" %}Choices and tabs</a>
+    <a class="lg-side-link" href="#status">{% icon "activity" %}Status and time</a>
+    <a class="lg-side-link" href="#numbers">{% icon "wallet" %}Numbers</a>
+    <a class="lg-side-link" href="#table">{% icon "inbox" %}Table</a>
+    <a class="lg-side-link" href="#messages">{% icon "message-square" %}Messages</a>
+    <a class="lg-side-link" href="#shell">{% icon "smartphone" %}Navigation</a>
+  </nav>
 
-<section class="lg-section">
-  <h2>Colours</h2>
-  {% for name, use in colours %}
-  <div class="lg-row">
-    <span class="lg-swatch lg-swatch-{{ name }}" aria-hidden="true"></span>
-    <span><strong>--lg-{{ name }}</strong><br>{{ use }}</span>
+  <div class="sg-page">
+    <header class="lg-top sg-top">
+      <button class="lg-btn lg-btn-ghost lg-btn-icon sg-menu-button" type="button" aria-label="Menu" aria-controls="guide-menu" aria-expanded="false">{% icon "menu" %}</button>
+      <p class="lg-top-title"><strong>Style guide</strong></p>
+      <div class="lg-top-end"><a class="lg-btn lg-btn-secondary lg-btn-sm" href="{% url 'adminpanel:analytics' %}">Back to admin</a></div>
+    </header>
+
+    <main class="sg-main" id="content" tabindex="-1">
+      <h1 class="lg-hide">LeakGuard style guide</h1>
+
+      <section class="sg-section" id="deadline" aria-labelledby="deadline-title">
+        <div class="lg-dark sg-hero">
+          <div class="sg-hero-top">
+            <div>
+              <p class="lg-type-48 sg-hero-line">You could be charged {{ line.week_amounts }} in the next 7 days.</p>
+              <div class="sg-hero-action"><button class="lg-btn lg-btn-primary lg-btn-lg" type="button" data-toast="This is an example button">Review 3 trials</button></div>
+            </div>
+            <div class="lg-ring">{% ring 2 5 %}<p class="lg-ring-text"><span class="lg-ring-value">2 of 5</span>decided</p></div>
+          </div>
+          {% include "components/deadline.html" with line_id="dark" %}
+        </div>
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="deadline-title">Deadline line</h2>
+          <p>A ruler of the next 30 days. Each trial is a flag, and its pole stands on the day it ends. The tinted days are the next 7, the same days the sentence counts. Point at a flag, or press Enter on it, for the details.</p>
+        </div>
+        <div class="lg-panel lg-panel-body">{% include "components/deadline.html" with line_id="light" line_label="Deadline line on a light panel" %}</div>
+      </section>
+
+      <section class="sg-section" id="colour" aria-labelledby="colour-title">
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="colour-title">Colour</h2>
+          <p>Petrol carries the brand and every main action. Green, amber and red only ever mean time left or an outcome, and always come with words.</p>
+        </div>
+        <div class="sg-colours">
+          {% for name, colours in colours %}
+          <div>
+            <h3 class="sg-label">{{ name }}</h3>
+            <ul class="lg-panel sg-swatches">
+              {% for token, use in colours %}<li><span class="sg-swatch" style="background:var(--{{ token }})"></span><span><strong>{{ token }}</strong><span class="lg-muted">{{ use }}</span></span></li>{% endfor %}
+            </ul>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="sg-section" id="type" aria-labelledby="type-title">
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="type-title">Type</h2>
+          <p>Instrument Sans, one family for headings, text and numbers, so an amount inside a sentence matches the amount in a table. Large sizes are set tighter. Digits always have the same width.</p>
+        </div>
+        <div class="lg-panel">
+          {% for size, text in type %}<div class="sg-type"><span class="lg-muted">{{ size }}</span><p class="lg-type-{{ size }}">{{ text }}</p></div>{% endfor %}
+        </div>
+      </section>
+
+      <section class="sg-section" id="shape" aria-labelledby="shape-title">
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="shape-title">Depth, shape and motion</h2>
+          <p>The higher something floats, the more it interrupts. Small things have small corners: 6 for controls, 12 for panels, 20 for the large pieces of the landing page.</p>
+        </div>
+        <ul class="sg-depths">
+          {% for level, use in depths %}<li style="box-shadow:var(--depth-{{ level }})"><strong>Depth {{ level }}</strong><span class="lg-muted">{{ use }}</span></li>{% endfor %}
+        </ul>
+        <ul class="lg-panel sg-motion">
+          {% for token, time, use in durations %}<li><span><strong>{{ time }}</strong><span class="lg-muted">{{ use }}</span></span><span class="sg-track"><i style="transition-duration:var(--{{ token }})"></i></span></li>{% endfor %}
+          <li><button class="lg-btn lg-btn-secondary lg-btn-sm" type="button" id="play-motion">{% icon "play" %}<span>Play the four speeds</span></button></li>
+        </ul>
+      </section>
+
+      <section class="sg-section" id="icons" aria-labelledby="icons-title">
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="icons-title">Icons and logos</h2>
+          <p>Lucide icons from one local file. Service logos always sit in the same square, whatever their own shape. A service without a logo gets its first letter in its brand colour.</p>
+        </div>
+        <div class="sg-two">
+          <ul class="lg-panel lg-panel-body sg-icons">{% for name in icons %}<li title="{{ name }}">{% icon name label=name %}</li>{% endfor %}</ul>
+          <div class="lg-panel lg-panel-body sg-stack">
+            <div class="lg-actions lg-logo-lg">{% for trial in trials %}{% service_logo trial.service %}{% endfor %}</div>
+            <div class="lg-actions">{% for trial in trials %}{% service_logo trial.service %}{% endfor %}</div>
+            <div class="lg-actions lg-logo-sm">{% for trial in trials %}{% service_logo trial.service %}{% endfor %}</div>
+            <div class="lg-actions"><span class="lg-avatar lg-avatar-lg">AK</span><span class="lg-avatar">AK</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sg-section" id="actions" aria-labelledby="actions-title">
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="actions-title">Buttons</h2>
+          <p>One primary button in a group. Red is for deleting, not for cancelling a trial, because cancelling is the good outcome here.</p>
+        </div>
+        <div class="sg-two">
+          <div class="lg-panel lg-panel-body sg-stack">
+            <div class="lg-actions">
+              <button class="lg-btn lg-btn-primary" type="button">{% icon "plus" %}<span>Add a free trial</span></button>
+              <button class="lg-btn lg-btn-secondary" type="button">Remind me later</button>
+              <button class="lg-btn lg-btn-ghost" type="button">Go back</button>
+              <button class="lg-btn lg-btn-danger" type="button">Delete account</button>
+            </div>
+            <div class="lg-actions">
+              <button class="lg-btn lg-btn-primary lg-btn-lg" type="button">Large</button>
+              <button class="lg-btn lg-btn-primary" type="button">Medium</button>
+              <button class="lg-btn lg-btn-primary lg-btn-sm" type="button">Small</button>
+              <button class="lg-btn lg-btn-secondary lg-btn-icon" type="button" aria-label="Search">{% icon "search" %}</button>
+            </div>
+            <div class="lg-actions">
+              <button class="lg-btn lg-btn-primary" type="button" aria-busy="true"><span>Saving changes</span></button>
+              <button class="lg-btn lg-btn-secondary" type="button" aria-busy="true"><span>Sending reminders</span></button>
+              <button class="lg-btn lg-btn-primary" type="button" disabled>Not available</button>
+            </div>
+          </div>
+          <div class="lg-panel lg-panel-body lg-dark sg-stack">
+            <div class="lg-actions">
+              <button class="lg-btn lg-btn-primary" type="button">Create free account</button>
+              <button class="lg-btn lg-btn-secondary" type="button">See how it works</button>
+              <button class="lg-btn lg-btn-ghost" type="button">Log in</button>
+            </div>
+            <p class="lg-muted">On the dark surface the primary button turns white. The classes stay the same.</p>
+            <div class="lg-actions">
+              <span class="lg-pill lg-is-safe">12 days left</span><span class="lg-pill lg-is-soon">2 days left</span><span class="lg-pill lg-is-due">Ends today</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sg-section" id="fields" aria-labelledby="fields-title">
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="fields-title">Fields</h2>
+          <p>The label is always above the field. An error replaces the help text and says what to do.</p>
+        </div>
+        <div class="lg-panel lg-panel-body sg-fields">
+          <div class="lg-field">
+            <label class="lg-label" for="f-price">Price after the trial</label>
+            <div class="lg-input-wrap"><span class="lg-input-lead" aria-hidden="true">$</span><input class="lg-input" id="f-price" inputmode="decimal" value="11.99" aria-describedby="f-price-help"></div>
+            <p class="lg-help" id="f-price-help">What you pay if you do not cancel.</p>
+          </div>
+          <div class="lg-field">
+            <label class="lg-label" for="f-date">Trial end date</label>
+            <input class="lg-input" id="f-date" type="date" value="2020-01-01" aria-invalid="true" aria-describedby="f-date-error">
+            <p class="lg-error" id="f-date-error">{% icon "circle-alert" %}Pick an end date in the future.</p>
+          </div>
+          <div class="lg-field">
+            <label class="lg-label" for="f-cycle">How often you pay</label>
+            <div class="lg-input-wrap"><select class="lg-input lg-select" id="f-cycle"><option>Every month</option><option>Every year</option></select><span class="lg-input-end">{% icon "chevron-down" %}</span></div>
+          </div>
+          <div class="lg-field sg-wide">
+            <label class="lg-label" for="f-quick">Quick add</label>
+            <div class="lg-input-wrap"><span class="lg-input-lead">{% icon "plus" %}</span><input class="lg-input" id="f-quick" placeholder="Spotify, trial ends Friday, $11.99"><span class="lg-input-end"><kbd class="lg-key">/</kbd></span></div>
+          </div>
+          <div class="lg-field">
+            <label class="lg-label" for="f-off">Account email</label>
+            <input class="lg-input" id="f-off" value="you@example.com" disabled>
+          </div>
+        </div>
+      </section>
+
+      <section class="sg-section" id="choices" aria-labelledby="choices-title">
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="choices-title">Choices and tabs</h2>
+          <p>A segmented control changes how you see the same thing. Tabs show a different thing.</p>
+        </div>
+        <div class="lg-panel lg-panel-body sg-stack">
+          <div class="sg-row">
+            <fieldset class="lg-segments"><legend class="lg-hide">Show per</legend><label><input type="radio" name="per" checked><span>Weekly</span></label><label><input type="radio" name="per"><span>Monthly</span></label></fieldset>
+            <fieldset class="lg-segments"><legend class="lg-hide">Trial length</legend><label><input type="radio" name="length"><span>3 days</span></label><label><input type="radio" name="length" checked><span>7 days</span></label><label><input type="radio" name="length"><span>14 days</span></label><label><input type="radio" name="length"><span>30 days</span></label></fieldset>
+          </div>
+          <div>
+            <div class="lg-tabs" role="tablist" aria-label="Trials">
+              <button class="lg-tab" role="tab" type="button" id="t1" aria-controls="p1" aria-selected="true">Active <span class="lg-tab-count">7</span></button>
+              <button class="lg-tab" role="tab" type="button" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Decided <span class="lg-tab-count">4</span></button>
+              <button class="lg-tab" role="tab" type="button" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Ended <span class="lg-tab-count">1</span></button>
+            </div>
+            <div class="sg-tab-panel" role="tabpanel" id="p1" aria-labelledby="t1" tabindex="0">Trials that still run.</div>
+            <div class="sg-tab-panel" role="tabpanel" id="p2" aria-labelledby="t2" tabindex="0" hidden>Trials you kept or cancelled.</div>
+            <div class="sg-tab-panel" role="tabpanel" id="p3" aria-labelledby="t3" tabindex="0" hidden>Trials that ended before you decided.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sg-section" id="status" aria-labelledby="status-title">
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="status-title">Status and time</h2>
+          <p>A status is always words with a dot. The time left counts down by itself, once a minute.</p>
+        </div>
+        <div class="sg-two">
+          <div class="lg-panel lg-panel-body sg-stack">
+            <div class="lg-actions"><span class="lg-pill lg-is-safe">12 days left</span><span class="lg-pill lg-is-soon">2 days left</span><span class="lg-pill lg-is-due">Ends today</span></div>
+            <div class="lg-actions"><span class="lg-pill lg-is-safe lg-pill-live">Worker running, last check 3 s ago</span><span class="lg-pill lg-is-due">Stopped</span><span class="lg-pill lg-is-quiet">Paused</span></div>
+            <div class="lg-actions"><span class="lg-badge">28</span><span class="lg-badge lg-badge-accent">Design</span><span class="lg-badge">Yearly</span></div>
+          </div>
+          <div class="lg-panel lg-panel-body">
+            <div class="sg-decision">
+              {% service_logo decide.service %}
+              <div class="sg-decision-main">
+                <h3 class="lg-type-16"><strong>{{ decide.display_name }}</strong></h3>
+                <p class="lg-muted"><time data-countdown datetime="{{ decide.trial_end_at|date:'c' }}">{{ decide.time_left_words }}</time></p>
+              </div>
+              <div class="lg-ring lg-ring-small lg-is-soon">{% ring 29 100 %}</div>
+            </div>
+            <p class="lg-type-32 sg-decision-amount">{{ decide.price|money:decide.currency }}<span class="lg-type-14 lg-muted"> a {{ decide.cycle_word }} if you do nothing</span></p>
+            <div class="lg-actions"><button class="lg-btn lg-btn-primary" type="button" data-toast="Spotify marked as cancelled">Cancel it</button><button class="lg-btn lg-btn-secondary" type="button" data-toast="Spotify marked as kept">Keep it</button><button class="lg-btn lg-btn-ghost" type="button" data-toast="We will remind you again in 12 hours">Remind me later</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sg-section" id="numbers" aria-labelledby="numbers-title">
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="numbers-title">Numbers</h2>
+          <p>Key numbers share one panel with thin lines between them. The arrow says up or down, the colour says good or bad, so more failed reminders is red.</p>
+        </div>
+        <dl class="lg-kpis">
+          {% for kpi in kpis %}
+          <div class="lg-kpi">
+            <dt class="lg-kpi-label">{{ kpi.label }}</dt>
+            <dd class="lg-kpi-value">{{ kpi.value }}</dd>
+            <dd class="lg-kpi-note"><span class="lg-change {% if kpi.good %}lg-is-safe{% else %}lg-is-due{% endif %}">{% if kpi.up %}{% icon "arrow-up" label="Up" %}{% else %}{% icon "arrow-down" label="Down" %}{% endif %}{{ kpi.change }}</span>vs previous 7 days</dd>
+            <dd>{% sparkline kpi.values %}</dd>
+          </div>
+          {% endfor %}
+        </dl>
+      </section>
+
+      <section class="sg-section" id="table" aria-labelledby="table-title">
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="table-title">Table</h2>
+          <p>The headings stay in view. Numbers are on the right, under each other. Everything you can do with a row is in its menu.</p>
+        </div>
+        <div class="lg-panel">
+          <div class="lg-panel-head">
+            <h3 class="lg-panel-title" id="rows-title">Active trials</h3>
+            <div class="lg-input-wrap sg-search"><span class="lg-input-lead">{% icon "search" %}</span><input class="lg-input" type="search" aria-label="Search trials" placeholder="Search trials"></div>
+          </div>
+          <div class="lg-table-scroll sg-table" role="region" aria-labelledby="rows-title" tabindex="0">
+            <table class="lg-table">
+              <thead><tr><th scope="col">Service</th><th scope="col">Ends</th><th scope="col">Time left</th><th class="lg-num" scope="col">Amount</th><th scope="col"><span class="lg-hide">Actions</span></th></tr></thead>
+              <tbody>
+                {% for trial in trials %}
+                <tr>
+                  <td><span class="lg-table-name lg-logo-sm">{% service_logo trial.service %}{{ trial.display_name }}</span></td>
+                  <td>{{ trial.trial_end_at|date:"D j M, g:i A" }}</td>
+                  <td><span class="lg-pill lg-is-{{ trial.urgency }}">{{ trial.time_left_words }}</span></td>
+                  <td class="lg-num"><strong>{{ trial.price|money:trial.currency }}</strong><span class="lg-muted"> / {{ trial.cycle_word }}</span></td>
+                  <td class="lg-num">
+                    <button class="lg-btn lg-btn-ghost lg-btn-sm lg-btn-icon" type="button" popovertarget="row-{{ forloop.counter }}" aria-label="Actions for {{ trial.display_name }}">{% icon "ellipsis" %}</button>
+                    <div class="lg-pop lg-menu" id="row-{{ forloop.counter }}" popover>
+                      <button class="lg-menu-item" type="button">{% icon "pencil" %}Edit</button>
+                      <button class="lg-menu-item" type="button">{% icon "calendar-plus" %}Add to calendar</button>
+                      <button class="lg-menu-item" type="button">{% icon "bell-off" %}Mute reminders</button>
+                      <div class="lg-menu-line"></div>
+                      <button class="lg-menu-item lg-menu-danger" type="button" data-dialog="confirm">{% icon "trash-2" %}Delete</button>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="sg-section" id="messages" aria-labelledby="messages-title">
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="messages-title">Messages</h2>
+          <p>A dialog asks before something that cannot be undone. A toast confirms with the same verb as the button. An empty page says what to do first.</p>
+        </div>
+        <div class="sg-two">
+          <div class="lg-panel lg-empty">
+            {% include "components/empty_line.html" %}
+            <h3 class="lg-type-20">Add your first free trial</h3>
+            <p>Tell LeakGuard when it ends. We email you 3 days before, 1 day before and on the day.</p>
+            <div class="lg-actions"><button class="lg-btn lg-btn-primary" type="button">{% icon "plus" %}<span>Add a free trial</span></button></div>
+          </div>
+          <div class="sg-stack">
+            <div class="lg-panel lg-panel-body sg-stack">
+              <div class="lg-actions">
+                <button class="lg-btn lg-btn-secondary" type="button" data-dialog="confirm">Open the dialog</button>
+                <button class="lg-btn lg-btn-secondary" type="button" data-toast="Spotify marked as cancelled">Show the toast</button>
+              </div>
+              <div class="lg-toast lg-dark sg-toast">{% icon "circle-check" %}<span class="lg-toast-text">Spotify marked as cancelled</span><span class="lg-btn lg-btn-sm lg-btn-icon" aria-hidden="true">{% icon "x" %}</span></div>
+            </div>
+            <div class="lg-panel lg-panel-body sg-skeleton" role="img" aria-label="Example of a panel that is loading">
+              <span class="lg-skeleton sg-skeleton-logo"></span>
+              <span><span class="lg-skeleton" style="width:38%"></span><span class="lg-skeleton" style="width:62%"></span></span>
+              <span class="lg-skeleton sg-skeleton-logo"></span>
+              <span><span class="lg-skeleton" style="width:30%"></span><span class="lg-skeleton" style="width:54%"></span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sg-section" id="shell" aria-labelledby="shell-title">
+        <div class="sg-head">
+          <h2 class="lg-type-24" id="shell-title">Navigation</h2>
+          <p>Users get a light sidebar, and tabs at the bottom on a phone. Staff get the dark sidebar, which is the menu of this page, so you always know which side you are on.</p>
+        </div>
+        <div class="sg-shells" inert>
+          <div class="sg-window">
+            <div class="lg-side">
+              <span class="lg-brand">{% include "components/brand.html" %}</span>
+              <span class="lg-side-link" aria-current="page">{% icon "layout-dashboard" %}Dashboard</span>
+              <span class="lg-side-link">{% icon "hourglass" %}Trials<span class="lg-badge">7</span></span>
+              <span class="lg-side-link">{% icon "repeat" %}Subscriptions</span>
+              <span class="lg-side-link">{% icon "calendar-days" %}Calendar</span>
+              <span class="lg-side-link">{% icon "settings" %}Settings</span>
+              <span class="lg-side-user"><span class="lg-avatar">AK</span><span>Anshu<small>you@example.com</small></span>{% icon "ellipsis" %}</span>
+            </div>
+            <div class="sg-window-page">
+              <div class="lg-top"><p class="lg-top-title"><strong>Dashboard</strong></p><div class="lg-top-end"><span class="lg-btn lg-btn-primary lg-btn-sm">{% icon "plus" %}<span>Add a free trial</span></span></div></div>
+              <div class="sg-window-body"><span class="lg-skeleton" style="width:44%;height:24px"></span><span class="lg-skeleton" style="height:72px"></span><span class="lg-skeleton" style="height:72px"></span></div>
+            </div>
+          </div>
+          <div class="sg-phone">
+            <div class="lg-top"><span class="lg-brand">{% include "components/brand.html" %}</span><div class="lg-top-end"><span class="lg-avatar">AK</span></div></div>
+            <div class="sg-window-body"><span class="lg-skeleton" style="width:60%;height:24px"></span><span class="lg-skeleton" style="height:110px"></span><span class="lg-skeleton" style="height:64px"></span></div>
+            <div class="lg-bottom-tabs"><a aria-current="page">{% icon "house" %}Home</a><a>{% icon "hourglass" %}Trials</a><a>{% icon "plus" %}Add</a><a>{% icon "calendar-days" %}Calendar</a><a>{% icon "settings" %}Settings</a></div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
-  {% endfor %}
-</section>
+</div>
 
-<section class="lg-section">
-  <h2>Type scale</h2>
-  <p class="lg-charge lg-num">$26.98 charge amount</p>
-  <p class="h1">Page title</p>
-  <p class="h2">Card title</p>
-  <p>Body text. <strong>Bold body text.</strong> <em>Italic body text.</em> <a href="#content">A link</a></p>
-  <p class="lg-small lg-muted">Small secondary text</p>
-</section>
-
-<section class="lg-section">
-  <h2>Buttons</h2>
-  <div class="lg-actions">
-    <button class="btn btn-primary" type="button">Add trial</button>
-    <button class="btn btn-outline-primary" type="button">Remind me later</button>
-    <button class="btn btn-primary" type="button" disabled>Not available</button>
-  </div>
-</section>
-
-<section class="lg-section">
-  <h2>Form fields</h2>
-  <div class="lg-narrow">
-    <div class="lg-field">
-      <label class="form-label" for="example-price">Price after trial</label>
-      <input class="form-control" id="example-price" type="text" value="11.99" aria-describedby="example-price-help">
-      <div class="lg-help" id="example-price-help">What you pay if you do not cancel.</div>
-    </div>
-    <div class="lg-field">
-      <label class="form-label" for="example-date">Trial end date</label>
-      <input class="form-control" id="example-date" type="date" value="2020-01-01" aria-invalid="true" aria-describedby="example-date-error">
-      <div class="lg-error" id="example-date-error"><p>Pick an end date in the future.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="lg-section">
-  <h2>Urgency badges</h2>
-  <div class="lg-actions">
-    <span class="lg-badge lg-badge-safe">12 days left</span>
-    <span class="lg-badge lg-badge-soon">2 days left</span>
-    <span class="lg-badge lg-badge-due">Ends today</span>
-  </div>
-</section>
-
-<section class="lg-section">
-  <h2>Decision panel</h2>
-  <div class="lg-decision lg-decision-soon">
-    <h3 class="h2">Your Spotify trial ends in 2 days</h3>
-    <p class="lg-num">You will be charged <strong>$11.99/month</strong> unless you cancel.</p>
-    <div class="lg-actions">
-      <button class="btn btn-primary" type="button">Keep it</button>
-      <button class="btn btn-outline-primary" type="button">Cancel it</button>
-      <button class="btn btn-outline-primary" type="button">Remind me later</button>
-    </div>
-  </div>
-</section>
+<dialog class="lg-dialog" id="confirm" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title">Delete the Spotify trial?</h2>
+    <p>Its reminders stop and it disappears from your list. This cannot be undone.</p>
+    <div class="lg-actions"><button class="lg-btn lg-btn-secondary">Go back</button><button class="lg-btn lg-btn-danger">Delete trial</button></div>
+  </form>
+</dialog>
 {% endblock %}

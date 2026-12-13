@@ -4,17 +4,7 @@ from subscriptions.dashboard import dashboard_context
 
 from .decorators import staff_required
 from .landing import landing_context
-
-COLOURS = [
-    ("ink", "Main text, primary buttons, navbar text, deadline line"),
-    ("paper", "Page background"),
-    ("surface", "Panels, forms, the deadline strip"),
-    ("rule", "Borders and dividers"),
-    ("muted", "Secondary text and form field borders"),
-    ("safe", "More than 7 days left"),
-    ("soon", "2 to 7 days left"),
-    ("due", "1 day or less, or charge today"),
-]
+from .styleguide import styleguide_context
 
 
 def home(request):
@@ -30,4 +20,4 @@ def privacy(request):
 
 @staff_required
 def styleguide(request):
-    return render(request, "core/styleguide.html", {"colours": COLOURS})
+    return render(request, "core/styleguide.html", styleguide_context())

@@ -1,0 +1,32 @@
+/* Log in, sign up and new password. */
+.lg-auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); min-height: 100vh; background: var(--surface); }
+.lg-auth-main { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: var(--space-8); padding: var(--space-8); }
+.lg-auth-main:focus { outline: 0; }
+.lg-auth-logo { justify-self: start; }
+.lg-auth-box { align-self: center; display: grid; gap: var(--space-3); width: 100%; max-width: 380px; }
+.lg-auth-box .lg-form { margin-top: var(--space-5); }
+.lg-auth-box .lg-btn-lg { justify-self: stretch; width: 100%; }
+.lg-auth-box .lg-input { min-height: 44px; }
+.lg-or { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-2) 0; color: var(--text-muted); font-size: var(--text-12); }
+.lg-or::before, .lg-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+.lg-auth-brand { position: sticky; top: 0; display: grid; align-content: center; gap: var(--space-8); height: 100vh; min-height: 560px; padding: var(--space-8) 0 var(--space-8) var(--space-12); overflow: hidden; }
+.lg-auth-brand .lg-type-32 { max-width: 24ch; }
+.lg-auth-line, .lg-auth-line .lg-deadline { overflow: hidden; }
+.lg-auth-line .lg-deadline { scroll-snap-type: none; }
+.lg-auth-line { margin-top: var(--space-8); }
+.lg-auth-line .lg-deadline-track { min-width: 680px; }
+/* The line draws itself once, then the flags go up in the order of their days. */
+@media (prefers-reduced-motion: no-preference) {
+  .lg-auth-line .lg-deadline-days { animation: lg-draw var(--scene) var(--ease) backwards; }
+  .lg-auth-line .lg-flag { animation: lg-flag-in var(--slow) var(--ease) backwards; animation-delay: calc(300ms + var(--day) * 60ms); }
+}
+@keyframes lg-draw { from { clip-path: inset(-20px 100% 0 0); } to { clip-path: inset(-20px 0 0 0); } }
+@keyframes lg-flag-in { from { opacity: 0; translate: 0 -14px; } }
+
+@media (max-width: 899px) {
+  .lg-auth { grid-template-columns: minmax(0, 1fr); }
+  .lg-auth-brand { display: none; }
+  .lg-auth-main { min-height: 100vh; padding: var(--space-5) var(--space-4); }
+  .lg-auth-box { align-self: start; padding-top: var(--space-5); }
+}

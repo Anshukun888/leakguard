@@ -56,6 +56,7 @@ class AttentionTests(PageTestCase):
         page = self.get("")
         self.assertContains(page, "The email worker is stopped")
         self.assertContains(page, "1 new feedback message<")
+        self.assertContains(page, '1<span class="lg-hide"> new</span>')  # in the menu
         self.assertContains(page, "1 cancel guide to check again")
         self.assertContains(page, "/manage/guides/?review=needed")
 
@@ -64,7 +65,31 @@ class AttentionTests(PageTestCase):
         )
         CancelGuide.objects.filter(pk=guide.pk).update(last_verified=timezone.localdate())
         Feedback.objects.filter(pk=feedback.pk).update(is_reviewed=True)
-        self.assertContains(self.get(""), "Nothing right now. The email worker is running.")
+        page = self.get("")
+        for gone in ("The email worker is stopped", "new feedback message", "to check again"):
+            self.assertNotContains(page, gone)
+        self.assertContains(page, "Every guide was checked in the last 90 days.")
+
+    def test_activity_is_counts_and_admin_actions(self):
+        for email in ("ram@example.com", "gita@example.com"):
+            User.objects.create_user(email, "pw")
+        failed = {"user": self.user, "to_address": "sita@example.com", "subject": "Your Zoom trial"}
+        EmailLog.objects.create(**failed, status="failed")
+        AuditLog.objects.create(admin=self.staff, action=Action.SUSPEND, target="User 9")
+        page = self.get("")
+        self.assertContains(page, "3 people signed up")
+        self.assertContains(page, "1 email failed")
+        self.assertContains(page, "Suspended: User 9")
+        for private in ("ram@example.com", "sita@example.com", "Zoom"):
+            self.assertNotContains(page, private)
+
+    def test_retry_all_goes_back_to_the_overview(self):
+        self.reminder(status=Status.FAILED, attempts=3)
+        page = self.get("", {"range": "30d"})
+        self.assertContains(page, "1 can still arrive in time.")
+        back = "/manage/?range=30d"
+        response = self.client.post("/manage/reminders/retry-all/", {"next": back})
+        self.assertRedirects(response, back)
 
 
 class PrivacyTests(PageTestCase):
@@ -100,7 +125,7 @@ class PrivacyTests(PageTestCase):
 
         secrets = ["Secret diary app", "8642", "8,642", "2031", "23 Nov", "Nov 23", "1:47"]
         catalog = {"services", "service_edit", "service_delete", "guides", "guide_edit"}
-        catalog |= {"guide_add", "guide_delete", "reminders", "analytics", "analytics_export"}
+        catalog |= {"guide_add", "guide_delete", "reminders", "analytics", "analytics_export", "analytics_data"}
         opened = 0
         for url in every_url():
             page = self.client.get(url, follow=True)
@@ -142,7 +167,50 @@ class MenuTests(PageTestCase):
     def test_menu_marks_the_current_page(self):
         service = self.service()
         page = self.get(f"services/{service.pk}/")
-        self.assertContains(page, '<a href="/manage/services/" aria-current="page">Services</a>')
+        here = 'class="lg-side-link" href="/manage/services/" aria-current="page"'
+        self.assertContains(page, here)
+        self.assertContains(page, 'aria-current="page"', count=1)
+
+
+class SearchTests(PageTestCase):
+    def test_finds_users_by_email_and_services_by_name(self):
+        self.service("Sitara")
+        page = self.get("search/", {"q": "SITA"})
+        self.assertContains(page, f'href="/manage/users/{self.user.pk}/"')
+        self.assertContains(page, "Sitara")
+        self.assertContains(self.get("search/", {"q": "zzz"}), "No user or service matches")
+        self.assertContains(self.get("search/"), "Type a part of an email address")
+
+    def test_a_trial_never_shows_up(self):
+        self.trial(custom_name="Secret diary app")
+        self.assertNotContains(self.get("search/", {"q": "Secret"}), "diary")
+
+
+class PanelTests(PageTestCase):
+    """static/js/admin.js opens forms and questions next to the list."""
+
+    headers = {"X-Panel": "1"}
+
+    def test_a_form_comes_without_the_page_and_says_where_to_go(self):
+        page = self.client.get("/manage/categories/add/", headers=self.headers)
+        self.assertContains(page, "data-panel-body")
+        self.assertNotContains(page, "<html")
+        wrong = self.client.post("/manage/categories/add/", {"name": ""}, headers=self.headers)
+        self.assertContains(wrong, 'aria-invalid="true"')
+        self.assertContains(wrong, "data-panel-body")
+        data = {"name": "Health", "sort_order": "5"}
+        saved = self.client.post("/manage/categories/add/", data, headers=self.headers)
+        self.assertEqual(saved.json(), {"go": "/manage/categories/"})
+        self.assertContains(self.get("categories/"), "Category added.")
+
+    def test_a_question_and_a_refusal_come_without_the_page(self):
+        zoom = self.service("Zoom")
+        url = f"/manage/services/{zoom.pk}/delete/"
+        self.assertContains(self.client.get(url, headers=self.headers), "Delete Zoom?")
+        self.trial(service=zoom)
+        page = self.client.get(url, headers=self.headers)
+        self.assertContains(page, "Can&#x27;t delete Zoom: 1 subscription uses it.")
+        self.assertNotContains(page, "<html")
 
 
 class UserPageTests(PageTestCase):
@@ -376,7 +444,8 @@ class ServicePageTests(LogoFolderTestCase):
         service = Service.objects.get()
         self.assertEqual(service.logo_url, "/media/logos/duolingo.svg")
         self.assertContains(self.get(f"services/{service.pk}/"), f'src="{service.logo_url}"')
-        self.client.logout()  # the landing page shows logos too
+        self.client.logout()
+        Service.objects.filter(pk=service.pk).update(slug="spotify")  # one that the landing page shows
         self.assertContains(self.client.get("/"), f'src="{service.logo_url}"')
         response = self.client.get(service.logo_url)
         self.assertEqual(response["Content-Type"], "image/svg+xml")
@@ -543,6 +612,28 @@ class GuidePageTests(PageTestCase):
         self.assertContains(page, "Guide marked as verified.")
         self.assertEqual(CancelGuide.objects.get(pk=rows[0].pk).last_verified, today)
         self.assertEqual(self.actions(), [(Action.VERIFY, "Cancel guide: Old")])
+
+
+class TickedRowsTests(PageTestCase):
+    def test_marks_every_ticked_guide(self):
+        guides = [
+            CancelGuide.objects.create(
+                service=self.service(name), steps="x", official_url="https://x.com"
+            )
+            for name in ("One", "Two", "Three")
+        ]
+        ticked = {"pk": [guides[0].pk, guides[1].pk, "nonsense"]}
+        self.assertContains(self.post("guides/verify/", ticked), "2 guides marked as verified.")
+        self.assertEqual(CancelGuide.objects.filter(last_verified=None).get(), guides[2])
+        self.assertEqual(len(self.actions()), 2)
+        self.assertContains(self.post("guides/verify/"), "0 guides marked as verified.")
+
+    def test_marks_every_ticked_message_once(self):
+        rows = [Feedback.objects.create(user=self.user, rating=4) for _ in range(2)]
+        ticked = {"pk": [row.pk for row in rows]}
+        self.assertContains(self.post("feedback/reviewed/", ticked), "2 messages marked as reviewed.")
+        self.assertContains(self.post("feedback/reviewed/", ticked), "0 messages marked as reviewed.")
+        self.assertEqual(len(self.actions()), 2)
 
 
 class RetryPageTests(PageTestCase):

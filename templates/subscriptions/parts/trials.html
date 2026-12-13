@@ -1,0 +1,7 @@
+<section class="lg-panel" aria-labelledby="trials-title">
+  <div class="lg-panel-head"><h2 class="lg-panel-title" id="trials-title">Active trials</h2><a class="lg-btn lg-btn-ghost lg-btn-sm" href="{% url 'subscriptions:trials' %}">See all trials</a></div>
+  {% if trials %}{% include "subscriptions/_trials_table.html" with back="dashboard" %}
+  {% else %}
+  <div class="lg-empty"><p>No active trials. Add one when you sign up for something new.</p><div class="lg-actions"><a class="lg-btn lg-btn-secondary" href="{% url 'subscriptions:add_trial' %}">Add a free trial</a></div></div>
+  {% endif %}
+</section>

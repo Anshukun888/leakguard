@@ -1,20 +1,27 @@
-{% load static tz %}
-{# The fields of TrialForm or RegularForm, with the length shortcuts above the trial end date. #}
-{% for field in form %}
-{% if field.name == "trial_end_at" %}
-{# These buttons need JavaScript, so the script un-hides them. #}
-{% get_current_timezone as zone %}
-<div class="lg-field" id="trial-length" data-time-zone="{{ zone }}" data-input="{{ field.id_for_label }}" role="group" aria-labelledby="trial-length-label" hidden>
-  <p class="form-label" id="trial-length-label">Length, if the trial starts now</p>
-  <div class="lg-actions">
-    <button class="btn btn-outline-primary" type="button" data-days="3">3 days</button>
-    <button class="btn btn-outline-primary" type="button" data-days="7">7 days</button>
-    <button class="btn btn-outline-primary" type="button" data-days="14">14 days</button>
-    <button class="btn btn-outline-primary" type="button" data-days="30">30 days</button>
-  </div>
-  <p class="lg-help mb-0" role="status"></p>
-</div>
-<script src="{% static 'js/trial-length.js' %}" defer></script>
+{% load tz %}
+{# The fields of TrialForm or RegularForm. #}
+{% if form.non_field_errors %}<div class="lg-form-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+{% if form.custom_name %}
+<div class="lg-form-row">{% include "core/_field.html" with field=form.custom_name %}{% include "core/_field.html" with field=form.custom_category %}</div>
 {% endif %}
-{% include "core/_field.html" %}
-{% endfor %}
+{% if form.trial_end_at %}
+{% get_current_timezone as zone %}
+{# The lengths need JavaScript, so add-form.js un-hides them. form="" keeps them out of what is sent. #}
+<fieldset class="lg-field" id="trial-length" data-time-zone="{{ zone }}" data-input="{{ form.trial_end_at.id_for_label }}" hidden>
+  <legend class="lg-label">Trial length, counted from now</legend>
+  <div class="lg-segments">
+    <label><input type="radio" name="length" form="" value="3"><span>3 days</span></label>
+    <label><input type="radio" name="length" form="" value="7"><span>7 days</span></label>
+    <label><input type="radio" name="length" form="" value="14"><span>14 days</span></label>
+    <label><input type="radio" name="length" form="" value="30"><span>30 days</span></label>
+    <label><input type="radio" name="length" form="" value="" checked><span>Other</span></label>
+  </div>
+</fieldset>
+{% include "core/_field.html" with field=form.trial_end_at %}
+{% endif %}
+<div class="lg-form-row lg-form-price">
+  {% include "core/_field.html" with field=form.price %}
+  {% include "core/_field.html" with field=form.currency %}
+  {% include "core/_field.html" with field=form.billing_cycle %}
+</div>
+{% if form.next_charge_date %}{% include "core/_field.html" with field=form.next_charge_date %}{% endif %}

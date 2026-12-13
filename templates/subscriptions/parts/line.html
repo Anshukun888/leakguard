@@ -1,0 +1,9 @@
+{% if line.flags %}
+<section class="lg-panel" aria-labelledby="line-title">
+  <div class="lg-panel-head">
+    <h2 class="lg-panel-title" id="line-title">Trials ending in the next 30 days</h2>
+    <ul class="lg-line-key" aria-label="Colours"><li class="lg-is-due">Today or tomorrow</li><li class="lg-is-soon">Within 7 days</li><li class="lg-is-safe">Later</li></ul>
+  </div>
+  <div class="lg-panel-body">{% include "components/deadline.html" with line_id="line" %}</div>
+</section>
+{% endif %}

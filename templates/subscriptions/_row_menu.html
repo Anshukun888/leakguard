@@ -1,0 +1,17 @@
+{% load ui %}
+{# The menu at the end of a table row for "item". "back" is the page the mute button returns to. #}
+<button class="lg-btn lg-btn-ghost lg-btn-sm lg-btn-icon" type="button" popovertarget="row-{{ item.pk }}" aria-label="Actions for {{ item.display_name }}">{% icon "ellipsis" %}</button>
+<div class="lg-pop lg-menu" id="row-{{ item.pk }}" popover>
+  <a class="lg-menu-item" href="{% url 'subscriptions:detail' item.pk %}">{% icon "eye" %}Open</a>
+  <a class="lg-menu-item" href="{% url 'subscriptions:edit' item.pk %}">{% icon "pencil" %}Edit</a>
+  {% if item.is_tracked %}
+  {% if item.is_trial %}<a class="lg-menu-item" href="{% url 'subscriptions:calendar' item.pk %}">{% icon "calendar-plus" %}Add to calendar</a>{% endif %}
+  <form method="post" action="{% url 'subscriptions:mute' item.pk %}"{% if back %} data-quiet{% endif %}>
+    {% csrf_token %}<input type="hidden" name="from" value="{{ back }}">
+    {% if item.mute_reminders %}<button class="lg-menu-item" type="submit" name="mute" value="off">{% icon "bell" %}Turn on reminders</button>
+    {% else %}<button class="lg-menu-item" type="submit" name="mute" value="on">{% icon "bell-off" %}Turn off reminders</button>{% endif %}
+  </form>
+  {% endif %}
+  <div class="lg-menu-line"></div>
+  <a class="lg-menu-item lg-menu-danger" href="{% url 'subscriptions:delete' item.pk %}" data-confirm="Delete {{ item.display_name }}?" data-confirm-text="This removes it from LeakGuard. It does not cancel anything with {{ item.display_name }}, so you may still be charged." data-confirm-button="{% if item.is_trial %}Delete trial{% else %}Delete subscription{% endif %}">{% icon "trash-2" %}Delete</a>
+</div>

@@ -104,6 +104,17 @@ class Subscription(models.Model):
         return self.service or Service(name=self.custom_name, brand_color=INK)
 
     @property
+    def cancel_guide(self):
+        """Uses all() and not first(), so lists that loaded the guides already need no query."""
+        return next(iter(self.service.cancel_guides.all()), None) if self.service else None
+
+    @property
+    def category_name(self):
+        if self.service:
+            return self.service.category.name
+        return Category(self.custom_category).label if self.custom_category else "Other"
+
+    @property
     def cycle_word(self):
         return "year" if self.billing_cycle == BillingCycle.YEARLY else "month"
 

@@ -1,0 +1,22 @@
+{% load money ui %}
+<section class="lg-panel" aria-labelledby="money-title">
+  <div class="lg-panel-head"><h2 class="lg-panel-title" id="money-title">Your money</h2><a class="lg-btn lg-btn-ghost lg-btn-sm" href="{% url 'subscriptions:regular' %}">See subscriptions</a></div>
+  <div class="lg-panel-body lg-money">
+    {% if totals %}
+    <ul class="lg-money-totals">
+      {% for total in totals %}<li><strong data-count="month-{{ total.currency }}">{{ total.monthly|money:total.currency }}</strong> a month<span class="lg-muted">{{ total.yearly|money:total.currency }} a year</span></li>{% endfor %}
+    </ul>
+    <div class="lg-money-split">
+      {% if categories.parts.1 %}{% donut categories %}{% endif %}
+      <ul class="lg-legend" aria-label="Cost per month in {{ categories.currency }} by category">
+        {% for part in categories.parts %}<li style="--part:var(--chart-{{ forloop.counter }})"{% if part.name == "Other" %} class="lg-legend-other"{% endif %}><span>{{ part.name }}</span><span>{{ part.amount|money:categories.currency }}</span></li>{% endfor %}
+      </ul>
+    </div>
+    {% else %}
+    <p class="lg-muted">Add the subscriptions you already pay for to see what they cost. <a href="{% url 'subscriptions:add_regular' %}">Add a subscription</a></p>
+    {% endif %}
+    {% if avoided %}
+    <p class="lg-avoided">{% icon "shield-check" %}<span>You avoided {% for currency, amount in avoided %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}<strong data-count="avoided-{{ currency }}">{{ amount|money:currency }}</strong>{% endfor %} in charges so far</span></p>
+    {% endif %}
+  </div>
+</section>

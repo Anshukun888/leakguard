@@ -1,0 +1,51 @@
+{% load money service_logos ui %}
+{% if decisions or unanswered %}
+<section id="decisions" aria-labelledby="decisions-title" tabindex="-1">
+  <h2 class="lg-section-title" id="decisions-title">Needs a decision</h2>
+  <ul class="lg-decisions">
+    {% for item in unanswered %}
+    <li class="lg-panel lg-decision" data-card>
+      <div class="lg-decision-head">{% service_logo item.logo_source %}<h3><a href="{% url 'subscriptions:detail' item.pk %}">{{ item.display_name }}</a></h3><span class="lg-pill lg-is-quiet">Ended {{ item.trial_end_at|date:"j M" }}</span></div>
+      <p class="lg-decision-amount">{{ item.price|money:item.currency }}<span> a {{ item.cycle_word }}</span></p>
+      <p class="lg-muted">Did you keep it or cancel it? If you kept it, you are paying for it now.</p>
+      <form class="lg-decision-actions" method="post" action="{% url 'subscriptions:state' item.pk %}" data-quiet>
+        {% csrf_token %}<input type="hidden" name="from" value="dashboard">
+        <button class="lg-btn lg-btn-secondary" type="submit" name="state" value="kept"><span>I kept it</span></button>
+        <button class="lg-btn lg-btn-secondary" type="submit" name="state" value="cancelled"><span>I cancelled it</span></button>
+        <a class="lg-btn lg-btn-ghost" href="{% url 'subscriptions:edit' item.pk %}">It has not ended</a>
+      </form>
+    </li>
+    {% endfor %}
+    {% for item in decisions %}
+    <li class="lg-panel lg-decision" data-card>
+      <div class="lg-decision-head">{% service_logo item.logo_source %}<h3><a href="{% url 'subscriptions:detail' item.pk %}">{{ item.display_name }}</a></h3><span class="lg-pill lg-is-{{ item.urgency }}"><time data-countdown datetime="{{ item.trial_end_at|date:'c' }}">{{ item.time_left_words }}</time></span></div>
+      <p class="lg-decision-amount">{{ item.price|money:item.currency }}<span> a {{ item.cycle_word }}</span></p>
+      <p class="lg-muted">Charged unless you cancel before {{ item.trial_end_at|date:"l j F, g:i A" }}.</p>
+      <div class="lg-decision-actions">
+        <form method="post" action="{% url 'subscriptions:state' item.pk %}" data-quiet>
+          {% csrf_token %}<input type="hidden" name="from" value="dashboard">
+          <button class="lg-btn lg-btn-secondary" type="submit" name="state" value="kept"><span>Keep it</span></button>
+        </form>
+        <a class="lg-btn lg-btn-primary" href="{% url 'subscriptions:cancel_guide' item.pk %}" data-dialog="cancel-{{ item.pk }}">Cancel it</a>
+        {% if item.can_snooze %}
+        <form method="post" action="{% url 'subscriptions:snooze' item.pk %}" data-quiet>
+          {% csrf_token %}
+          <button class="lg-btn lg-btn-ghost" type="submit"><span>Remind me later</span></button>
+        </form>
+        {% endif %}
+      </div>
+      <dialog class="lg-dialog lg-dialog-wide" id="cancel-{{ item.pk }}" aria-labelledby="cancel-{{ item.pk }}-title">
+        <h2 id="cancel-{{ item.pk }}-title">Cancel {{ item.display_name }}</h2>
+        <p>LeakGuard cannot cancel for you. Follow these steps first, then tell us here.</p>
+        {% include "subscriptions/_cancel_steps.html" with subscription=item %}
+        <form class="lg-actions" method="post" action="{% url 'subscriptions:state' item.pk %}" data-quiet>
+          {% csrf_token %}<input type="hidden" name="from" value="dashboard">
+          <button class="lg-btn lg-btn-secondary" type="button" data-close>Go back</button>
+          <button class="lg-btn lg-btn-primary" type="submit" name="state" value="cancelled"><span>I have cancelled</span></button>
+        </form>
+      </dialog>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

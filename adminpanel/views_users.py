@@ -12,7 +12,7 @@ from core.decorators import staff_required
 
 from . import services
 from .forms import UserCreateForm, UserFilterForm
-from .pages import confirm_page, form_page, list_page
+from .pages import confirm_page, form_page, list_page, refuse
 
 
 class UserAction(NamedTuple):
@@ -131,11 +131,11 @@ def act(request, pk, name):
     email = account.email  # still needed after a delete
     user_page = reverse("adminpanel:user_detail", args=[pk])
     if problem := services.why_not(request.user, account, name):
-        messages.error(request, problem)
-        return redirect(user_page)
+        return refuse(request, problem, user_page)
     if request.method == "GET":
         heading = action.question.format(email=email)
-        return confirm_page(request, heading, action.text, action.button, user_page)
+        is_safe = name not in ("suspend", "remove-staff", "delete")
+        return confirm_page(request, heading, action.text, action.button, user_page, is_safe)
     try:
         action.run(request.user, account)
     except services.ActionError as error:

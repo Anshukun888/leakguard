@@ -1,0 +1,5 @@
+{% extends "reminders/email/_layout.html" %}
+{% block fact %}You marked your {{ name }} {{ what }} as {{ state_label }}. We will not remind you about it again.{% endblock %}
+{% block cost %}{% if charge_is_ahead %}<p style="margin:0 0 24px;color:#36444A;">LeakGuard cannot cancel it with {{ name }} for you. If you have not cancelled there yet, do it before {% if subscription.is_trial %}{{ subscription.trial_end_at|date:"l j F" }} at {{ subscription.trial_end_at|date:"g:i A" }}{% else %}{{ subscription.next_charge_date|date:"l j F" }}{% endif %}, or you will be charged {{ price }}.</p>{% endif %}{% endblock %}
+{% block links %}{% if charge_is_ahead %}{% include "core/email/_button.html" with link=guide_url text="Open cancel guide" %}{% endif %}
+<p style="margin:0;font-size:14px;line-height:2;"><a href="{{ item_url }}" style="color:#00687C;text-decoration:underline;">Open it in LeakGuard</a></p>{% endblock %}

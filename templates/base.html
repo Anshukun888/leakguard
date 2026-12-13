@@ -1,63 +1,63 @@
-{% load static %}<!doctype html>
-<html lang="en" data-bs-theme="light">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}LeakGuard{% endblock %}</title>
-  <meta name="description" content="{% block description %}LeakGuard reminds you before a free trial ends.{% endblock %}">
-  <link rel="icon" type="image/svg+xml" href="{% static 'img/icon.svg' %}">
-  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
-  <link rel="stylesheet" href="{% static 'css/leakguard.css' %}">
-  {% block head %}{% endblock %}
-</head>
-<body{% block body_attrs %}{% endblock %}>
-  <a class="lg-skip" href="#content">Skip to content</a>
-  <nav class="navbar navbar-expand-md lg-navbar" aria-label="Main">
-    <div class="container">
-      <a class="navbar-brand" href="{% if user.is_staff %}{% url 'adminpanel:analytics' %}{% else %}{% url 'core:home' %}{% endif %}">LeakGuard</a>
-      {% if user.is_staff %}
-      {# Staff have the menu on the left of the admin pages, so there is nothing to fold in here. #}
-      {% include "accounts/_logout.html" %}
-      {% else %}
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-menu" aria-controls="main-menu" aria-expanded="false">Menu</button>
-      <div class="collapse navbar-collapse" id="main-menu">
-        <ul class="navbar-nav ms-auto align-items-md-center">
-          {% with page=request.resolver_match.view_name %}
-          {% if user.is_authenticated %}
-          <li class="nav-item"><a class="nav-link" href="{% url 'core:home' %}"{% if page == 'core:home' %} aria-current="page"{% endif %}>Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'subscriptions:add_trial' %}"{% if page == 'subscriptions:add_trial' %} aria-current="page"{% endif %}>Add a trial</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'reminders:settings' %}"{% if page == 'reminders:settings' %} aria-current="page"{% endif %}>Settings</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'accounts:profile' %}"{% if page == 'accounts:profile' %} aria-current="page"{% endif %}>Profile</a></li>
-          <li class="nav-item ms-md-2">{% include "accounts/_logout.html" %}</li>
-          {% else %}
-          <li class="nav-item"><a class="nav-link" href="{% url 'accounts:login' %}"{% if page == 'accounts:login' %} aria-current="page"{% endif %}>Log in</a></li>
-          <li class="nav-item ms-md-2"><a class="btn btn-primary" href="{% url 'accounts:signup' %}"{% if page == 'accounts:signup' %} aria-current="page"{% endif %}>Create account</a></li>
-          {% endif %}
-          {% endwith %}
-        </ul>
-      </div>
-      {% endif %}
-    </div>
+{% extends "layout.html" %}
+{% load static ui %}
+{# Every page outside /manage/ and the landing page. A user who is logged in gets the app menu. #}
+
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/app.css' %}">{% endblock %}
+
+{% block body %}
+{% with page=request.resolver_match.view_name %}
+{% if user.is_authenticated and not user.is_staff %}
+<div class="lg-app">
+  <nav class="lg-side" aria-label="Main">
+    <a class="lg-brand" href="{% url 'core:home' %}">{% include "components/brand.html" %}</a>
+    <a class="lg-side-link" href="{% url 'core:home' %}"{% if page == "core:home" %} aria-current="page"{% endif %}>{% icon "layout-dashboard" %}Dashboard</a>
+    <a class="lg-side-link" href="{% url 'subscriptions:trials' %}"{% if page == "subscriptions:trials" %} aria-current="page"{% endif %}>{% icon "hourglass" %}Trials</a>
+    <a class="lg-side-link" href="{% url 'subscriptions:regular' %}"{% if page == "subscriptions:regular" %} aria-current="page"{% endif %}>{% icon "repeat" %}Subscriptions</a>
+    <a class="lg-side-link" href="{% url 'subscriptions:month' %}"{% if page == "subscriptions:month" %} aria-current="page"{% endif %}>{% icon "calendar-days" %}Calendar</a>
+    <a class="lg-side-link" href="{% url 'reminders:settings' %}"{% if page == "reminders:settings" %} aria-current="page"{% endif %}>{% icon "settings" %}Settings</a>
+    <button class="lg-side-user" type="button" popovertarget="user-menu">
+      <span class="lg-avatar" aria-hidden="true">{{ user.first_name|default:user.email|slice:":1"|upper }}</span>
+      <span>{% if user.first_name %}{{ user.first_name }}{% else %}Your account{% endif %}<small>{{ user.email }}</small></span>
+      {% icon "chevron-down" %}
+    </button>
   </nav>
-
-  <main id="content" class="{% block main_class %}container{% endblock %}" tabindex="-1">
-    {% if messages %}
-    <div class="{% block messages_class %}{% endblock %}">
-      {% for message in messages %}
-      <div class="lg-message" role="status">{{ message }}</div>
-      {% endfor %}
-    </div>
-    {% endif %}
-    {% block content %}{% endblock %}
-  </main>
-
-  <footer class="lg-footer lg-small">
-    <div class="container">
-      <p class="mb-1">LeakGuard never connects to your bank. <a href="{% url 'core:privacy' %}">Read the privacy note</a></p>
-      {% if user.is_authenticated %}<p class="mb-1">You are logged in as {{ user.email }}.{% if not user.is_staff %} <a href="{% url 'feedback:form' %}">Give feedback</a>{% endif %}</p>{% endif %}
-      <p class="mb-0 lg-muted">Service names and logos belong to their owners. LeakGuard is a student project and is not linked to them.</p>
-    </div>
-  </footer>
-  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
-</body>
-</html>
+  <div class="lg-app-main">
+    <header class="lg-app-top">
+      <a class="lg-brand" href="{% url 'core:home' %}">{% include "components/brand.html" %}</a>
+      <button class="lg-app-user" type="button" popovertarget="user-menu" aria-label="Your account"><span class="lg-avatar" aria-hidden="true">{{ user.first_name|default:user.email|slice:":1"|upper }}</span></button>
+    </header>
+{% else %}
+<header class="lg-public-top">
+  <a class="lg-brand" href="/">{% include "components/brand.html" %}</a>
+  <nav class="lg-actions" aria-label="Main">
+    {% if user.is_staff %}<a class="lg-btn lg-btn-secondary" href="{% url 'adminpanel:analytics' %}">Back to admin</a>
+    {% else %}<a class="lg-btn lg-btn-ghost" href="{% url 'accounts:login' %}">Log in</a><a class="lg-btn lg-btn-primary" href="{% url 'accounts:signup' %}">Create account</a>{% endif %}
+  </nav>
+</header>
+{% endif %}
+<main class="lg-page{% if user.is_anonymous or user.is_staff %} lg-page-text{% endif %}" id="content" tabindex="-1">{% block content %}{% endblock %}</main>
+<footer class="lg-foot">
+  <p>LeakGuard never connects to your bank. <a href="{% url 'core:privacy' %}">Read the privacy note</a></p>
+  <p>Service names and logos belong to their owners. LeakGuard is a student project and is not linked to them.</p>
+</footer>
+{% if user.is_authenticated and not user.is_staff %}
+  </div>
+  <nav class="lg-bottom-tabs" aria-label="Main">
+    <a href="{% url 'core:home' %}"{% if page == "core:home" %} aria-current="page"{% endif %}>{% icon "layout-dashboard" %}Dashboard</a>
+    <a href="{% url 'subscriptions:trials' %}"{% if page == "subscriptions:trials" %} aria-current="page"{% endif %}>{% icon "hourglass" %}Trials</a>
+    <a href="{% url 'subscriptions:regular' %}"{% if page == "subscriptions:regular" %} aria-current="page"{% endif %}>{% icon "repeat" %}Subscriptions</a>
+    <a href="{% url 'subscriptions:month' %}"{% if page == "subscriptions:month" %} aria-current="page"{% endif %}>{% icon "calendar-days" %}Calendar</a>
+    <a href="{% url 'reminders:settings' %}"{% if page == "reminders:settings" %} aria-current="page"{% endif %}>{% icon "settings" %}Settings</a>
+  </nav>
+</div>
+<div class="lg-pop lg-menu" id="user-menu" popover>
+  <p class="lg-menu-note">You are logged in as<br><strong>{{ user.email }}</strong></p>
+  <a class="lg-menu-item" href="{% url 'accounts:profile' %}">{% icon "user" %}Profile</a>
+  <a class="lg-menu-item" href="{% url 'feedback:form' %}">{% icon "message-square" %}Give feedback</a>
+  <div class="lg-menu-line"></div>
+  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="lg-menu-item" type="submit">{% icon "log-out" %}Log out</button></form>
+</div>
+{% include "components/confirm.html" %}
+{% endif %}
+{% endwith %}
+{% endblock %}

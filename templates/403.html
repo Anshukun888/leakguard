@@ -3,7 +3,10 @@
 {% block title %}Staff only - LeakGuard{% endblock %}
 
 {% block content %}
-<h1>This page is for staff only</h1>
+<div class="lg-lost">
+{% include "components/empty_line.html" %}
+<h1 class="lg-type-32">This page is for staff only</h1>
 <p>Your account does not have access to it. Log in with a staff account to open it.</p>
-<a class="btn btn-primary" href="{% url 'core:home' %}">Go to the start page</a>
+<a class="lg-btn lg-btn-primary" href="{% url 'core:home' %}">Go to the start page</a>
+</div>
 {% endblock %}

@@ -1,0 +1,18 @@
+{% load ui %}
+{# The cancel guide of "subscription", on its own page and in the dialog on the dashboard. #}
+{% with guide=subscription.cancel_guide %}
+{% if guide %}
+<ol class="lg-steps">{% for step in guide.step_list %}<li>{{ step }}</li>{% endfor %}</ol>
+<p><a class="lg-btn lg-btn-secondary" href="{{ guide.official_url }}" target="_blank" rel="noopener">{% icon "external-link" %}Open the official {{ subscription.display_name }} page<span class="lg-hide"> (new tab)</span></a></p>
+<p class="lg-help">{% if guide.last_verified %}Last verified {{ guide.last_verified|date:"j F Y" }}.{% else %}Nobody has checked these steps yet.{% endif %}{% if guide.needs_review %} If they look different, follow the official page.{% endif %}</p>
+{% else %}
+<p>LeakGuard has no cancel guide for {{ subscription.display_name }} yet. These steps work for most services:</p>
+<ol class="lg-steps">
+  <li>Log in to your account on the service's website.</li>
+  <li>Open the billing, plan or subscription page.</li>
+  <li>Choose to cancel, and follow it to the last step.</li>
+  <li>Check that you get an email or a page that confirms it.</li>
+</ol>
+{% if subscription.service.website %}<p><a class="lg-btn lg-btn-secondary" href="{{ subscription.service.website }}" target="_blank" rel="noopener">{% icon "external-link" %}Open the {{ subscription.display_name }} website<span class="lg-hide"> (new tab)</span></a></p>{% endif %}
+{% endif %}
+{% endwith %}

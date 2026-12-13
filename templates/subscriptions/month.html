@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load money service_logos ui %}
+
+{% block title %}{{ month|date:"F Y" }} - LeakGuard{% endblock %}
+
+{% block content %}
+<header class="lg-page-head">
+  <div>
+    <h1 class="lg-type-24">{{ month|date:"F Y" }}</h1>
+    <p class="lg-muted">{% if count %}{{ count }} charge{{ count|pluralize }}: {% for currency, amount in sums %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}<strong>{{ amount|money:currency }}</strong>{% endfor %} if you change nothing{% else %}No charges this month{% endif %}</p>
+  </div>
+  <nav class="lg-actions" aria-label="Month">
+    <a class="lg-btn lg-btn-secondary lg-btn-icon lg-flip" href="?month={{ previous|date:'Y-m' }}">{% icon "chevron-right" label="Previous month" %}</a>
+    <a class="lg-btn lg-btn-secondary" href="{% url 'subscriptions:month' %}">This month</a>
+    <a class="lg-btn lg-btn-secondary lg-btn-icon" href="?month={{ next|date:'Y-m' }}">{% icon "chevron-right" label="Next month" %}</a>
+  </nav>
+</header>
+
+<table class="lg-panel lg-month">
+  <caption class="lg-hide">Trial ends, renewals and reminders in {{ month|date:"F Y" }}</caption>
+  <thead><tr>{% for day in weeks.0 %}<th scope="col"><abbr title="{{ day.date|date:'l' }}">{{ day.date|date:"D" }}</abbr></th>{% endfor %}</tr></thead>
+  <tbody>
+    {% for week in weeks %}
+    <tr>
+      {% for day in week %}
+      <td class="{% if not day.in_month %}lg-month-out{% endif %}{% if day.date == today %} lg-month-today{% endif %}">
+        <span class="lg-month-number">{{ day.date|date:"j" }}{% if day.date == today %}<span class="lg-hide"> (today)</span>{% endif %}</span>
+        {% for item in day.charges %}<a class="lg-month-item {% if item.is_trial %}lg-is-{{ item.urgency }}{% else %}lg-is-quiet{% endif %}" href="{% url 'subscriptions:detail' item.pk %}" title="{{ item.display_name }}, {% if item.is_trial %}trial ends{% else %}renews{% endif %}"><span class="lg-logo-sm">{% service_logo item.logo_source %}</span><span><span>{{ item.display_name }}</span><strong>{{ item.price|money:item.currency }}</strong></span></a>{% endfor %}
+        {% for reminder in day.reminders %}<a class="lg-month-bell" href="{% url 'subscriptions:detail' reminder.subscription_id %}">{% icon "bell" label="Reminder" %}<span>{{ reminder.subscription.display_name }}</span></a>{% endfor %}
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<section class="lg-panel lg-agenda" aria-label="{{ month|date:'F Y' }}">
+  {% for day in agenda %}
+  <div class="lg-agenda-day">
+    <h2>{{ day.date|date:"D" }} <strong>{{ day.date|date:"j" }}</strong></h2>
+    <ul>
+      {% for item in day.charges %}<li>{% service_logo item.logo_source %}<a href="{% url 'subscriptions:detail' item.pk %}">{{ item.display_name }}<small>{% if item.is_trial %}Trial ends {{ item.trial_end_at|date:"g:i A" }}{% else %}Renews{% endif %}</small></a><strong>{{ item.price|money:item.currency }}</strong></li>{% endfor %}
+      {% for reminder in day.reminders %}<li class="lg-agenda-bell">{% icon "bell" %}<a href="{% url 'subscriptions:detail' reminder.subscription_id %}">{{ reminder.subscription.display_name }}<small>Reminder at {{ reminder.remind_at|date:"g:i A" }}</small></a></li>{% endfor %}
+    </ul>
+  </div>
+  {% empty %}
+  <div class="lg-empty"><p>Nothing happens this month.</p></div>
+  {% endfor %}
+</section>
+{% endblock %}

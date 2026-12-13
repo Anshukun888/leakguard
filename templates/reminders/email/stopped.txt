@@ -1,0 +1,12 @@
+{% autoescape off %}You marked your {{ name }} {{ what }} as {{ state_label }}. We will not remind you about it again.
+{% if charge_is_ahead %}
+LeakGuard cannot cancel it with {{ name }} for you. If you have not cancelled there yet, do it before {% if subscription.is_trial %}{{ subscription.trial_end_at|date:"l j F" }} at {{ subscription.trial_end_at|date:"g:i A" }}{% else %}{{ subscription.next_charge_date|date:"l j F" }}{% endif %}, or you will be charged {{ price }}.
+
+Open cancel guide: {{ guide_url }}
+{% endif %}
+Open it in LeakGuard: {{ item_url }}
+
+You get this email because you asked LeakGuard to remind you.
+Manage reminders: {{ settings_url }}
+Turn off all reminders: {{ turn_off_url }}
+{% endautoescape %}

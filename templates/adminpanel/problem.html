@@ -1,0 +1,9 @@
+{% extends frame %}
+{# Why something cannot be done, inside the dialog. #}
+
+{% block heading %}This is not possible{% endblock %}
+
+{% block page %}
+<p>{{ problem }}</p>
+<div class="lg-form-end"><button class="lg-btn lg-btn-secondary" type="button" data-close>Go back</button></div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% load l10n %}{# pathLength makes the whole circle 100 long, so every number here is a percentage. #}
+<svg class="lg-ring-art" viewBox="0 0 100 100" aria-hidden="true">
+  {% localize off %}{% if segments %}{% for done in segments %}<circle class="lg-ring-part{% if done %} lg-ring-done{% endif %}" cx="50" cy="50" r="44" pathLength="100" style="--at:{{ forloop.counter0 }};--size:{{ size }};--gap:{{ gap }}"/>{% endfor %}
+  {% else %}<circle class="lg-ring-part" cx="50" cy="50" r="44" pathLength="100"/>{% if smooth or percent %}<circle class="lg-ring-part lg-ring-done" cx="50" cy="50" r="44" pathLength="100" style="--at:0;--size:{{ percent }};--gap:0"/>{% endif %}{% endif %}{% endlocalize %}
+</svg>

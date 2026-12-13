@@ -9,8 +9,8 @@ from datetime import timedelta
 from smtplib import SMTPException
 
 from django.db import transaction
-from django.db.models import Avg, Count, Q
-from django.db.models.functions import Lower, Trim
+from django.db.models import Avg, Count, Max, Q
+from django.db.models.functions import Lower, Trim, TruncDay
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.timesince import timesince
@@ -25,6 +25,7 @@ from reminders.models import EmailLog, Reminder, WorkerHeartbeat
 from reminders.services import retry_failed, settings_for
 from subscriptions.models import Subscription
 
+from . import analytics
 from .audit import describe, record
 from .models import AuditLog
 
@@ -35,6 +36,23 @@ WORKER_IS_LATE_AFTER = timedelta(minutes=2)
 LISTED_REMINDERS = 10
 LISTED_FAILURES = 20
 LISTED_CUSTOM_NAMES = 50
+LISTED_MISSING = 4
+LISTED_FOUND = 6
+LISTED_ACTIVITY = 8
+ACTIVITY_DAYS = timedelta(days=14)
+ACTION_ICONS = {
+    Action.RETRY: "refresh-cw",
+    Action.SEND_NOW: "send",
+    Action.RESET_EMAIL: "mail",
+    Action.ADD: "plus",
+    Action.VERIFY: "check",
+    Action.REVIEW: "check",
+    Action.DELETE: "trash-2",
+    Action.SUSPEND: "lock",
+    Action.REACTIVATE: "user",
+    Action.MAKE_STAFF: "shield-check",
+    Action.REMOVE_STAFF: "shield-check",
+}
 # A name that only one person typed could tell staff something about that person.
 PEOPLE_PER_CUSTOM_NAME = 2
 
@@ -88,7 +106,7 @@ def worker_status():
     heartbeat = WorkerHeartbeat.load()
     error = mask_addresses(heartbeat.last_error)
     if heartbeat.last_check_at is None:
-        return {"running": False, "text": "Stopped, it has never run", "error": error}
+        return {"running": False, "text": "Stopped, it has never run", "pill": "Worker stopped", "error": error}
     age = timezone.now() - heartbeat.last_check_at
     running = age < WORKER_IS_LATE_AFTER
     seconds = max(0, int(age.total_seconds()))
@@ -96,33 +114,89 @@ def worker_status():
     return {
         "running": running,
         "text": f"{'Running' if running else 'Stopped'}, last check {ago} ago",
+        "pill": f"Worker {'running' if running else 'stopped'} · last check {ago} ago",
         "error": error,
     }
 
 
-# --- What needs attention ----------------------------------------------------
+# --- The lower part of the overview ------------------------------------------
 
 
-def attention():
-    """What staff can do something about now, most urgent first. Only counts."""
+def time_ago(moment):
+    age = timesince(moment, depth=1)
+    return "Just now" if age.startswith("0") else f"{age} ago"
+
+
+def per_day(rows):
+    """How many of these rows were made on each of the last days, with the latest time."""
+    rows = rows.filter(created_at__gt=timezone.now() - ACTIVITY_DAYS).order_by()
+    rows = rows.annotate(day=TruncDay("created_at", tzinfo=analytics.ZONE)).values("day")
+    return rows.annotate(number=Count("pk"), latest=Max("created_at"))
+
+
+def activity():
+    """What happened lately, the newest first. Only counts, and what admins did."""
     items = []
 
-    def add(text, button, url_name, query="", urgent=False):
-        url = reverse(f"adminpanel:{url_name}") + query
-        items.append({"text": text, "button": button, "url": url, "urgent": urgent})
+    def add(icon, text, time, url_name="", query="", detail="", status=""):
+        url = reverse(f"adminpanel:{url_name}") + query if url_name else ""
+        items.append(
+            {"icon": icon, "text": text, "time": time, "url": url, "detail": detail, "status": status}
+        )
 
-    if not worker_status()["running"]:
-        text = "The email worker is stopped, so no reminders go out"
-        add(text, "Open reminder health", "reminders", urgent=True)
-    if failed := retryable().count():
-        text = f"{count_of(failed, 'failed reminder')} can still arrive in time"
-        add(text, "See failed reminders", "reminders", urgent=True)
-    if new := Feedback.objects.filter(is_reviewed=False).count():
-        add(f"{new} new feedback message{'' if new == 1 else 's'}", "Read feedback", "feedback")
-    if old := CancelGuide.objects.filter(needs_review_filter()).count():
-        text = f"{count_of(old, 'cancel guide')} to check again"
-        add(text, "Review guides", "guides", "?review=needed")
-    return items
+    for day in per_day(User.objects.filter(is_staff=False)):
+        text = "1 person signed up" if day["number"] == 1 else f"{day['number']} people signed up"
+        add("user", text, day["latest"], "users")
+    for day in per_day(EmailLog.objects.filter(status=EmailLog.Status.FAILED)):
+        text = f"{count_of(day['number'], 'email')} failed"
+        add("mail", text, day["latest"], "emails", "?status=failed", status="due")
+    new = new_feedback().aggregate(number=Count("pk"), latest=Max("created_at"))
+    if new["number"]:
+        text = f"{new['number']} new feedback message{'' if new['number'] == 1 else 's'}"
+        add("message-square", text, new["latest"], "feedback")
+    for log in AuditLog.objects.select_related("admin")[:LISTED_ACTIVITY]:
+        add(ACTION_ICONS.get(log.action, "pencil"), str(log), log.created_at, "audit", detail=log.who)
+    items.sort(key=lambda item: item["time"], reverse=True)
+    for item in items:
+        item["ago"] = time_ago(item["time"])
+    if old := guides_to_review().count():
+        add("book-open", guide_text(old), None, "guides", "?review=needed", status="soon")
+        items.insert(0, items.pop())  # something to do, so it stays at the top
+    return items[:LISTED_ACTIVITY]
+
+
+def guides_to_review():
+    return CancelGuide.objects.filter(needs_review_filter())
+
+
+def guide_text(number):
+    return f"{count_of(number, 'cancel guide')} to check again"
+
+
+def overview_context():
+    """The parts of the overview that do not change with the period."""
+    missing = [row for row in popular_custom_names() if not row["in_catalog"]]
+    return {
+        "worker": worker_status(),
+        "activity": activity(),
+        "guide_count": guides_to_review().count(),
+        "failed_count": Reminder.objects.filter(status=Status.FAILED).count(),
+        "retry_count": retryable().count(),
+        "missing_names": missing[:LISTED_MISSING],
+    }
+
+
+def search(text):
+    """Users by email and services by name, for the field at the top of every page."""
+    text = text.strip()
+    if not text:
+        return {"q": "", "found_users": [], "found_services": []}
+    services = Service.objects.filter(name__icontains=text)
+    return {
+        "q": text,
+        "found_users": User.objects.filter(email__icontains=text).order_by("email")[:LISTED_FOUND],
+        "found_services": services.select_related("category")[:LISTED_FOUND],
+    }
 
 
 # --- Reminder health ---------------------------------------------------------
@@ -386,6 +460,14 @@ def needs_review_filter():
 
 
 @transaction.atomic
+def mark_all(admin, mark, items):
+    """The same click for every ticked row. Returns how many."""
+    for item in items:
+        mark(admin, item)
+    return len(items)
+
+
+@transaction.atomic
 def mark_verified(admin, guide):
     guide.last_verified = timezone.localdate()
     guide.save(update_fields=["last_verified"])
@@ -399,6 +481,10 @@ def mark_reviewed(admin, feedback):
     feedback.is_reviewed = True
     feedback.save(update_fields=["is_reviewed"])
     record(admin, Action.REVIEW, describe(feedback))
+
+
+def new_feedback():
+    return Feedback.objects.filter(is_reviewed=False)
 
 
 def feedback_stats():

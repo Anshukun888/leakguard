@@ -1,0 +1,2 @@
+{# Instead of a table without rows. Needs "title" and "text". #}
+<div class="lg-empty">{% if not filters %}{% include "components/empty_line.html" %}{% endif %}<h2 class="lg-type-20">{{ title }}</h2><p>{{ text }}</p>{% if filters %}<div class="lg-actions"><a class="lg-btn lg-btn-secondary" href="{{ request.path }}">Clear the filters</a></div>{% endif %}</div>

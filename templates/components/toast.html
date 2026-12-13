@@ -1,0 +1,1 @@
+{% load ui %}<div class="lg-toast lg-dark{% if bad == 'error' %} lg-toast-bad{% endif %}">{% if bad == 'error' %}{% icon "circle-alert" %}{% else %}{% icon "circle-check" %}{% endif %}<span class="lg-toast-text">{{ text }}</span><button class="lg-btn lg-btn-ghost lg-btn-sm lg-btn-icon" type="button" aria-label="Close">{% icon "x" %}</button></div>

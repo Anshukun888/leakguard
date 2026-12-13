@@ -14,7 +14,7 @@ from guides.templatetags.service_logos import INK
 
 from . import services
 from .forms import CancelGuideForm, CategoryForm, GuideFilterForm, ServiceFilterForm, ServiceForm
-from .pages import delete_page, form_page, list_page
+from .pages import delete_page, form_page, list_page, ticked
 
 # --- Services ----------------------------------------------------------------
 
@@ -184,6 +184,16 @@ def guide_edit(request, pk):
 def guide_verify(request, pk):
     services.mark_verified(request.user, get_object_or_404(CancelGuide, pk=pk))
     messages.success(request, "Guide marked as verified.")
+    return redirect("adminpanel:guides")
+
+
+@staff_required
+@require_POST
+def guides_verify(request):
+    """The button above the list, for every ticked guide."""
+    guides = CancelGuide.objects.select_related("service").filter(pk__in=ticked(request))
+    number = services.mark_all(request.user, services.mark_verified, list(guides))
+    messages.success(request, f"{services.count_of(number, 'guide')} marked as verified.")
     return redirect("adminpanel:guides")
 
 

@@ -1,9 +1,6 @@
-{# Made by the admin_menu tag. #}
-{% for group, links in menu %}
-{% if group %}<p id="admin-menu-{{ forloop.counter }}">{{ group }}</p>{% endif %}
-<ul{% if group %} aria-labelledby="admin-menu-{{ forloop.counter }}"{% endif %}>
-  {% for url_name, text, is_current in links %}
-  <li><a href="{% url url_name %}"{% if is_current %} aria-current="page"{% endif %}>{{ text }}</a></li>
-  {% endfor %}
+{% load ui %}{# Made by the admin_menu tag. #}
+{% for links in menu %}
+<ul>
+  {% for link in links %}<li><a class="lg-side-link" href="{% url link.url %}"{% if link.is_here %} aria-current="page"{% endif %}>{% icon link.icon %}{{ link.text }}{% if link.count %}<span class="lg-badge">{{ link.count }}<span class="lg-hide"> new</span></span>{% endif %}</a></li>{% endfor %}
 </ul>
 {% endfor %}

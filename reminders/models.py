@@ -56,6 +56,7 @@ class Reminder(models.Model):
         ADDED = "trial_added", "item added"
         CHANGED = "changed", "date changed"
         DELETED = "deleted", "item deleted"
+        STOPPED = "stopped", "cancelled or not using"
         TRIAL_3D = "trial_3d", "3 days before"
         TRIAL_1D = "trial_1d", "1 day before"
         TRIAL_DAY_OF = "trial_day_of", "final day"
@@ -63,7 +64,7 @@ class Reminder(models.Model):
         SNOOZE = "snooze", "you asked for this later"
 
     # These are sent at once, after the user did something. The others wait for a date.
-    NOTICES = [Type.ADDED, Type.CHANGED, Type.DELETED]
+    NOTICES = [Type.ADDED, Type.CHANGED, Type.DELETED, Type.STOPPED]
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"

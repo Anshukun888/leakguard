@@ -1,20 +1,22 @@
-{% load static service_logos %}
+{% load static service_logos ui %}
 {# Reusable picker. Needs picker_context() from guides/services.py. #}
 {# Tiles link back to the current page with ?service=<slug> or ?custom=<name>. #}
-<div id="service-picker">
+<section class="lg-panel lg-picker" id="service-picker" aria-label="Choose the service">
   {# These controls need JavaScript, so the script un-hides them. #}
   <div data-picker-controls hidden>
-    <div class="lg-narrow lg-field">
-      <label class="form-label" for="service-search">Search services</label>
-      <input class="form-control" type="search" id="service-search" autocomplete="off" aria-describedby="service-count">
+    <div class="lg-picker-search">
+      {% icon "search" %}
+      <label class="lg-hide" for="service-search">Search services</label>
+      <input type="search" id="service-search" autocomplete="off" placeholder="Search services" aria-describedby="service-count">
+      <span class="lg-picker-hint" aria-hidden="true"><kbd class="lg-key">Enter</kbd> picks the first</span>
     </div>
-    <div class="lg-actions" role="group" aria-label="Filter by category">
-      <button class="btn btn-outline-primary" type="button" data-category="" aria-pressed="true">All</button>
+    <div class="lg-chips" role="group" aria-label="Filter by category">
+      <button class="lg-chip" type="button" data-category="" aria-pressed="true">All</button>
       {% for value, label in categories %}
-      <button class="btn btn-outline-primary" type="button" data-category="{{ value }}" aria-pressed="false">{{ label }}</button>
+      <button class="lg-chip" type="button" data-category="{{ value }}" aria-pressed="false">{{ label }}</button>
       {% endfor %}
+      <p class="lg-help" id="service-count" role="status"></p>
     </div>
-    <p class="lg-help" id="service-count" role="status"></p>
   </div>
 
   <ul class="lg-tiles">
@@ -26,10 +28,10 @@
       </a>
     </li>
     {% endfor %}
-    <li>
-      <a class="lg-tile" href="?custom=" data-manual-tile>Can't find it? Add manually</a>
+    <li class="lg-tile-manual">
+      <a class="lg-tile" href="?custom=" data-manual-tile><span class="lg-tile-plus">{% icon "plus" %}</span><span data-manual-text>Can't find it? Add manually</span></a>
     </li>
   </ul>
-</div>
+</section>
 {{ search_data|json_script:"service-data" }}
 <script src="{% static 'js/service-picker.js' %}" defer></script>

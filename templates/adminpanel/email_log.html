@@ -1,37 +1,37 @@
 {% extends "adminpanel/base.html" %}
+{% load ui %}
 
-{% block title %}Email log - LeakGuard admin{% endblock %}
+{% block heading_title %}Email log{% endblock %}
+{% block heading %}Email log{% endblock %}
 
 {% block page %}
-<h1>Email log</h1>
-{% include "adminpanel/_filters.html" %}
-
-{% if rows %}
-<div class="table-responsive" tabindex="0" role="region" aria-label="Emails">
-  <table class="table lg-table">
-    <thead><tr><th scope="col">Time</th><th scope="col">Status</th><th scope="col">Subject</th><th scope="col">To</th><th scope="col" class="text-end">Attempt</th><th scope="col">Error</th></tr></thead>
-    <tbody>
-      {% for email in rows %}
-      <tr>
-        <td class="text-nowrap">{{ email.time|date:"j M Y, g:i A" }}</td>
-        <td>
-          <span class="lg-status lg-status-{{ email.status }}">{{ email.status_text }}</span>
-          {% if email.retry_pk %}<form method="post" action="{% url 'adminpanel:retry' email.retry_pk %}" class="mt-1">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-outline-primary" type="submit" aria-label="Retry reminder {{ email.retry_pk }}">Retry</button></form>{% endif %}
-        </td>
-        <td class="text-nowrap">{{ email.subject }}</td>
-        <td>{{ email.to }}</td>
-        <td class="text-end">{{ email.attempt }}</td>
-        <td class="lg-error-text">{{ email.error|default:"None" }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% include "adminpanel/_pages.html" %}
-<p class="lg-small lg-muted">The subject is shortened and the address is partly hidden, because the real subject says what the person uses.</p>
-{% elif filters %}
-<p>No emails match. Change or clear the filters.</p>
-{% else %}
-<p>No emails yet. They appear here when LeakGuard sends one.</p>
-{% endif %}
+<section class="lg-panel">
+  <div class="lg-bar">{% include "adminpanel/_filters.html" %}</div>
+  {% if rows %}
+  <div class="lg-table-scroll" tabindex="0" role="region" aria-label="Emails">
+    <table class="lg-table">
+      <thead><tr><th scope="col">Time</th><th scope="col">Status</th><th scope="col">Subject</th><th scope="col">To</th><th scope="col" class="lg-num">Attempt</th><th scope="col">Error</th><th scope="col"><span class="lg-hide">Actions</span></th></tr></thead>
+      <tbody>
+        {% for email in rows %}
+        <tr>
+          <td>{{ email.time|date:"j M Y, g:i A" }}</td>
+          <td><span class="lg-pill {% if email.status == 'failed' %}lg-is-due{% else %}lg-is-safe{% endif %}">{{ email.status_text }}</span></td>
+          <td>{{ email.subject }}</td>
+          <td>{{ email.to }}</td>
+          <td class="lg-num">{{ email.attempt }}</td>
+          <td class="lg-error-text">{{ email.error }}</td>
+          <td class="lg-table-end">{% if email.retry_pk %}<form method="post" action="{% url 'adminpanel:retry' email.retry_pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="lg-btn lg-btn-secondary lg-btn-sm" type="submit" aria-label="Retry reminder {{ email.retry_pk }}">Retry</button></form>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "adminpanel/_pages.html" %}
+  {% elif filters %}
+  {% include "adminpanel/_empty.html" with title="No emails match" text="Change or clear the filters." %}
+  {% else %}
+  {% include "adminpanel/_empty.html" with title="No emails yet" text="They appear here when LeakGuard sends one." %}
+  {% endif %}
+</section>
+<p class="lg-page-note">The subject is shortened and the address is partly hidden, because the real subject says what the person uses.</p>
 {% endblock %}

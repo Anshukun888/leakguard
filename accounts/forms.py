@@ -5,7 +5,7 @@ from django.contrib.auth.forms import (
     SetPasswordForm,
 )
 
-from core.forms import BootstrapFormMixin
+from core.forms import StyledFormMixin
 
 from .models import User
 
@@ -17,7 +17,7 @@ class LowercaseEmailMixin:
         return self.cleaned_data["email"].lower()
 
 
-class SignUpForm(LowercaseEmailMixin, BootstrapFormMixin, BaseUserCreationForm):
+class SignUpForm(LowercaseEmailMixin, StyledFormMixin, BaseUserCreationForm):
     class Meta:
         model = User
         fields = ["email"]
@@ -34,7 +34,7 @@ class SignUpForm(LowercaseEmailMixin, BootstrapFormMixin, BaseUserCreationForm):
         self.fields["password2"].help_text = ""
 
 
-class LoginForm(BootstrapFormMixin, AuthenticationForm):
+class LoginForm(StyledFormMixin, AuthenticationForm):
     # Django names this field "username" whatever the user model uses.
     username = forms.EmailField(
         label="Email",
@@ -53,7 +53,7 @@ class LoginForm(BootstrapFormMixin, AuthenticationForm):
             raise forms.ValidationError(self.error_messages["suspended"], code="suspended")
 
 
-class NewPasswordForm(BootstrapFormMixin, SetPasswordForm):
+class NewPasswordForm(StyledFormMixin, SetPasswordForm):
     """Opened from the link in the password reset email."""
 
     def __init__(self, *args, **kwargs):
@@ -65,7 +65,7 @@ class NewPasswordForm(BootstrapFormMixin, SetPasswordForm):
         self.fields["new_password2"].help_text = ""
 
 
-class ProfileForm(LowercaseEmailMixin, BootstrapFormMixin, forms.ModelForm):
+class ProfileForm(LowercaseEmailMixin, StyledFormMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ["first_name", "email"]

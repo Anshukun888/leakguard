@@ -12,71 +12,130 @@ from guides.services import popular_services
 from reminders.models import Reminder
 from reminders.services import settings_for
 
+from .deadline import deadline
 from .lifecycle import catch_up
 from .models import Subscription
 
-LINE_DAYS = 14
+LINE_DAYS = 30
 DECIDE_WITHIN_DAYS = 3
-CHART_BARS = 6
+MAX_REMINDERS = 5
+MAX_CATEGORIES = 4  # more than this becomes "Other"
+EXAMPLE_SERVICES = 3
 CENT = Decimal("0.01")
 
+State = Subscription.State
 
-def dashboard_context(user):
-    items = list(Subscription.objects.filter(user=user).select_related("service"))
+
+def load_items(user):
+    """All trials and subscriptions of one user, brought up to date."""
+    items = Subscription.objects.filter(user=user).select_related("service__category")
+    items = list(items.prefetch_related("service__cancel_guides"))
     for item in items:
         item.user = user  # already loaded, so no query per item
         catch_up(item)
+    return items
 
-    trials = [i for i in items if i.is_trial and i.state == Subscription.State.ACTIVE]
-    trials.sort(key=lambda item: item.trial_end_at)
-    regular = [i for i in items if not i.is_trial and i.is_tracked]
-    regular.sort(key=lambda item: item.next_charge_date)
-    this_week = [i for i in trials if i.days_left < 7]
+
+def active_trials(items):
+    trials = [item for item in items if item.is_trial and item.state == State.ACTIVE]
+    return sorted(trials, key=lambda item: item.trial_end_at)
+
+
+def regular_items(items):
+    regular = [item for item in items if not item.is_trial and item.is_tracked]
+    return sorted(regular, key=lambda item: item.next_charge_date)
+
+
+def decided_items(items):
+    """Trials and subscriptions that are over, the latest decision first."""
+    decided = [item for item in items if not item.is_tracked and not item.needs_answer]
+    return sorted(decided, key=lambda item: item.decision_at or item.updated_at, reverse=True)
+
+
+def dashboard_context(user):
+    items = load_items(user)
+    trials = active_trials(items)
+    regular = regular_items(items)
+    line = deadline(trials, LINE_DAYS)
+    this_week = [trial for trial in trials if trial.days_left < line["week_days"]]
+    waiting = [
+        trial for trial in trials if trial.days_left <= DECIDE_WITHIN_DAYS and not trial.is_snoozed
+    ]
+    unanswered = [item for item in items if item.needs_answer]
     totals = regular_totals(regular)
-    reminders = Reminder.objects.filter(user=user).select_related("subscription__service")
-
     return {
+        "greeting": greeting(),
         "has_items": bool(items),
-        "popular": [] if items else popular_services(),
+        "popular": [] if items else popular_services(EXAMPLE_SERVICES),
+        "trials": trials,
+        "line": line,
         "week_count": len(this_week),
-        "week_amounts": amounts_in_words(this_week),
-        "unanswered": [i for i in items if i.needs_answer],
-        "decisions": [i for i in trials if i.days_left <= DECIDE_WITHIN_DAYS],
-        "trials": [i for i in trials if i.days_left > DECIDE_WITHIN_DAYS],
-        "line": deadline_line(trials),
-        "line_trials": [i for i in trials if i.days_left < LINE_DAYS],
+        "week_sums": sums_by_currency(this_week),
+        "next_trial": trials[0] if trials else None,
+        "unanswered": unanswered,
+        "decisions": waiting,
+        "waiting_count": len(unanswered) + len(waiting),
+        "protection": protection(items),
         "regular": regular,
         "totals": totals,
-        "chart": chart_data(regular, totals),
-        "decided": [i for i in items if not i.is_tracked and not i.needs_answer],
+        "categories": spending_by_category(regular, totals),
+        "avoided": sums_by_currency(avoided_items(items)),
         "emails_on": settings_for(user).email_enabled,
-        "next_reminder": reminders.filter(
-            status=Reminder.Status.PENDING, remind_at__gt=timezone.now()
-        ).first(),
-        "last_sent": reminders.filter(status=Reminder.Status.SENT).order_by("-sent_at").first(),
+        "reminders": Reminder.objects.filter(
+            user=user, status=Reminder.Status.PENDING, remind_at__gt=timezone.now()
+        ).select_related("subscription__service")[:MAX_REMINDERS],
     }
 
 
-def amounts_in_words(items):
-    """For example "$26.98 and Rs 650". Currencies are never added together."""
+def greeting():
+    hour = timezone.localtime().hour
+    if hour < 12:
+        return "Good morning"
+    return "Good afternoon" if hour < 17 else "Good evening"
+
+
+def protection(items):
+    """How many trials on the deadline line have a decision. Kept trials count as well."""
+    today = timezone.localdate()
+    last_day = today + timedelta(days=LINE_DAYS)
+    ending = [
+        item
+        for item in items
+        if item.trial_end_at and today <= timezone.localtime(item.trial_end_at).date() < last_day
+    ]
+    done = sum(item.state != State.ACTIVE for item in ending)
+    return {"done": done, "total": len(ending), "open": len(ending) - done}
+
+
+def avoided_items(items):
+    """Trials that were cancelled before they could cost money."""
+    return [
+        item
+        for item in items
+        if item.is_trial
+        and item.state == State.CANCELLED
+        and item.cancelled_at
+        and item.cancelled_at < item.trial_end_at
+    ]
+
+
+# --- Money -------------------------------------------------------------------
+
+
+def sums_by_currency(items):
+    """For example [("USD", 26.98), ("NPR", 650)]. Currencies are never added together."""
     sums = defaultdict(Decimal)
     for item in items:
         sums[item.currency] += item.price
-    texts = [money(amount, currency) for currency, amount in sums.items()]
+    return list(sums.items())
+
+
+def amounts_in_words(items):
+    """For example "$26.98 and Rs 650"."""
+    texts = [money(amount, currency) for currency, amount in sums_by_currency(items)]
     if len(texts) < 2:
         return "".join(texts)
     return f"{', '.join(texts[:-1])} and {texts[-1]}"
-
-
-def deadline_line(trials):
-    today = timezone.localdate()
-    return [
-        {
-            "date": today + timedelta(days=offset),
-            "trials": [item for item in trials if item.days_left == offset],
-        }
-        for offset in range(LINE_DAYS)
-    ]
 
 
 def monthly_price(item):
@@ -98,18 +157,27 @@ def regular_totals(regular):
     ]
 
 
-def chart_data(regular, totals):
-    """Bars for the main currency. One bar would compare nothing, so it needs two."""
+def spending_by_category(regular, totals):
+    """What the donut shows: cost per month in the main currency, the largest first."""
     if not totals:
         return None
     currency = totals[0]["currency"]
-    items = [item for item in regular if item.currency == currency]
-    if len(items) < 2:
-        return None
-    items = sorted(items, key=monthly_price, reverse=True)[:CHART_BARS]
+    groups = defaultdict(Decimal)
+    for item in regular:
+        if item.currency == currency:
+            groups[item.category_name] += monthly_price(item)
+    other = groups.pop("Other", Decimal(0))
+    parts = sorted(groups.items(), key=lambda pair: -pair[1])
+    other += sum(amount for _, amount in parts[MAX_CATEGORIES:])
+    parts = parts[:MAX_CATEGORIES]
+    if other:
+        parts.append(("Other", other))
+    total = sum(amount for _, amount in parts)
     return {
         "currency": currency,
-        "names": [item.display_name for item in items],
-        "amounts": [float(monthly_price(item).quantize(CENT)) for item in items],
-        "labels": [money(monthly_price(item), currency) for item in items],
+        "total": total.quantize(CENT),
+        "parts": [
+            {"name": name, "amount": amount.quantize(CENT), "percent": float(100 * amount / total)}
+            for name, amount in parts
+        ],
     }

@@ -1,36 +1,44 @@
 {% extends "adminpanel/base.html" %}
+{% load ui %}
 
-{% block title %}Cancel guides - LeakGuard admin{% endblock %}
+{% block heading_title %}Cancel guides{% endblock %}
+{% block heading %}Cancel guides{% endblock %}
 
 {% block page %}
-<div class="lg-admin-head">
-  <h1>Cancel guides</h1>
-  <a class="btn btn-primary" href="{% url 'adminpanel:guide_add' %}">Add guide</a>
-</div>
-{% include "adminpanel/_filters.html" %}
-
-{% if rows %}
-<div class="table-responsive" tabindex="0" role="region" aria-label="Cancel guides">
-  <table class="table lg-table">
-    <thead><tr><th scope="col">Service</th><th scope="col">Review</th><th scope="col">Last verified</th><th scope="col" class="text-end">Steps</th><th scope="col">Action</th></tr></thead>
-    <tbody>
-      {% for guide in rows %}
-      <tr>
-        <td><a href="{% url 'adminpanel:guide_edit' guide.pk %}">{{ guide.service.name }}</a></td>
-        <td>{% if guide.needs_review %}<span class="lg-badge lg-badge-soon text-nowrap">Needs review</span>{% else %}<span class="lg-status lg-status-running">Checked</span>{% endif %}</td>
-        <td class="text-nowrap">{{ guide.last_verified|date:"j M Y"|default:"Never" }}</td>
-        <td class="text-end">{{ guide.step_list|length }}</td>
-        <td><form method="post" action="{% url 'adminpanel:guide_verify' guide.pk %}">{% csrf_token %}<button class="btn btn-outline-primary" type="submit" aria-label="Mark verified today: {{ guide.service.name }}">Mark verified today</button></form></td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% include "adminpanel/_pages.html" %}
-<p class="lg-small lg-muted">A guide needs a review when nobody has followed the steps in the last 90 days. Follow them on the real site before you mark it.</p>
-{% elif filters %}
-<p>No guide needs a review. Clear the filter to see all of them.</p>
-{% else %}
-<p>No cancel guides yet. Add the first one, so people know how to cancel.</p>
-{% endif %}
+<section class="lg-panel" data-bulk>
+  <div class="lg-bar">{% include "adminpanel/_filters.html" %}<a class="lg-btn lg-btn-primary" href="{% url 'adminpanel:guide_add' %}" data-panel>{% icon "plus" %}Add guide</a></div>
+  {% if rows %}
+  <form class="lg-bulk" id="bulk" method="post" action="{% url 'adminpanel:guides_verify' %}">{% csrf_token %}<span data-count>Selected rows</span><button class="lg-btn lg-btn-primary lg-btn-sm" type="submit">Mark verified today</button></form>
+  <div class="lg-table-scroll" tabindex="0" role="region" aria-label="Cancel guides">
+    <table class="lg-table">
+      <thead><tr><th scope="col" class="lg-table-tick"><input class="lg-check" type="checkbox" data-all aria-label="Select all rows"></th><th scope="col">Service</th><th scope="col">Review</th><th scope="col">Last verified</th><th scope="col" class="lg-num">Steps</th><th scope="col"><span class="lg-hide">Actions</span></th></tr></thead>
+      <tbody>
+        {% for guide in rows %}
+        <tr>
+          <td class="lg-table-tick"><input class="lg-check" type="checkbox" name="pk" value="{{ guide.pk }}" form="bulk" aria-label="Select {{ guide.service.name }}"></td>
+          <td><div class="lg-table-name"><a href="{% url 'adminpanel:guide_edit' guide.pk %}" data-panel>{{ guide.service.name }}</a></div></td>
+          <td><span class="lg-pill {% if guide.needs_review %}lg-is-soon{% else %}lg-is-safe{% endif %}">{% if guide.needs_review %}Needs review{% else %}Checked{% endif %}</span></td>
+          <td>{{ guide.last_verified|date:"j M Y"|default:"Never" }}</td>
+          <td class="lg-num">{{ guide.step_list|length }}</td>
+          <td class="lg-table-end"><button class="lg-btn lg-btn-ghost lg-btn-sm lg-btn-icon" type="button" popovertarget="row-{{ guide.pk }}" aria-label="Actions for {{ guide.service.name }}">{% icon "ellipsis" %}</button>
+            <div class="lg-pop lg-menu" id="row-{{ guide.pk }}" popover>
+              <form method="post" action="{% url 'adminpanel:guide_verify' guide.pk %}">{% csrf_token %}<button class="lg-menu-item" type="submit">{% icon "check" %}Mark verified today</button></form>
+              <a class="lg-menu-item" href="{% url 'adminpanel:guide_edit' guide.pk %}" data-panel>{% icon "pencil" %}Edit</a>
+              {% if guide.official_url %}<a class="lg-menu-item" href="{{ guide.official_url }}" target="_blank" rel="noopener noreferrer">{% icon "external-link" %}Open the official page</a>{% endif %}
+              <div class="lg-menu-line"></div>
+              <a class="lg-menu-item lg-menu-danger" href="{% url 'adminpanel:guide_delete' guide.pk %}" data-panel="small">{% icon "trash-2" %}Delete</a>
+            </div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "adminpanel/_pages.html" %}
+  {% elif filters %}
+  {% include "adminpanel/_empty.html" with title="No guide needs a review" text="Clear the filter to see all of them." %}
+  {% else %}
+  {% include "adminpanel/_empty.html" with title="No cancel guides yet" text="Add the first one, so people know how to cancel." %}
+  {% endif %}
+</section>
+<p class="lg-page-note">A guide needs a review when nobody has followed the steps in the last 90 days. Follow them on the real site before you mark it.</p>
 {% endblock %}

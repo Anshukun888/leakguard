@@ -1,49 +1,56 @@
 {% extends "base.html" %}
-{% load money service_logos %}
+{% load money service_logos ui %}
 
 {% block title %}{{ subscription.display_name }} - LeakGuard{% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center gap-2 mb-4">
-  {% service_logo subscription.logo_source %}
-  <h1 class="mb-0 text-break">{{ subscription.display_name }}</h1>
+<header class="lg-page-head">
+  <div class="lg-title-logo lg-logo-lg">{% service_logo subscription.logo_source %}<div><h1 class="lg-type-24">{{ subscription.display_name }}</h1><p class="lg-muted">{{ subscription.get_kind_display }}, {{ subscription.category_name }}</p></div></div>
+  <div class="lg-actions">
+    <a class="lg-btn lg-btn-secondary" href="{% url 'subscriptions:edit' subscription.pk %}">{% icon "pencil" %}{% if subscription.is_trial %}Edit trial{% else %}Edit subscription{% endif %}</a>
+    <a class="lg-btn lg-btn-ghost" href="{% url 'subscriptions:delete' subscription.pk %}" data-confirm="Delete {{ subscription.display_name }}?" data-confirm-text="This removes it from LeakGuard. It does not cancel anything with {{ subscription.display_name }}, so you may still be charged." data-confirm-button="{% if subscription.is_trial %}Delete trial{% else %}Delete subscription{% endif %}">{% icon "trash-2" %}{% if subscription.is_trial %}Delete trial{% else %}Delete subscription{% endif %}</a>
+  </div>
+</header>
+
+<div class="lg-columns">
+  <div class="lg-stack">
+    <section class="lg-panel lg-panel-body lg-charge" aria-label="Charge">
+      <div>
+        <p class="lg-muted">{% if subscription.is_trial %}Price after trial{% else %}Price{% endif %}</p>
+        <p class="lg-charge-amount">{{ subscription.price|money:subscription.currency }}<span> per {{ subscription.cycle_word }}</span></p>
+      </div>
+      <dl class="lg-facts">
+        {% if subscription.is_trial %}
+        <dt>{% if subscription.end_has_passed %}Trial ended{% else %}Trial ends{% endif %}</dt>
+        <dd>{{ subscription.trial_end_at|date:"l j F Y, g:i A" }}</dd>
+        {% else %}
+        <dt>Next renewal</dt>
+        <dd>{{ subscription.next_charge_date|date:"l j F Y" }}</dd>
+        {% endif %}
+        <dt>Status</dt>
+        <dd>{% if subscription.needs_answer %}<span class="lg-pill lg-is-soon">Ended. Tell us below what you decided.</span>{% elif subscription.is_trial and subscription.is_tracked %}<span class="lg-pill lg-is-{{ subscription.urgency }}"><time data-countdown datetime="{{ subscription.trial_end_at|date:'c' }}">{{ subscription.time_left_words }}</time></span>{% else %}<span class="lg-pill {% if subscription.is_tracked or subscription.state == 'cancelled' %}lg-is-safe{% else %}lg-is-quiet{% endif %}">{{ subscription.get_state_display }}</span>{% endif %}</dd>
+      </dl>
+      {% if subscription.is_tracked %}
+      <div class="lg-actions">
+        <a class="lg-btn lg-btn-primary" href="{% url 'subscriptions:cancel_guide' subscription.pk %}">Open cancel guide</a>
+        {% if subscription.is_trial %}<a class="lg-btn lg-btn-secondary" href="{% url 'subscriptions:calendar' subscription.pk %}">{% icon "calendar-plus" %}Add to calendar</a>{% endif %}
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="lg-panel lg-panel-body lg-ask" id="decide">
+      <h2 class="lg-panel-title">{% if subscription.is_tracked or subscription.needs_answer %}What did you decide?{% else %}Change your decision{% endif %}</h2>
+      <p class="lg-muted">LeakGuard cannot cancel for you. To stop paying, cancel with {{ subscription.display_name }} first, then mark it here.</p>
+      <form method="post" action="{% url 'subscriptions:state' subscription.pk %}" class="lg-actions">
+        {% csrf_token %}
+        {% for state in subscription.possible_decisions %}
+        {% if state != subscription.state or subscription.needs_answer %}
+        <button class="lg-btn lg-btn-secondary" type="submit" name="state" value="{{ state.value }}">Mark as {{ state.label|lower }}</button>
+        {% endif %}
+        {% endfor %}
+      </form>
+    </section>
+  </div>
+  {% if subscription.is_tracked %}{% include "subscriptions/_reminders.html" %}{% endif %}
 </div>
-
-<dl class="lg-facts">
-  <dt>{% if subscription.is_trial %}Price after trial{% else %}Price{% endif %}</dt>
-  <dd><span class="lg-charge lg-num">{{ subscription.price|money:subscription.currency }}</span> per {{ subscription.cycle_word }}</dd>
-  {% if subscription.is_trial %}
-  <dt>{% if subscription.end_has_passed %}Trial ended{% else %}Trial ends{% endif %}</dt>
-  <dd class="lg-num">{{ subscription.trial_end_at|date:"l j F Y, g:i A" }}</dd>
-  {% else %}
-  <dt>Next renewal</dt>
-  <dd class="lg-num">{{ subscription.next_charge_date|date:"l j F Y" }}</dd>
-  {% endif %}
-  <dt>Status</dt>
-  <dd>{% if subscription.needs_answer %}Ended. Tell us below what you decided.{% else %}{{ subscription.get_state_display }}{% endif %}</dd>
-</dl>
-
-<div class="lg-actions">
-  {% if subscription.is_tracked %}
-  <a class="btn btn-primary" href="{% url 'subscriptions:cancel_guide' subscription.pk %}">Open cancel guide</a>
-  {% if subscription.is_trial %}<a class="btn btn-outline-primary" href="{% url 'subscriptions:calendar' subscription.pk %}">Add to calendar</a>{% endif %}
-  {% endif %}
-  <a class="btn btn-outline-primary" href="{% url 'subscriptions:edit' subscription.pk %}">{% if subscription.is_trial %}Edit trial{% else %}Edit subscription{% endif %}</a>
-  <a class="btn btn-outline-primary" href="{% url 'subscriptions:delete' subscription.pk %}">{% if subscription.is_trial %}Delete trial{% else %}Delete subscription{% endif %}</a>
-</div>
-
-{% if subscription.is_tracked %}{% include "subscriptions/_reminders.html" %}{% endif %}
-
-<section class="lg-section" id="decide">
-  <h2>{% if subscription.is_tracked or subscription.needs_answer %}What did you decide?{% else %}Change your decision{% endif %}</h2>
-  <p>LeakGuard cannot cancel for you. To stop paying, cancel with {{ subscription.display_name }} first, then mark it here.</p>
-  <form method="post" action="{% url 'subscriptions:state' subscription.pk %}" class="lg-actions">
-    {% csrf_token %}
-    {% for state in subscription.possible_decisions %}
-    {% if state != subscription.state or subscription.needs_answer %}
-    <button class="btn btn-outline-primary" type="submit" name="state" value="{{ state.value }}">Mark as {{ state.label|lower }}</button>
-    {% endif %}
-    {% endfor %}
-  </form>
-</section>
 {% endblock %}

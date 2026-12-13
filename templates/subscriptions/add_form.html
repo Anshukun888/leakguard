@@ -1,26 +1,32 @@
 {% extends "base.html" %}
-{% load service_logos %}
+{% load service_logos static ui %}
 
 {% block title %}{% if kind == "trial" %}Add a free trial{% else %}Add a regular subscription{% endif %} - LeakGuard{% endblock %}
+{% block scripts %}<script src="{% static 'js/add-form.js' %}" defer></script>{% endblock %}
 
 {% block content %}
-<h1>{% if kind == "trial" %}Add a free trial{% else %}Add a regular subscription{% endif %}</h1>
-{% include "subscriptions/_kind_switch.html" %}
-<div class="lg-narrow">
-  <div class="d-flex align-items-center gap-2 mb-4">
-    {% if subscription.service %}
-    {% service_logo subscription.service %}
-    <strong>{{ subscription.service.name }}</strong>
-    {% endif %}
-    <a href="{{ request.path }}">{% if subscription.service %}Choose a different service{% else %}Choose from the list instead{% endif %}</a>
-  </div>
+<div class="lg-add">
+  <header class="lg-page-head">
+    <h1 class="lg-type-24">{% if kind == "trial" %}Add a free trial{% else %}Add a regular subscription{% endif %}</h1>
+    {% include "subscriptions/_kind_switch.html" %}
+  </header>
   {% if from_quick_add and not form.is_bound %}
-  <div class="lg-message" role="status">Check the details and fill in what is missing. Nothing is saved yet.</div>
+  <p class="lg-notice" role="status">{% icon "info" %}<span>Check the details and fill in what is missing. Nothing is saved yet.</span></p>
   {% endif %}
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {% include "subscriptions/_fields.html" %}
-    <button class="btn btn-primary" type="submit">{% if kind == "trial" %}Add trial{% else %}Add subscription{% endif %}</button>
-  </form>
+  <div class="lg-add-columns">
+    <form class="lg-panel lg-panel-body lg-form" method="post" novalidate>
+      {% csrf_token %}
+      <div class="lg-chosen">
+        {% if subscription.service %}{% service_logo subscription.service %}<strong>{{ subscription.service.name }}</strong>{% endif %}
+        <a href="{{ request.path }}">{% if subscription.service %}Choose a different service{% else %}Choose from the list instead{% endif %}</a>
+      </div>
+      {% include "subscriptions/_fields.html" %}
+      <button class="lg-btn lg-btn-primary" type="submit">{% if kind == "trial" %}Add trial{% else %}Add subscription{% endif %}</button>
+    </form>
+    <aside class="lg-preview lg-dark" aria-label="Reminder dates">
+      <div id="preview" aria-live="polite" data-url="{% url 'subscriptions:preview' %}" data-kind="{{ kind }}" data-input="{% if kind == 'trial' %}{{ form.trial_end_at.id_for_label }}{% else %}{{ form.next_charge_date.id_for_label }}{% endif %}">{% include "subscriptions/_preview.html" %}</div>
+      <template id="preview-wait"><p class="lg-preview-title"><span class="lg-hide">Loading</span><span class="lg-skeleton" style="width:55%"></span></p><div class="lg-preview-wait"><span class="lg-skeleton"></span><span class="lg-skeleton"></span><span class="lg-skeleton"></span></div></template>
+    </aside>
+  </div>
 </div>
 {% endblock %}

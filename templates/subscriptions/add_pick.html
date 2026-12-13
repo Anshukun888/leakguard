@@ -3,8 +3,11 @@
 {% block title %}{% if kind == "trial" %}Add a free trial{% else %}Add a regular subscription{% endif %} - LeakGuard{% endblock %}
 
 {% block content %}
-<h1>{% if kind == "trial" %}Add a free trial{% else %}Add a regular subscription{% endif %}</h1>
-{% include "subscriptions/_kind_switch.html" %}
-<h2>Choose the service</h2>
-{% include "guides/_service_picker.html" %}
+<div class="lg-add">
+  <header class="lg-page-head">
+    <h1 class="lg-type-24">{% if kind == "trial" %}Add a free trial{% else %}Add a regular subscription{% endif %}</h1>
+    {% include "subscriptions/_kind_switch.html" %}
+  </header>
+  {% include "guides/_service_picker.html" %}
+</div>
 {% endblock %}

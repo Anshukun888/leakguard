@@ -1,0 +1,12 @@
+{% load service_logos ui %}{# What the search at the top found. #}
+<div class="lg-found">
+  {% if found_users %}
+  <h2>Users</h2>
+  <ul>{% for account in found_users %}<li><a href="{% url 'adminpanel:user_detail' account.pk %}">{% icon "user" %}<span>{{ account.email }}</span></a></li>{% endfor %}</ul>
+  {% endif %}
+  {% if found_services %}
+  <h2>Services</h2>
+  <ul class="lg-logo-sm">{% for service in found_services %}<li><a href="{% url 'adminpanel:service_edit' service.pk %}">{% service_logo service %}<span>{{ service.name }}</span><small>{{ service.category.name }}</small></a></li>{% endfor %}</ul>
+  {% endif %}
+  {% if not found_users and not found_services %}<p>{% if q %}No user or service matches "{{ q }}".{% else %}Type a part of an email address or a service name.{% endif %}</p>{% endif %}
+</div>

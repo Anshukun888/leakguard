@@ -449,7 +449,7 @@ class DashboardDataTests(Phase5TestCase):
         self.trial(ktm(8, 10), price=Decimal("650"), currency="NPR")
         self.trial(ktm(20, 10), price=Decimal("99"))
         data = self.data()
-        self.assertEqual(data["week_amounts"], "$26.98 and Rs\xa0650")
+        self.assertEqual(data["week_sums"], [("USD", Decimal("26.98")), ("NPR", Decimal("650"))])
         self.assertEqual(data["week_count"], 3)
 
     def test_trials_within_three_days_need_a_decision_most_urgent_first(self):
@@ -458,16 +458,50 @@ class DashboardDataTests(Phase5TestCase):
         self.trial(ktm(6, 1), custom_name="D")
         data = self.data()
         self.assertEqual([i.custom_name for i in data["decisions"]], ["A", "C"])
-        self.assertEqual([i.custom_name for i in data["trials"]], ["D"])
+        self.assertEqual([i.custom_name for i in data["trials"]], ["A", "C", "D"])
 
-    def test_deadline_line_has_14_days_from_today(self):
-        self.trial(ktm(2, 20), custom_name="Today")
-        self.trial(ktm(15, 10), custom_name="Last")
-        self.trial(ktm(16, 10), custom_name="Outside")
-        line = self.data()["line"]
-        self.assertEqual((len(line), line[0]["date"]), (14, date(2026, 3, 2)))
-        self.assertEqual([i.custom_name for i in line[0]["trials"]], ["Today"])
-        self.assertEqual([i.custom_name for i in line[13]["trials"]], ["Last"])
+    def test_a_snoozed_trial_waits_until_its_reminder(self):
+        item = self.trial(ktm(4, 10))
+        with at(NOW):
+            snooze(item)
+        data = self.data()
+        self.assertEqual((data["decisions"], data["waiting_count"]), ([], 0))
+        self.assertEqual((data["trials"], data["week_count"]), ([item], 1))  # still at risk
+        self.assertEqual(self.data(ktm(2, 23))["decisions"], [item])
+
+    def test_protection_counts_decided_trials_of_the_next_30_days(self):
+        self.trial(ktm(5, 10))
+        self.trial(ktm(31, 10))  # the 30th day
+        self.trial(ktm(31, 10) + timedelta(days=1))  # after the line
+        for state in (State.KEPT, State.CANCELLED):
+            with at(NOW):
+                mark_state(self.trial(ktm(9, 10)), state)
+        self.assertEqual(self.data()["protection"], {"done": 2, "total": 4, "open": 2})
+
+    def test_avoided_counts_only_trials_cancelled_in_time(self):
+        in_time = self.trial(ktm(9, 10))
+        too_late = self.trial(ktm(5, 10), price=Decimal("50"))
+        kept = self.trial(ktm(9, 10), price=Decimal("70"))
+        with at(ktm(6, 10)):
+            mark_state(in_time, State.CANCELLED)
+            mark_state(too_late, State.CANCELLED)
+            mark_state(kept, State.KEPT)
+        self.assertEqual(self.data(ktm(6, 11))["avoided"], [("USD", Decimal("11.99"))])
+
+    def test_categories_fold_into_other_and_add_up(self):
+        names = ["entertainment", "ai", "design", "work", "storage", "learning"]
+        for position, name in enumerate(names):
+            self.regular(date(2026, 3, 20), custom_category=name, price=Decimal(60 - position))
+        self.regular(date(2026, 3, 20), price=Decimal("900"), currency="NPR")
+        spending = self.data()["categories"]
+        self.assertEqual((spending["currency"], len(spending["parts"])), ("USD", 5))
+        self.assertEqual(spending["parts"][-1]["name"], "Other")
+        self.assertEqual(sum(part["amount"] for part in spending["parts"]), spending["total"])
+        self.assertAlmostEqual(sum(part["percent"] for part in spending["parts"]), 100)
+
+    def test_greeting_follows_the_clock(self):
+        for hour, words in ((8, "Good morning"), (13, "Good afternoon"), (21, "Good evening")):
+            self.assertEqual(self.data(ktm(2, hour))["greeting"], words)
 
     def test_regular_totals_include_kept_and_split_yearly(self):
         self.regular(date(2026, 3, 20), price=Decimal("10"))
@@ -482,28 +516,27 @@ class DashboardDataTests(Phase5TestCase):
                 {"currency": "NPR", "monthly": Decimal("1500"), "yearly": Decimal("18000")},
             ],
         )
-        self.assertEqual(data["chart"]["currency"], "USD")
-        self.assertEqual(data["chart"]["amounts"], [10.0, 10.0])
+        self.assertEqual(data["categories"]["currency"], "USD")
+        self.assertEqual(data["categories"]["total"], Decimal("20"))
 
-    def test_next_and_last_reminder(self):
+    def test_the_next_five_reminders(self):
         self.trial(ktm(9, 10))
-        with at(ktm(6, 8, 1)):
-            sending.send_due_reminders(lambda line: None)
-        data = self.data(ktm(6, 9))
-        self.assertEqual(data["next_reminder"].remind_at, ktm(8, 8))
-        self.assertEqual(data["last_sent"].type, "trial_3d")
+        self.trial(ktm(20, 10))
+        times = [reminder.remind_at for reminder in self.data()["reminders"]]
+        self.assertEqual(times, [ktm(6, 8), ktm(8, 8), ktm(9, 8), ktm(17, 8), ktm(19, 8)])
 
 
 class DashboardPageTests(Phase5TestCase):
     def test_empty_state(self):
         page = self.client.get("/")
-        self.assertContains(page, "Add one before you forget it.")
+        self.assertContains(page, "Add your first free trial")
         self.assertContains(page, "Quick add")
 
     def test_decision_panel(self):
         item = self.live_trial(days=2)
         page = self.client.get("/")
-        self.assertContains(page, "Your Gym app trial ends in 2 days")
+        self.assertContains(page, "1 trial needs a decision")
+        self.assertContains(page, "Gym app")
         self.assertContains(page, "unless you cancel")
         for label in ("Keep it", "Cancel it", "Remind me later"):
             self.assertContains(page, label)
@@ -515,6 +548,31 @@ class DashboardPageTests(Phase5TestCase):
         response = self.client.post(f"/subscriptions/{item.pk}/state/", data, follow=True)
         self.assertRedirects(response, "/")
         self.assertContains(response, "It is now a regular subscription.")
+
+    def test_in_the_background_the_answer_is_json_with_the_new_parts(self):
+        item = self.live_trial(days=2)
+        data = {"state": "cancelled", "from": "dashboard"}
+        url = f"/subscriptions/{item.pk}/state/"
+        answer = self.client.post(url, data, headers={"accept": "application/json"}).json()
+        self.assertEqual((answer["success"], answer["message"]), (True, "Gym app marked as cancelled. We emailed a confirmation to sita@example.com."))
+        self.assertIn("No free trial can charge you right now", answer["parts"]["hero"])
+        self.assertIn("You avoided", answer["parts"]["money"])
+        self.assertEqual(answer["parts"]["decisions"].strip(), "")
+        self.assertNotContains(self.client.get("/"), "marked as cancelled")  # shown only once
+
+    def test_in_the_background_a_problem_is_not_a_success(self):
+        item = self.live_trial(minutes=30)
+        url = f"/subscriptions/{item.pk}/snooze/"
+        answer = self.client.post(url, headers={"accept": "application/json"}).json()
+        self.assertFalse(answer["success"])
+        self.assertIn("ends too soon", answer["message"])
+
+    def test_in_the_background_without_a_login_there_is_no_json(self):
+        item = self.live_trial(days=2)
+        self.client.logout()
+        url = f"/subscriptions/{item.pk}/state/"
+        response = self.client.post(url, {"state": "kept"}, headers={"accept": "application/json"})
+        self.assertEqual(response.status_code, 302)
 
     def test_other_users_are_404_on_every_new_page(self):
         item = self.live_trial(days=2)

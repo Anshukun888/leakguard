@@ -71,6 +71,19 @@ def planned_reminders(subscription, settings):
     ]
 
 
+def is_too_short(item, now):
+    """A trial that ends within a day gets only the final reminder."""
+    return item.type == Type.TRIAL_1D and item.deadline_at - now < timedelta(hours=24)
+
+
+def preview_reminders(subscription):
+    """What schedule_reminders() would plan for an item that is not saved yet."""
+    now = timezone.now()
+    planned = planned_reminders(subscription, settings_for(subscription.user))
+    wanted = [item for item in planned if item.remind_at > now and not is_too_short(item, now)]
+    return [{"at": item.remind_at, "label": Type(item.type).label} for item in wanted]
+
+
 @transaction.atomic
 def schedule_reminders(subscription):
     """Make the pending reminders match the subscription. Safe to call again.
@@ -101,9 +114,8 @@ def schedule_reminders(subscription):
         if item.remind_at <= now:
             continue  # never in the past; a row that is already due stays as it is
         existing = subscription.reminders.filter(dedupe_key=item.key)
-        less_than_a_day = item.deadline_at - now < timedelta(hours=24)
-        if item.type == Type.TRIAL_1D and less_than_a_day and not existing.exists():
-            continue  # a trial this short gets only the final reminder
+        if is_too_short(item, now) and not existing.exists():
+            continue
         _, created = Reminder.objects.get_or_create(
             dedupe_key=item.key,
             defaults={
@@ -126,10 +138,10 @@ def schedule_reminders(subscription):
 
 
 def add_notice(subscription, notice):
-    """An email that goes out now, because the user added, changed or deleted something."""
+    """An email that goes out now, because the user added, changed, stopped or deleted something."""
     now = timezone.now()
     useless_after = now + timedelta(days=1)
-    if subscription.is_trial and notice != Type.DELETED:
+    if subscription.is_trial and notice not in (Type.DELETED, Type.STOPPED):
         useless_after = min(useless_after, subscription.trial_end_at)
     # An older notice that is still waiting would now say the wrong thing.
     subscription.reminders.filter(status=Status.PENDING, type__in=Reminder.NOTICES).update(

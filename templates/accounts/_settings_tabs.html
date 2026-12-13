@@ -1,0 +1,5 @@
+<header class="lg-page-head"><h1 class="lg-type-24">{{ heading }}</h1></header>
+<nav class="lg-segments lg-page-tabs" aria-label="Settings">
+  <a href="{% url 'reminders:settings' %}"{% if heading == "Reminder settings" %} aria-current="page"{% endif %}>Reminders</a>
+  <a href="{% url 'accounts:profile' %}"{% if heading == "Profile" %} aria-current="page"{% endif %}>Profile</a>
+</nav>

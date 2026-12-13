@@ -1,0 +1,23 @@
+<!doctype html>
+{# Every HTML email. Tables and inline styles, because Gmail and Outlook ignore most of the rest. Colours are the tokens in static/css/tokens.css. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>LeakGuard</title>
+</head>
+<body style="margin:0;padding:0;background:#F4F7F8;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F7F8" style="background:#F4F7F8;">
+<tr><td align="center" style="padding:24px 12px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;color:#0E1A1F;text-align:left;">
+    <tr><td bgcolor="#0A2C37" style="padding:16px 28px;background:#0A2C37;border-radius:12px 12px 0 0;color:#FFFFFF;font-size:18px;font-weight:600;">LeakGuard</td></tr>
+    <tr><td bgcolor="#FFFFFF" style="padding:28px;background:#FFFFFF;border:1px solid #DCE3E6;border-top:0;border-radius:0 0 12px 12px;">
+{% block body %}{% endblock %}
+    </td></tr>
+    <tr><td style="padding:20px 28px;color:#5C6A71;font-size:13px;">{% block foot %}{% endblock %}</td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

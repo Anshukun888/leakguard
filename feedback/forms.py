@@ -1,11 +1,11 @@
 from django import forms
 
-from core.forms import BootstrapFormMixin
+from core.forms import StyledFormMixin
 
 from .models import Feedback
 
 
-class FeedbackForm(BootstrapFormMixin, forms.ModelForm):
+class FeedbackForm(StyledFormMixin, forms.ModelForm):
     class Meta:
         model = Feedback
         fields = ["rating", "message"]

@@ -1,25 +1,26 @@
 from django import template
 
+from adminpanel.services import new_feedback
+
 register = template.Library()
 
-# (group, [(URL name, text, start of the URL names that belong to this page)])
+# Groups of (URL name, text, icon, starts of the URL names that belong to this page)
 MENU = [
-    ("", [("analytics", "Analytics", "analytics")]),
-    ("People", [("users", "Users", "user"), ("feedback", "Feedback", "feedback")]),
-    (
-        "Catalog",
-        [
-            ("services", "Services", "service"),
-            ("categories", "Categories", "categor"),
-            ("guides", "Cancel guides", "guide"),
-            ("custom_names", "Custom services", "custom"),
-        ],
-    ),
-    (
-        "Email",
-        [("reminders", "Reminder health", "reminders"), ("emails", "Email log", "emails")],
-    ),
-    ("System", [("settings", "Settings", "settings"), ("audit", "Audit log", "audit")]),
+    [("analytics", "Overview", "layout-dashboard", ("analytics",)), ("users", "Users", "users", ("user",))],
+    [
+        ("services", "Services", "blocks", ("service", "custom")),
+        ("categories", "Categories", "tag", ("categor",)),
+        ("guides", "Cancel guides", "book-open", ("guide",)),
+    ],
+    [
+        ("reminders", "Reminders", "bell", ("reminders",)),
+        ("emails", "Email log", "mail", ("emails",)),
+        ("feedback", "Feedback", "message-square", ("feedback",)),
+    ],
+    [
+        ("settings", "Settings", "settings", ("settings",)),
+        ("audit", "Audit log", "history", ("audit",)),
+    ],
 ]
 
 
@@ -29,7 +30,16 @@ def admin_menu(context):
     here = context["request"].resolver_match.url_name
     return {
         "menu": [
-            (group, [(f"adminpanel:{name}", text, here.startswith(start)) for name, text, start in links])
-            for group, links in MENU
+            [
+                {
+                    "url": f"adminpanel:{name}",
+                    "text": text,
+                    "icon": icon,
+                    "is_here": here.startswith(starts),
+                    "count": new_feedback().count() if name == "feedback" else 0,
+                }
+                for name, text, icon, starts in links
+            ]
+            for links in MENU
         ]
     }

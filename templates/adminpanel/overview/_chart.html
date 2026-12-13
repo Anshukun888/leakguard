@@ -1,0 +1,25 @@
+{# One chart from analytics.py, with the same numbers as a table under it. #}
+<section class="lg-panel lg-chart-panel">
+  <div class="lg-panel-head">
+    <div><h2 class="lg-panel-title">{{ chart.title }}</h2><p class="lg-help">{{ chart.note }}</p></div>
+    {% if show_worker %}{% include "adminpanel/_worker.html" %}{% endif %}
+  </div>
+  <div class="lg-panel-body">
+    {% if chart.is_empty %}
+    <p class="lg-nothing">No activity in this period yet.</p>
+    {% else %}
+    <div class="lg-chart-legend" data-legend></div>
+    <div class="lg-chart {{ class }}"><canvas data-chart="{{ chart.script_id }}" role="img" aria-label="Chart: {{ chart.title }}. The same numbers are in the table below."></canvas></div>
+    {{ chart.drawing|json_script:chart.script_id }}
+    <details class="lg-chart-table" id="table-{{ chart.key }}">
+      <summary>View as table<span class="lg-hide">: {{ chart.title }}</span></summary>
+      <div class="lg-table-scroll" tabindex="0" role="region" aria-label="Table: {{ chart.title }}">
+        <table class="lg-table">
+          <thead><tr>{% for name in chart.columns %}<th scope="col"{% if not forloop.first %} class="lg-num"{% endif %}>{{ name }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for row in chart.rows %}<tr>{% for value in row %}{% if forloop.first %}<th scope="row">{{ value }}</th>{% else %}<td class="lg-num">{{ value }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</section>

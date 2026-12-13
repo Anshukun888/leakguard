@@ -3,7 +3,7 @@ from django import template
 register = template.Library()
 
 WHITE = "#FFFFFF"
-INK = "#16324F"
+INK = "#0E1A1F"  # --grey-900 in static/css/tokens.css
 
 
 def luminance(hex_colour):

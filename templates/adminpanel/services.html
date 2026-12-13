@@ -1,37 +1,41 @@
 {% extends "adminpanel/base.html" %}
-{% load service_logos %}
+{% load service_logos ui %}
 
-{% block title %}Services - LeakGuard admin{% endblock %}
+{% block heading_title %}Services{% endblock %}
+{% block heading %}Services{% endblock %}
 
 {% block page %}
-<div class="lg-admin-head">
-  <h1>Services</h1>
-  <a class="btn btn-primary" href="{% url 'adminpanel:service_add' %}">Add service</a>
-</div>
-{% include "adminpanel/_filters.html" %}
-
-{% if rows %}
-<div class="table-responsive" tabindex="0" role="region" aria-label="Services">
-  <table class="table lg-table">
-    <thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Category</th><th scope="col">Region</th><th scope="col">Usual billing</th><th scope="col" class="text-end">Order</th></tr></thead>
-    <tbody>
-      {% for service in rows %}
-      <tr>
-        <td><span class="lg-admin-service">{% service_logo service %}<a href="{% url 'adminpanel:service_edit' service.pk %}">{{ service.name }}</a></span></td>
-        <td><span class="lg-status{% if service.is_active %} lg-status-running{% endif %}">{% if service.is_active %}Active{% else %}Hidden{% endif %}</span></td>
-        <td>{{ service.category.name }}</td>
-        <td>{{ service.get_region_display }}</td>
-        <td>{{ service.get_default_cycle_display }}</td>
-        <td class="text-end">{{ service.sort_order }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% include "adminpanel/_pages.html" %}
-{% elif filters %}
-<p>No service matches. Check the spelling or clear the filters.</p>
-{% else %}
-<p>No services yet. Add the first one, or run <code>python manage.py seed_services</code> to load the built-in list.</p>
-{% endif %}
+<nav class="lg-segments lg-tabs-top" aria-label="Services"><a href="{% url 'adminpanel:services' %}" aria-current="page">Catalog</a><a href="{% url 'adminpanel:custom_names' %}">Typed by people</a></nav>
+<section class="lg-panel">
+  <div class="lg-bar">{% include "adminpanel/_filters.html" %}<a class="lg-btn lg-btn-primary" href="{% url 'adminpanel:service_add' %}" data-panel>{% icon "plus" %}Add service</a></div>
+  {% if rows %}
+  <div class="lg-table-scroll" tabindex="0" role="region" aria-label="Services">
+    <table class="lg-table">
+      <thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Category</th><th scope="col">Region</th><th scope="col">Usual billing</th><th scope="col" class="lg-num">Order</th><th scope="col"><span class="lg-hide">Actions</span></th></tr></thead>
+      <tbody>
+        {% for service in rows %}
+        <tr>
+          <td><div class="lg-table-name lg-logo-sm">{% service_logo service %}<a href="{% url 'adminpanel:service_edit' service.pk %}" data-panel>{{ service.name }}</a></div></td>
+          <td><span class="lg-pill {% if service.is_active %}lg-is-safe{% else %}lg-is-quiet{% endif %}">{% if service.is_active %}Active{% else %}Hidden{% endif %}</span></td>
+          <td>{{ service.category.name }}</td>
+          <td>{{ service.get_region_display }}</td>
+          <td>{{ service.get_default_cycle_display }}</td>
+          <td class="lg-num">{{ service.sort_order }}</td>
+          <td class="lg-table-end"><button class="lg-btn lg-btn-ghost lg-btn-sm lg-btn-icon" type="button" popovertarget="row-{{ service.pk }}" aria-label="Actions for {{ service.name }}">{% icon "ellipsis" %}</button>
+            <div class="lg-pop lg-menu" id="row-{{ service.pk }}" popover>
+              <a class="lg-menu-item" href="{% url 'adminpanel:service_edit' service.pk %}" data-panel>{% icon "pencil" %}Edit</a>
+              <a class="lg-menu-item lg-menu-danger" href="{% url 'adminpanel:service_delete' service.pk %}" data-panel="small">{% icon "trash-2" %}Delete</a>
+            </div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "adminpanel/_pages.html" %}
+  {% elif filters %}
+  {% include "adminpanel/_empty.html" with title="No service matches." text="Check the spelling or clear the filters." %}
+  {% else %}
+  {% include "adminpanel/_empty.html" with title="No services yet" text="Add the first one, or run python manage.py seed_services to load the built-in list." %}
+  {% endif %}
+</section>
 {% endblock %}

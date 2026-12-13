@@ -169,7 +169,7 @@ class ServiceLogoTests(TestCase):
         self.assertIn(">T</span>", html)
 
     def test_letter_colour_is_readable_on_light_and_dark_brands(self):
-        self.assertEqual(readable_text_colour("#FFFC00"), "#16324F")
+        self.assertEqual(readable_text_colour("#FFFC00"), "#0E1A1F")
         self.assertEqual(readable_text_colour("#000000"), "#FFFFFF")
 
     def test_brand_colour_must_be_a_hex_value(self):

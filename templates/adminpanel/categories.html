@@ -1,32 +1,38 @@
 {% extends "adminpanel/base.html" %}
+{% load ui %}
 
-{% block title %}Categories - LeakGuard admin{% endblock %}
+{% block heading_title %}Categories{% endblock %}
+{% block heading %}Categories{% endblock %}
 
 {% block page %}
-<div class="lg-admin-head">
-  <h1>Categories</h1>
-  <a class="btn btn-primary" href="{% url 'adminpanel:category_add' %}">Add category</a>
-</div>
-
-{% if rows %}
-<div class="table-responsive" tabindex="0" role="region" aria-label="Categories">
-  <table class="table lg-table">
-    <thead><tr><th scope="col">Category</th><th scope="col" class="text-end">Services</th><th scope="col">Slug</th><th scope="col" class="text-end">Order</th></tr></thead>
-    <tbody>
-      {% for category in rows %}
-      <tr>
-        <td><a href="{% url 'adminpanel:category_edit' category.pk %}">{{ category.name }}</a></td>
-        <td class="text-end">{{ category.service_count }}</td>
-        <td>{{ category.slug }}</td>
-        <td class="text-end">{{ category.sort_order }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% include "adminpanel/_pages.html" %}
-<p class="lg-small lg-muted">The service picker shows a category as soon as an active service uses it. A category in use cannot be deleted.</p>
-{% else %}
-<p>No categories yet. Add one before you add a service.</p>
-{% endif %}
+<section class="lg-panel">
+  <div class="lg-bar"><p class="lg-muted">The service picker shows a category as soon as an active service uses it.</p><a class="lg-btn lg-btn-primary" href="{% url 'adminpanel:category_add' %}" data-panel>{% icon "plus" %}Add category</a></div>
+  {% if rows %}
+  <div class="lg-table-scroll" tabindex="0" role="region" aria-label="Categories">
+    <table class="lg-table">
+      <thead><tr><th scope="col">Category</th><th scope="col" class="lg-num">Services</th><th scope="col">Slug</th><th scope="col" class="lg-num">Order</th><th scope="col"><span class="lg-hide">Actions</span></th></tr></thead>
+      <tbody>
+        {% for category in rows %}
+        <tr>
+          <td><div class="lg-table-name"><a href="{% url 'adminpanel:category_edit' category.pk %}" data-panel>{{ category.name }}</a></div></td>
+          <td class="lg-num">{{ category.service_count }}</td>
+          <td>{{ category.slug }}</td>
+          <td class="lg-num">{{ category.sort_order }}</td>
+          <td class="lg-table-end"><button class="lg-btn lg-btn-ghost lg-btn-sm lg-btn-icon" type="button" popovertarget="row-{{ category.pk }}" aria-label="Actions for {{ category.name }}">{% icon "ellipsis" %}</button>
+            <div class="lg-pop lg-menu" id="row-{{ category.pk }}" popover>
+              <a class="lg-menu-item" href="{% url 'adminpanel:services' %}?category={{ category.pk }}">{% icon "blocks" %}See its services</a>
+              <a class="lg-menu-item" href="{% url 'adminpanel:category_edit' category.pk %}" data-panel>{% icon "pencil" %}Edit</a>
+              <a class="lg-menu-item lg-menu-danger" href="{% url 'adminpanel:category_delete' category.pk %}" data-panel="small">{% icon "trash-2" %}Delete</a>
+            </div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "adminpanel/_pages.html" %}
+  {% else %}
+  {% include "adminpanel/_empty.html" with title="No categories yet" text="Add one before you add a service." %}
+  {% endif %}
+</section>
+<p class="lg-page-note">A category in use cannot be deleted.</p>
 {% endblock %}

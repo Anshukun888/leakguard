@@ -1,0 +1,30 @@
+{% load money service_logos ui %}
+{# line: from subscriptions/deadline.py. line_id: makes the pop-up ids different when a page has two lines, and then line_label gives each its own name. still: only a picture, without buttons. #}
+<div class="lg-deadline"{% if not still %} role="region" aria-label="{% firstof line_label 'Trials ending soon' %}" tabindex="0"{% endif %}>
+  <div class="lg-deadline-track" style="--days:{{ line.days|length }};--lanes:{{ line.lanes }}">
+    <div class="lg-deadline-week" style="--week:{{ line.week_days }}"><span>Next {{ line.week_days }} days{% if line.week_amounts %}: <strong>{{ line.week_amounts }}</strong>{% endif %}</span></div>
+    <ul class="lg-deadline-flags">
+      {% for flag in line.flags %}{% with trial=flag.trial %}
+      <li class="lg-flag lg-is-{{ trial.urgency }}{% if flag.flipped %} lg-flag-left{% endif %}" style="--day:{{ flag.day }};--lane:{{ flag.lane }};--width:{{ flag.width }}">
+        {% if still %}<span class="lg-flag-button">{% service_logo trial.logo_source %}<span class="lg-flag-text"><span class="lg-flag-name">{{ trial.display_name }}</span><span class="lg-flag-amount">{{ trial.price|money:trial.currency }}</span></span></span>
+        {% else %}
+        <button class="lg-flag-button" type="button" popovertarget="{{ line_id }}-{{ forloop.counter }}" aria-label="{{ trial.display_name }}, {{ trial.price|money:trial.currency }}, {{ trial.time_left_words }}">
+          {% service_logo trial.logo_source %}<span class="lg-flag-text"><span class="lg-flag-name">{{ trial.display_name }}</span><span class="lg-flag-amount">{{ trial.price|money:trial.currency }}</span></span>
+        </button>
+        <div class="lg-pop lg-flag-pop" id="{{ line_id }}-{{ forloop.counter }}" popover data-hover>
+          <p class="lg-pop-title">{{ trial.display_name }}</p>
+          <p>Ends {{ trial.trial_end_at|date:"D j M, g:i A" }}</p>
+          <p>{{ trial.price|money:trial.currency }} a {{ trial.cycle_word }} after that</p>
+          <p class="lg-flag-pop-end"><span class="lg-pill lg-is-{{ trial.urgency }}">{{ trial.time_left_words }}</span><a class="lg-btn lg-btn-primary lg-btn-sm" href="{% if trial.pk %}{% url 'subscriptions:detail' trial.pk %}{% else %}#deadline{% endif %}">Decide</a></p>
+        </div>
+        {% endif %}
+      </li>
+      {% endwith %}{% endfor %}
+    </ul>
+    <ol class="lg-deadline-days" aria-hidden="true">
+      {% for day in line.days %}
+      <li class="{% if day.urgency %}lg-day-charge lg-is-{{ day.urgency }}{% endif %}{% if day.date|date:'w' == '0' %} lg-day-sunday{% endif %}{% if forloop.first %} lg-day-today{% endif %}"><span class="lg-day-number">{{ day.date|date:"j" }}</span>{% if forloop.first %}<span class="lg-day-name">Today</span>{% elif day.date.day == 1 %}<span class="lg-day-name">{{ day.date|date:"M" }}</span>{% elif day.date|date:'w' == '0' %}<span class="lg-day-name">{{ day.date|date:"D" }}</span>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </div>
+</div>

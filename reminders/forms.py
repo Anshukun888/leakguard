@@ -2,7 +2,7 @@ from zoneinfo import available_timezones
 
 from django import forms
 
-from core.forms import BootstrapFormMixin
+from core.forms import StyledFormMixin
 
 from .models import ReminderSettings
 
@@ -13,7 +13,7 @@ def time_zone_choices():
     return [(name, name.replace("_", " ")) for name in sorted(places) + ["UTC"]]
 
 
-class ReminderSettingsForm(BootstrapFormMixin, forms.ModelForm):
+class ReminderSettingsForm(StyledFormMixin, forms.ModelForm):
     timezone = forms.ChoiceField(label="Time zone", choices=time_zone_choices)
 
     class Meta:
@@ -38,7 +38,7 @@ class ReminderSettingsForm(BootstrapFormMixin, forms.ModelForm):
             "reminder_email": "Send reminders to",
         }
         help_texts = {
-            "email_enabled": "Untick to stop every reminder.",
+            "email_enabled": "Turn this off to stop every reminder.",
             "send_time": "If a trial ends early in the day, the last reminder comes "
             "2 hours before the end instead.",
             "reminder_email": "Leave blank to use the email you log in with.",

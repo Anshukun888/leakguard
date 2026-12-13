@@ -153,6 +153,9 @@ def skip_reason(reminder):
         return "The user turned off all reminders."
     if subscription.mute_reminders:
         return "This subscription is muted."
+    if reminder.type == Reminder.Type.STOPPED:
+        # The email says it is over, so it must not go out if the user changed their mind.
+        return "The subscription is active again." if subscription.is_tracked else ""
     if not subscription.is_tracked and reminder.type != Reminder.Type.DELETED:
         return f"The subscription is marked as {subscription.get_state_display().lower()}."
     return ""
@@ -167,6 +170,7 @@ def build_email(reminder, address):
     name = " ".join(subscription.display_name.split())
     site = settings.SITE_URL.rstrip("/")
     price = money(subscription.price, subscription.currency)
+    state_label = subscription.get_state_display().lower()
 
     with timezone.override(ZoneInfo(settings_for(reminder.user).timezone)):
         if subscription.is_trial:
@@ -178,6 +182,9 @@ def build_email(reminder, address):
         if reminder.type == Reminder.Type.DELETED:
             template = "deleted"
             subject = f"Your {name} {what} was deleted (LeakGuard)"
+        elif reminder.type == Reminder.Type.STOPPED:
+            template = "stopped"
+            subject = f"Your {name} {what} is marked as {state_label} (LeakGuard)"
         elif reminder.type == Reminder.Type.ADDED:
             template = "saved"
             subject = f"{name} {what} added, it {verb} {when} (LeakGuard)"
@@ -187,12 +194,23 @@ def build_email(reminder, address):
         else:
             template = "trial_reminder" if subscription.is_trial else "renewal_reminder"
             subject = f"Your {name} {what} {verb} {when} (LeakGuard)"
+        if subscription.is_trial:
+            charge_is_ahead = not subscription.end_has_passed
+        else:
+            charge_is_ahead = subscription.next_charge_date >= timezone.localdate()
+        is_close = subscription.is_trial and subscription.urgency == "due"
         context = {
             "name": name,
             "what": what,
             "is_change": reminder.type == Reminder.Type.CHANGED,
             "subscription": subscription,
+            "state_label": state_label,
+            "charge_is_ahead": charge_is_ahead,
+            "amount": price,
             "price": f"{price}/{subscription.cycle_word}",
+            # The colour of the amount box: red on the last two days, amber before that
+            "tint": "#FBEBEC" if is_close else "#FBF1DF",
+            "mark": "#CF3F48" if is_close else "#C07A0C",
             "coming": upcoming_reminders(subscription),
             "item_url": site + reverse("subscriptions:detail", args=[subscription.pk]),
             "guide_url": site + reverse("subscriptions:cancel_guide", args=[subscription.pk]),

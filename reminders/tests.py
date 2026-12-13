@@ -248,6 +248,81 @@ class NewTrialEmailTests(ReminderTestCase):
                 "Your Internet subscription was deleted (LeakGuard)",
             ],
         )
+
+    def decide(self, state, now):
+        pk = Subscription.objects.get().pk
+        return self.post(f"/subscriptions/{pk}/state/", {"state": state}, now)
+
+    def test_cancelled_and_not_using_send_a_confirmation_at_once(self):
+        for state, label in (("cancelled", "cancelled"), ("ended", "not using")):
+            with self.subTest(state=state):
+                Subscription.objects.all().delete()
+                self.add("sita@example.com", "Gym app", ktm(9, 10))
+                mail.outbox.clear()
+                page = self.decide(state, ktm(2, 11))
+                self.assertContains(
+                    page, f"marked as {label}. We emailed a confirmation to sita@example.com"
+                )
+                (message,) = mail.outbox  # no worker has run
+                self.assertEqual(message.to, ["sita@example.com"])
+                self.assertEqual(
+                    message.subject, f"Your Gym app trial is marked as {label} (LeakGuard)"
+                )
+                for body in (message.body, message.alternatives[0][0]):
+                    self.assertIn(f"You marked your Gym app trial as {label}", body)
+                    self.assertIn("LeakGuard cannot cancel it with Gym app for you.", body)
+                    self.assertIn("Monday 9 March", body)
+                self.run_worker(ktm(9, 8, 1))  # the old reminders stay stopped
+                self.assertEqual(len(mail.outbox), 1)
+
+    def test_same_decision_twice_sends_one_email_and_keeping_sends_none(self):
+        self.add("sita@example.com", "Gym app", ktm(9, 10))
+        mail.outbox.clear()
+        self.decide("cancelled", ktm(2, 11))
+        self.decide("cancelled", ktm(2, 12))
+        self.assertEqual(len(mail.outbox), 1)
+        self.decide("kept", ktm(2, 13))
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_deciding_after_the_trial_ended_still_sends_but_does_not_warn(self):
+        self.add("sita@example.com", "Gym app", ktm(9, 10))
+        mail.outbox.clear()
+        self.decide("ended", ktm(10, 9))
+        (message,) = mail.outbox
+        for body in (message.body, message.alternatives[0][0]):
+            self.assertNotIn("charged", body)
+
+    def test_cancelled_email_is_tried_again_unless_the_user_keeps_the_item(self):
+        for state, emails in ((None, 1), ("kept", 0)):
+            with self.subTest(then=state):
+                Subscription.objects.all().delete()
+                self.add("sita@example.com", "Gym app", ktm(9, 10))
+                mail.outbox.clear()
+                with patch(SEND, side_effect=OSError("offline")):
+                    page = self.decide("cancelled", ktm(2, 11))
+                self.assertContains(page, "did not go out yet")
+                if state:
+                    self.decide(state, ktm(2, 11))
+                self.run_worker(ktm(2, 11, 1))
+                self.assertEqual(len(mail.outbox), emails)
+
+    def test_cancelling_a_muted_item_sends_nothing(self):
+        self.add("sita@example.com", "Gym app", ktm(9, 10))
+        mail.outbox.clear()
+        Subscription.objects.update(mute_reminders=True)
+        self.decide("cancelled", ktm(2, 11))
+        self.assertEqual(mail.outbox, [])
+
+    def test_cancelling_a_regular_subscription_sends_a_confirmation(self):
+        self.client.force_login(self.user)
+        self.regular(date(2026, 3, 20))
+        self.decide("cancelled", ktm(2, 11))
+        (message,) = mail.outbox
+        self.assertEqual(
+            message.subject, "Your Internet subscription is marked as cancelled (LeakGuard)"
+        )
+        self.assertIn("Friday 20 March", message.body)
+
     def test_not_sent_when_the_user_turned_reminders_off(self):
         self.change_settings(email_enabled=False)
         page = self.add("sita@example.com", "Gym app", ktm(9, 10))
@@ -743,7 +818,7 @@ class SubscriptionPageTests(ReminderTestCase):
         _, response = self.add()
         self.assertEqual(len(self.scheduled()), 3)
         self.assertContains(response, "We will email sita@example.com on")
-        for words in ("3 days before", "1 day before", "final day"):
+        for words in ("3 days before", "1 day before", "Final day"):
             self.assertContains(response, words)
 
     def test_editing_moves_them(self):

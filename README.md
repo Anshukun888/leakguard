@@ -71,6 +71,7 @@ Every person gets the emails for their own trials, at the email they log in with
 |---|---|
 | As soon as a trial or subscription is added, even if the worker is closed | "Added", with the dates of the next emails |
 | As soon as the date or time of an item is changed | "Changed", with the new dates |
+| As soon as an item is marked as cancelled or not using | "Cancelled" or "Not using", with a reminder to cancel it with the service too |
 | As soon as an item is deleted | "Deleted", with a warning that this does not cancel it with the service |
 | 3 days before, 1 day before and on the final day, at 8:00 AM | Reminder with the price and the cancel guide |
 | 3 days before a regular subscription renews | Renewal reminder |
@@ -215,4 +216,4 @@ With `DEBUG=False`, run `python manage.py collectstatic --noinput` first, and ag
 | `adminpanel/` | The `/manage/` pages and the audit log. `services.py` holds the actions, `analytics.py` the numbers and charts, `demo_history.py` the made-up year, `pages.py` the shared list, form and confirm pages, `audit.py` writes the log |
 | `feedback/` | Feedback form and CSV export |
 | `templates/` | HTML pages and emails |
-| `static/` | CSS, fonts and Bootstrap, all stored locally |
+| `static/` | CSS, fonts, icons, logos and Chart.js, all stored locally |

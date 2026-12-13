@@ -4,6 +4,6 @@
 <form method="post" action="{% url 'accounts:google_start' %}">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
-  <button class="btn btn-outline-primary lg-google w-100" type="submit"><img src="{% static 'img/google.svg' %}" width="20" height="20" alt="">Continue with Google</button>
+  <button class="lg-btn lg-btn-secondary lg-btn-lg lg-google" type="submit"><img src="{% static 'img/google.svg' %}" width="20" height="20" alt="">Continue with Google</button>
 </form>
 {% endif %}

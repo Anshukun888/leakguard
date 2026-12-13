@@ -1,3 +1,1 @@
-<p><span class="lg-status {% if worker.running %}lg-status-running{% else %}lg-status-stopped{% endif %}">{{ worker.text }}</span></p>
-{% if not worker.running %}<p>To start the worker, open <code>start.bat</code>, or run <code>python manage.py send_reminders</code> in a terminal.</p>{% endif %}
-{% if worker.error %}<p><strong>Last problem:</strong> {{ worker.error }}</p>{% endif %}
+<span class="lg-pill {% if worker.running %}lg-is-safe lg-pill-live{% else %}lg-is-due{% endif %}" data-worker="{% url 'adminpanel:worker' %}">{{ worker.pill }}</span>

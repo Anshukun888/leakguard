@@ -1,16 +1,41 @@
-{% extends "base.html" %}
-{# Every /manage/ page: the menu on the left, the page next to it. On phones the menu folds in. #}
-{% load admin_menu static %}
+{% extends "layout.html" %}
+{# Every /manage/ page: the dark menu on the left, the title and the search at the top. #}
+{% load admin_menu static ui %}
 
-{% block head %}<link rel="stylesheet" href="{% static 'css/admin.css' %}">{% endblock %}
-{% block body_attrs %} class="lg-admin-body"{% endblock %}
+{% block title %}{% block heading_title %}{{ heading }}{% endblock %} - LeakGuard admin{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/admin.css' %}">{% endblock %}
+{% block scripts %}<script src="{% static 'js/admin.js' %}" defer></script><script src="{% static 'js/service-preview.js' %}" defer></script>{% block more_scripts %}{% endblock %}{% endblock %}
 
-{% block content %}
+{% block body %}
 <div class="lg-admin">
-  <div class="lg-admin-side">
-    <button class="btn btn-outline-primary d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#admin-menu" aria-controls="admin-menu" aria-expanded="false">Admin menu</button>
-    <nav class="collapse d-lg-block lg-admin-menu" id="admin-menu" aria-label="Admin">{% admin_menu %}</nav>
+  <nav class="lg-side lg-dark" id="admin-menu" aria-label="Admin" popover>
+    <a class="lg-brand" href="{% url 'adminpanel:analytics' %}">{% include "components/brand.html" %}</a>
+    {% admin_menu %}
+    <form class="lg-side-out" method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="lg-side-link" type="submit">{% icon "log-out" %}Log out</button></form>
+  </nav>
+  <div class="lg-admin-main">
+    <header class="lg-top">
+      <button class="lg-btn lg-btn-ghost lg-btn-icon lg-top-menu" type="button" popovertarget="admin-menu" aria-label="Menu">{% icon "menu" %}</button>
+      <h1 class="lg-top-title">{% block heading %}{{ heading }}{% endblock %}</h1>
+      <form class="lg-top-search" action="{% url 'adminpanel:search' %}" role="search">
+        <div class="lg-input-wrap"><span class="lg-input-lead">{% icon "search" %}</span><input class="lg-input" type="search" name="q" value="{{ q }}" placeholder="Find a user or service" aria-label="Find a user by email or a service by name" autocomplete="off" data-slash><span class="lg-input-end" aria-hidden="true"><kbd class="lg-key">/</kbd></span></div>
+        <div class="lg-top-found" id="found" hidden></div>
+      </form>
+      <div class="lg-top-end">
+        {% block top_end %}{% endblock %}
+        <button class="lg-top-user" type="button" popovertarget="admin-user" aria-label="Your account"><span class="lg-avatar" aria-hidden="true">{{ user.first_name|default:user.email|slice:":1"|upper }}</span></button>
+      </div>
+    </header>
+    <main class="lg-admin-page" id="content" tabindex="-1">{% block page %}{% endblock %}</main>
   </div>
-  <div class="lg-admin-page">{% block page %}{% endblock %}</div>
 </div>
+<div class="lg-pop lg-menu" id="admin-user" popover>
+  <p class="lg-menu-note">You are logged in as<br><strong>{{ user.email }}</strong></p>
+  <a class="lg-menu-item" href="{% url 'adminpanel:settings' %}">{% icon "settings" %}Settings</a>
+  <a class="lg-menu-item" href="{% url 'adminpanel:audit' %}">{% icon "history" %}Audit log</a>
+  <div class="lg-menu-line"></div>
+  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="lg-menu-item" type="submit">{% icon "log-out" %}Log out</button></form>
+</div>
+{# admin.js opens every <a data-panel> in here. #}
+<dialog class="lg-dialog" id="panel" aria-labelledby="panel-title"></dialog>
 {% endblock %}

@@ -1,58 +1,60 @@
 {% extends "adminpanel/base.html" %}
+{% load ui %}
 
-{% block title %}Reminder health - LeakGuard admin{% endblock %}
+{% block heading_title %}Reminders{% endblock %}
+{% block heading %}Reminders{% endblock %}
 
 {% block page %}
-<div class="lg-admin-head">
-  <h1>Reminder health</h1>
-  <form method="post" action="{% url 'adminpanel:send_now' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Send due reminders now</button></form>
-</div>
-<section class="lg-admin-panel">
-  <h2>Email worker</h2>
-{% include "adminpanel/_worker.html" %}
-</section>
+<div class="lg-stack">
+  <section class="lg-panel">
+    <div class="lg-panel-head"><h2 class="lg-panel-title">Email worker</h2>{% include "adminpanel/_worker.html" %}</div>
+    <div class="lg-panel-body lg-worker">
+      <div>
+        {% if worker.running %}<p>It looks for due reminders all the time. You do not need to do anything.</p>
+        {% else %}<p>{{ worker.text }}. No reminders go out until it runs. To start it, open <code>start.bat</code>, or run <code>python manage.py send_reminders</code> in a terminal.</p>{% endif %}
+        {% if worker.error %}<p class="lg-error">{% icon "circle-alert" %}Last problem: {{ worker.error }}</p>{% endif %}
+      </div>
+      <form method="post" action="{% url 'adminpanel:send_now' %}">{% csrf_token %}<button class="lg-btn lg-btn-secondary" type="submit">{% icon "send" %}Send due reminders now</button></form>
+    </div>
+  </section>
 
-<section class="lg-section">
-  <h2>All reminders by status</h2>
-  <dl class="lg-stats lg-admin-panel">
-    {% for value, label, number in counts %}<div><dt><span class="lg-status lg-status-{{ value }}">{{ label }}</span></dt><dd>{{ number }}</dd></div>{% endfor %}
-  </dl>
-</section>
+  <section>
+    <h2 class="lg-hide">All reminders by status</h2>
+    <dl class="lg-kpis lg-counts">
+      {% for value, label, number in counts %}<div class="lg-kpi"><dt class="lg-kpi-label">{{ label }}</dt><dd class="lg-kpi-value">{{ number }}</dd></div>{% endfor %}
+    </dl>
+  </section>
 
-<section class="lg-section">
-  <div class="lg-admin-head">
-    <h2>Failed reminders</h2>
-    {% if retry_count %}<form method="post" action="{% url 'adminpanel:retry_all' %}">{% csrf_token %}<button class="btn btn-outline-primary" type="submit">Retry all failed</button></form>{% endif %}
-  </div>
-  {% if failed_reminders %}
-  <div class="table-responsive" tabindex="0" role="region" aria-label="Failed reminders">
-    <table class="table lg-table">
-      <thead><tr><th scope="col">No.</th><th scope="col">Action</th><th scope="col">Type</th><th scope="col">Was due</th><th scope="col">Error</th></tr></thead>
+  <section class="lg-panel">
+    <div class="lg-panel-head"><div><h2 class="lg-panel-title">Failed reminders</h2>{% if failed_reminders %}<p class="lg-help">"Too late" means the trial has ended or the charge has happened, so the email would not help.</p>{% endif %}</div>{% if retry_count %}<form method="post" action="{% url 'adminpanel:retry_all' %}">{% csrf_token %}<button class="lg-btn lg-btn-primary" type="submit">{% icon "refresh-cw" %}Retry all failed</button></form>{% endif %}</div>
+    {% if failed_reminders %}
+    <div class="lg-table-scroll" tabindex="0" role="region" aria-label="Failed reminders">
+    <table class="lg-table">
+      <thead><tr><th scope="col">No.</th><th scope="col">Type</th><th scope="col">Was due</th><th scope="col">Error</th><th scope="col"><span class="lg-hide">Actions</span></th></tr></thead>
       <tbody>
         {% for reminder in failed_reminders %}
         <tr>
           <td>{{ reminder.pk }}</td>
-          <td class="text-nowrap">{% if reminder.can_retry %}<form method="post" action="{% url 'adminpanel:retry' reminder.pk %}">{% csrf_token %}<button class="btn btn-outline-primary" type="submit" aria-label="Retry reminder {{ reminder.pk }}">Retry</button></form>{% else %}Too late{% endif %}</td>
-          <td class="text-nowrap">{{ reminder.type|capfirst }}</td>
-          <td class="text-nowrap">{{ reminder.time|date:"D j M, g:i A" }}</td>
+          <td>{{ reminder.type|capfirst }}</td>
+          <td>{{ reminder.time|date:"D j M, g:i A" }}</td>
           <td class="lg-error-text">{{ reminder.error|default:"No error text" }}</td>
+          <td class="lg-table-end">{% if reminder.can_retry %}<form method="post" action="{% url 'adminpanel:retry' reminder.pk %}">{% csrf_token %}<button class="lg-btn lg-btn-secondary lg-btn-sm" type="submit" aria-label="Retry reminder {{ reminder.pk }}">Retry</button></form>{% else %}<span class="lg-muted">Too late</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  {% if failed_total > failed_reminders|length %}<p class="lg-small lg-muted">Showing the latest {{ failed_reminders|length }} of {{ failed_total }}.</p>{% endif %}
-  <p class="lg-small lg-muted">"Too late" means the trial has ended or the charge has happened, so the email would not help.</p>
-  {% else %}
-  <p>No failed reminders. Everything was delivered.</p>
-  {% endif %}
-</section>
+    {% if failed_total > failed_reminders|length %}<p class="lg-pages">The latest {{ failed_reminders|length }} of {{ failed_total }}.</p>{% endif %}
+    {% else %}
+    <p class="lg-panel-body lg-all-good">{% icon "circle-check" %}No failed reminders. Everything was delivered.</p>
+    {% endif %}
+  </section>
 
-<section class="lg-section">
-    <h2>Next 10 reminders</h2>
+  <section class="lg-panel">
+    <div class="lg-panel-head"><h2 class="lg-panel-title">Next 10 reminders</h2></div>
     {% if next_reminders %}
-    <div class="table-responsive" tabindex="0" role="region" aria-label="Next 10 reminders">
-    <table class="table lg-table">
+    <div class="lg-table-scroll" tabindex="0" role="region" aria-label="Next 10 reminders">
+    <table class="lg-table">
       <thead><tr><th scope="col">Service</th><th scope="col">Time</th></tr></thead>
       <tbody>
         {% for reminder in next_reminders %}
@@ -60,9 +62,10 @@
         {% endfor %}
       </tbody>
     </table>
-    </div>
+  </div>
     {% else %}
-    <p>No reminders are waiting. They appear here when someone adds a trial.</p>
+    <p class="lg-panel-body lg-muted">No reminders are waiting. They appear here when someone adds a trial.</p>
     {% endif %}
-</section>
+  </section>
+</div>
 {% endblock %}

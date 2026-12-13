@@ -1,8 +1,20 @@
-{# The filter form above a list. Needs "form" and "filters" from list_page(). #}
-<form method="get" novalidate class="lg-filters">
-  {% include "core/_form_fields.html" %}
-  <div class="lg-actions">
-    <button class="btn btn-outline-primary" type="submit">Filter</button>
-    {% if filters %}<a class="btn btn-outline-primary" href="{{ request.path }}">Clear</a>{% endif %}
-  </div>
-</form>
+{% load ui %}{# The filters above a list. Needs "form" and "filters" from list_page(). #}
+<div class="lg-toolbar">
+  {% if form.inputs %}
+  <form class="lg-filters" method="get" novalidate data-auto>
+    {% for name, value in form.kept %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    {% for field in form.inputs %}
+    <div class="lg-filter{% if field.name == 'q' %} lg-filter-search{% endif %}">
+      <label class="{% if form.has_dates %}lg-label{% else %}lg-hide{% endif %}" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      <div class="lg-input-wrap">{% if field.name == "q" %}<span class="lg-input-lead">{% icon "search" %}</span>{% endif %}{{ field }}{% if field.widget_type == "select" %}<span class="lg-input-end">{% icon "chevron-down" %}</span>{% endif %}</div>
+      {% include "core/_field_notes.html" %}
+    </div>
+    {% endfor %}
+    <button class="lg-btn lg-btn-secondary" type="submit">Apply</button>
+  </form>
+  {% endif %}
+  {% for name, options in form.chips %}
+  <div class="lg-chips" role="group" aria-label="{{ name }}">{% for option in options %}<a class="lg-chip" href="?{{ option.query }}"{% if option.on %} aria-current="true"{% endif %}>{{ option.text }}</a>{% endfor %}</div>
+  {% endfor %}
+  {% if filters %}<a class="lg-btn lg-btn-ghost lg-btn-sm" href="{{ request.path }}">{% icon "x" %}Clear</a>{% endif %}
+</div>

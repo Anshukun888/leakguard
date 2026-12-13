@@ -1,18 +1,17 @@
-{% extends "adminpanel/base.html" %}
-{# Any add or edit page. form_page() in pages.py fills it in. #}
-
-{% block title %}{{ heading }} - LeakGuard admin{% endblock %}
+{% extends frame %}
+{# Any add or edit form. form_page() in pages.py fills it in. #}
 
 {% block page %}
-<h1 class="text-break">{{ heading }}</h1>
-{% block preview %}{% endblock %}
-<form method="post" novalidate class="lg-admin-form"{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}>
-  {% csrf_token %}
-  {% include "core/_form_fields.html" %}
-  <div class="lg-actions">
-    <button class="btn btn-primary" type="submit">{{ button }}</button>
-    {% if not hide_back %}<a class="btn btn-outline-primary" href="{{ back }}">Go back</a>{% endif %}
-  </div>
-</form>
-{% if delete_url %}<p class="lg-section"><a href="{% url delete_url form.instance.pk %}">{{ delete_button }}</a></p>{% endif %}
+<div class="lg-form-card">
+  {% block preview %}{% endblock %}
+  <form class="lg-form" method="post" action="{{ request.get_full_path }}" novalidate data-panel-form{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}>
+    {% csrf_token %}
+    {% include "core/_form_fields.html" %}
+    <div class="lg-form-end">
+      {% if delete_url %}<a class="lg-btn lg-btn-ghost lg-btn-warn" href="{% url delete_url form.instance.pk %}" data-panel="small">{{ delete_button }}</a>{% endif %}
+      {% if not hide_back %}<a class="lg-btn lg-btn-secondary" href="{{ back }}" data-close>Go back</a>{% endif %}
+      <button class="lg-btn lg-btn-primary" type="submit">{{ button }}</button>
+    </div>
+  </form>
+</div>
 {% endblock %}

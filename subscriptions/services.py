@@ -61,14 +61,15 @@ def send_notice(subscription, notice):
     database must not be locked while we wait.
     """
     deleted = notice == Reminder.Type.DELETED
+    is_over = deleted or notice == Reminder.Type.STOPPED
     settings = settings_for(subscription.user)
     if not settings.email_enabled or subscription.mute_reminders:
         return ""
-    if not subscription.is_tracked and not deleted:
+    if not subscription.is_tracked and not is_over:
         return ""
     reminder = add_notice(subscription, notice)
     if sending.send_due_reminders(lambda line: None, is_worker=False, only=reminder.pk):
-        what = "a confirmation" if deleted else "the reminder dates"
+        what = "a confirmation" if is_over else "the reminder dates"
         return f" We emailed {what} to {settings.address}."
     if deleted:
         return f" The email to {settings.address} could not be sent."
@@ -90,9 +91,9 @@ def set_muted(subscription, muted):
 
 @transaction.atomic
 def mark_state(subscription, state):
-    """Record what the user decided. Choosing the same state again changes nothing."""
+    """Record what the user decided. Returns False if they had already chosen this state."""
     if subscription.state == state and not subscription.needs_answer:
-        return
+        return False
     now = timezone.now()
     subscription.state = state
     subscription.decision_at = now
@@ -102,3 +103,4 @@ def mark_state(subscription, state):
     subscription.save()
     # This stops the old reminders. A kept item also gets a renewal reminder.
     schedule_reminders(subscription)
+    return True

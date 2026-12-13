@@ -1,0 +1,9 @@
+{% load money %}
+{# The dark half of the log in and sign up pages. "line" holds made-up trials, see core/landing.py. #}
+<aside class="lg-auth-brand lg-dark" aria-hidden="true">
+  <div>
+    <p class="lg-type-32">Know the day, the hour and the amount before a trial charges you.</p>
+    {% if line.flags %}<div class="lg-auth-line">{% include "components/deadline.html" with still=True %}</div>{% endif %}
+  </div>
+  <p class="lg-muted">No bank connection. You type in the date and the price yourself.</p>
+</aside>

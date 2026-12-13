@@ -1,41 +1,40 @@
 {% extends "adminpanel/base.html" %}
+{% load ui %}
 
-{% block title %}Feedback - LeakGuard admin{% endblock %}
+{% block heading_title %}Feedback{% endblock %}
+{% block heading %}Feedback{% endblock %}
 
 {% block page %}
-<div class="lg-admin-head">
-  <h1>Feedback</h1>
-  <a class="btn btn-outline-primary" href="{% url 'feedback:export' %}">Export CSV</a>
-</div>
-{% if stats.total %}<p>Average rating <strong>{{ stats.average|floatformat:1 }} of 5</strong>, from {{ stats.total }} answer{{ stats.total|pluralize }}.</p>{% endif %}
-{% include "adminpanel/_filters.html" %}
-
-{% if rows %}
-<div class="table-responsive" tabindex="0" role="region" aria-label="Feedback">
-  <table class="table lg-table">
-    <thead><tr><th scope="col">Rating</th><th scope="col">Message</th><th scope="col">Status</th><th scope="col">Date</th><th scope="col">Action</th></tr></thead>
-    <tbody>
-      {% for item in rows %}
-      <tr>
-        <td class="text-nowrap">{{ item.rating }} of 5</td>
-        <td class="lg-admin-message">{{ item.message|linebreaksbr }}</td>
-        <td>{% if item.is_reviewed %}<span class="lg-status lg-status-running">Reviewed</span>{% else %}<span class="lg-status">New</span>{% endif %}</td>
-        <td class="text-nowrap">{{ item.created_at|date:"j M Y" }}</td>
-        <td>
-          <div class="d-flex gap-2">
-            {% if not item.is_reviewed %}<form method="post" action="{% url 'adminpanel:feedback_review' item.pk %}">{% csrf_token %}<button class="btn btn-outline-primary text-nowrap" type="submit" aria-label="Mark reviewed: feedback {{ item.pk }}">Mark reviewed</button></form>{% endif %}
-            <a class="btn btn-outline-primary" href="{% url 'adminpanel:feedback_delete' item.pk %}" aria-label="Delete feedback {{ item.pk }}">Delete</a>
-          </div>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% include "adminpanel/_pages.html" %}
-{% elif filters %}
-<p>No feedback has this rating. Clear the filter to see the rest.</p>
-{% else %}
-<p>No feedback yet. People send it with the "Give feedback" link at the bottom of each page.</p>
-{% endif %}
+<section class="lg-panel" data-bulk>
+  <div class="lg-bar">{% include "adminpanel/_filters.html" %}{% if stats.total %}<p class="lg-rating"><strong>{{ stats.average|floatformat:1 }} of 5</strong> from {{ stats.total }} answer{{ stats.total|pluralize }}</p>{% endif %}<a class="lg-btn lg-btn-secondary" href="{% url 'feedback:export' %}">{% icon "download" %}Export CSV</a></div>
+  {% if rows %}
+  <form class="lg-bulk" id="bulk" method="post" action="{% url 'adminpanel:feedback_review_all' %}">{% csrf_token %}<span data-count>Selected rows</span><button class="lg-btn lg-btn-primary lg-btn-sm" type="submit">Mark reviewed</button></form>
+  <div class="lg-table-scroll" tabindex="0" role="region" aria-label="Feedback">
+    <table class="lg-table">
+      <thead><tr><th scope="col" class="lg-table-tick"><input class="lg-check" type="checkbox" data-all aria-label="Select all rows"></th><th scope="col">Rating</th><th scope="col">Message</th><th scope="col">Status</th><th scope="col">Date</th><th scope="col"><span class="lg-hide">Actions</span></th></tr></thead>
+      <tbody>
+        {% for item in rows %}
+        <tr>
+          <td class="lg-table-tick"><input class="lg-check" type="checkbox" name="pk" value="{{ item.pk }}" form="bulk" aria-label="Select feedback {{ item.pk }}"></td>
+          <td>{{ item.rating }} of 5</td>
+          <td class="lg-message">{{ item.message|linebreaksbr }}</td>
+          <td><span class="lg-pill {% if item.is_reviewed %}lg-is-quiet{% else %}lg-is-soon{% endif %}">{% if item.is_reviewed %}Reviewed{% else %}New{% endif %}</span></td>
+          <td>{{ item.created_at|date:"j M Y" }}</td>
+          <td class="lg-table-end"><button class="lg-btn lg-btn-ghost lg-btn-sm lg-btn-icon" type="button" popovertarget="row-{{ item.pk }}" aria-label="Actions for feedback {{ item.pk }}">{% icon "ellipsis" %}</button>
+            <div class="lg-pop lg-menu" id="row-{{ item.pk }}" popover>
+              {% if not item.is_reviewed %}<form method="post" action="{% url 'adminpanel:feedback_review' item.pk %}">{% csrf_token %}<button class="lg-menu-item" type="submit">{% icon "check" %}Mark reviewed</button></form>{% endif %}
+              <a class="lg-menu-item lg-menu-danger" href="{% url 'adminpanel:feedback_delete' item.pk %}" data-panel="small">{% icon "trash-2" %}Delete</a>
+            </div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "adminpanel/_pages.html" %}
+  {% elif filters %}
+  {% include "adminpanel/_empty.html" with title="No feedback has this rating." text="Clear the filter to see the rest." %}
+  {% else %}
+  {% include "adminpanel/_empty.html" with title="No feedback yet." text="People send it from the menu under their name." %}
+  {% endif %}
+</section>
 {% endblock %}

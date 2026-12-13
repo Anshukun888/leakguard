@@ -1,0 +1,5 @@
+{% load ui %}{# A form or a question without the page around it, for the dialog in base.html. #}
+<div data-panel-body>
+  <div class="lg-drawer-head"><h2 id="panel-title">{% block heading %}{{ heading }}{% endblock %}</h2><button class="lg-btn lg-btn-ghost lg-btn-icon lg-btn-sm" type="button" data-close aria-label="Close">{% icon "x" %}</button></div>
+  {% block page %}{% endblock %}
+</div>
