@@ -23,7 +23,7 @@
           <li class="nav-item"><a class="nav-link" href="{% url 'reminders:settings' %}"{% if page == 'reminders:settings' %} aria-current="page"{% endif %}>Settings</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'accounts:profile' %}"{% if page == 'accounts:profile' %} aria-current="page"{% endif %}>Profile</a></li>
           {% if user.is_staff %}
-          <li class="nav-item"><a class="nav-link" href="{% url 'core:styleguide' %}"{% if page == 'core:styleguide' %} aria-current="page"{% endif %}>Style guide</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'adminpanel:overview' %}"{% if request.resolver_match.app_name == 'adminpanel' %} aria-current="page"{% endif %}>Manage</a></li>
           {% endif %}
           <li class="nav-item ms-md-2">
             <form method="post" action="{% url 'accounts:logout' %}">
@@ -51,6 +51,7 @@
   <footer class="lg-footer lg-small">
     <div class="container">
       <p class="mb-1">LeakGuard never connects to your bank. <a href="{% url 'core:privacy' %}">Read the privacy note</a></p>
+      {% if user.is_authenticated %}<p class="mb-1"><a href="{% url 'feedback:form' %}">Give feedback</a></p>{% endif %}
       <p class="mb-0 lg-muted">Service names and logos belong to their owners. LeakGuard is a student project and is not linked to them.</p>
     </div>
   </footer>

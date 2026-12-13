@@ -40,13 +40,15 @@ LOGIN_MISSING = (
 # --- One pass over the due reminders -----------------------------------------
 
 
-def send_due_reminders(write):
+def send_due_reminders(write, is_worker=True):
     """Send everything that is due and return how many emails were sent.
 
     `write` prints one line. It is called once per sent email, and once for a
-    new problem with the Gmail login.
+    new problem with the Gmail login. The admin button passes is_worker=False,
+    so pressing it does not make a stopped worker look alive.
     """
-    save_heartbeat(last_check_at=timezone.now(), last_sent_count=0)
+    if is_worker:
+        save_heartbeat(last_check_at=timezone.now(), last_sent_count=0)
     release_stuck()
 
     sent = 0
@@ -81,7 +83,9 @@ def send_due_reminders(write):
         else:
             record_success(reminder, subject, address)
             sent += 1
-            save_heartbeat(last_check_at=timezone.now(), last_sent_count=sent, last_error="")
+            save_heartbeat(last_error="")
+            if is_worker:
+                save_heartbeat(last_check_at=timezone.now(), last_sent_count=sent)
             write(f"Sent {reminder.type} reminder to {address}")
     catch_up_renewals()  # last, so reminders for the old date were handled first
     return sent

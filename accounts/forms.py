@@ -30,7 +30,14 @@ class LoginForm(BootstrapFormMixin, AuthenticationForm):
     error_messages = {
         "invalid_login": "The email or password is wrong. Check both and try again.",
         "inactive": "This account is turned off. Contact the LeakGuard admin.",
+        "suspended": "This account is suspended. Contact the LeakGuard admin.",
     }
+
+    def confirm_login_allowed(self, user):
+        """Django calls this after the password was correct."""
+        super().confirm_login_allowed(user)
+        if user.is_suspended:
+            raise forms.ValidationError(self.error_messages["suspended"], code="suspended")
 
 
 class ProfileForm(LowercaseEmailMixin, BootstrapFormMixin, forms.ModelForm):

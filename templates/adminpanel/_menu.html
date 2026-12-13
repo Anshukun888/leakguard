@@ -1,0 +1,8 @@
+{# The links at the top of every /manage/ page. #}
+{% with page=request.resolver_match.url_name %}
+<nav class="lg-actions mb-4" aria-label="Manage">
+  <a class="btn btn-outline-primary" href="{% url 'adminpanel:overview' %}"{% if page == 'overview' %} aria-current="page"{% endif %}>Overview</a>
+  <a class="btn btn-outline-primary" href="{% url 'adminpanel:emails' %}"{% if page == 'emails' %} aria-current="page"{% endif %}>Email log</a>
+  <a class="btn btn-outline-primary" href="{% url 'adminpanel:users' %}"{% if page == 'users' %} aria-current="page"{% endif %}>Users</a>
+</nav>
+{% endwith %}

@@ -62,6 +62,7 @@
   --bs-body-bg: var(--lg-paper);
   --bs-secondary-color: var(--lg-muted);
   --bs-heading-color: var(--lg-ink);
+  --bs-code-color: var(--lg-ink);
   --bs-border-color: var(--lg-rule);
   --bs-border-radius: var(--lg-radius-control);
   --bs-border-radius-lg: var(--lg-radius-panel);
@@ -281,6 +282,26 @@ main { flex: 1; padding-block: var(--lg-space-5); }
 .lg-line-date { height: 44px; border-top: 2px solid var(--lg-ink); padding-top: 12px; color: var(--lg-muted); }
 .lg-line-charge .lg-line-date { border-top: 6px solid var(--lg-urgency); padding-top: var(--lg-space-2); color: var(--lg-ink); font-weight: 700; }
 .lg-line-day:first-child .lg-line-date { color: var(--lg-ink); font-weight: 700; }
+
+/* Admin tables. On narrow screens the table scrolls sideways inside .table-responsive. */
+.lg-table { --bs-table-bg: transparent; --bs-table-color: var(--lg-ink); font-size: var(--lg-text-small); font-variant-numeric: tabular-nums; border-top: 1px solid var(--lg-rule); }
+.lg-table th { white-space: nowrap; }
+.lg-table td { vertical-align: middle; }
+.lg-error-text { min-width: 16rem; overflow-wrap: anywhere; }
+.lg-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--lg-space-3); margin: 0; }
+.lg-stats dt { font-weight: 400; font-size: var(--lg-text-small); color: var(--lg-muted); }
+.lg-stats dd { margin: 0; font-size: var(--lg-text-card); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.lg-filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 var(--lg-space-3); }
+.lg-filters .lg-field { flex: 0 1 14rem; margin-bottom: var(--lg-space-3); }
+/* Lines the buttons up with the inputs, which have a label above them. */
+.lg-filters .lg-actions { padding-top: 28px; margin-bottom: var(--lg-space-3); }
+
+/* A status is always a word. The dot is an extra signal. */
+.lg-status { white-space: nowrap; }
+.lg-status::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--lg-space-2); border-radius: 50%; background: var(--lg-muted); }
+.lg-status-sent::before, .lg-status-running::before { background: var(--lg-safe); }
+.lg-status-failed::before, .lg-status-stopped::before { background: var(--lg-due); }
 
 /* Style guide swatches */
 .lg-swatch { width: 40px; height: 40px; flex: none; border: 1px solid var(--lg-muted); border-radius: var(--lg-radius-control); }

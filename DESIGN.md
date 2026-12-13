@@ -116,4 +116,6 @@ Open it at 360 px and 1280 px wide. Ask: does it use only the D2 colours and D3 
 - **Service tile** (`.lg-tile` in `.lg-tiles`): logo and name, 1px rule border, 2 columns on phones and 4 from 768px. The chosen tile gets a 2px ink border.
 - **Service logo** (`{% service_logo service %}`): the logo file, or a circle in the brand colour with the first letter. These are the only brand colours allowed.
 - **Category filter**: `.btn-outline-primary` with `aria-pressed`. The pressed one is filled ink.
+- **Admin table** (`.lg-table` in `.table-responsive`): small text, rule lines, no fill. It scrolls sideways on phones.
+- **Status** (`.lg-status` + `-sent`, `-running`, `-failed` or `-stopped`): a word with a small dot. Safe green means it works, due red means it needs attention, any other status is grey.
 - **Focus**: 2px ink outline, 2px offset, on every interactive element.

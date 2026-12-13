@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Give feedback - LeakGuard{% endblock %}
+
+{% block content %}
+<div class="lg-narrow">
+  <h1>Give feedback</h1>
+  <p>The LeakGuard team reads this and can see your email address.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "core/_form_fields.html" %}
+    <button class="btn btn-primary" type="submit">Send feedback</button>
+  </form>
+</div>
+{% endblock %}

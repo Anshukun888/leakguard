@@ -1,9 +1,11 @@
 from django.contrib import admin
 
+from adminpanel.audit import AuditedAdminMixin
+
 from .models import EmailLog, Reminder, ReminderSettings, WorkerHeartbeat
 
 
-class ReadOnlyAdmin(admin.ModelAdmin):
+class ReadOnlyAdmin(AuditedAdminMixin, admin.ModelAdmin):
     """Staff can look but not edit. Deleting stays allowed, or staff could not delete a user."""
 
     def has_add_permission(self, request):
@@ -14,7 +16,7 @@ class ReadOnlyAdmin(admin.ModelAdmin):
 
 
 @admin.register(ReminderSettings)
-class ReminderSettingsAdmin(admin.ModelAdmin):
+class ReminderSettingsAdmin(AuditedAdminMixin, admin.ModelAdmin):
     list_display = ["user", "email_enabled", "send_time", "timezone"]
     list_select_related = ["user"]
     raw_id_fields = ["user"]
@@ -22,10 +24,11 @@ class ReminderSettingsAdmin(admin.ModelAdmin):
 
 @admin.register(Reminder)
 class ReminderAdmin(ReadOnlyAdmin):
-    list_display = ["id", "user", "type", "remind_at", "status", "attempts"]
+    list_display = ["id", "type", "remind_at", "status", "attempts"]
     list_filter = ["status", "type"]
-    list_select_related = ["user"]
-    exclude = ["subscription"]
+    # No user: /manage/ lists services by time, and the two together would tell
+    # staff who uses what.
+    exclude = ["subscription", "user", "dedupe_key"]
 
 
 @admin.register(EmailLog)

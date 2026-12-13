@@ -1,0 +1,8 @@
+{# Links to the other pages of a long list. Needs "page" and "filters" from get_page(). #}
+{% if page.paginator.num_pages > 1 %}
+<nav class="lg-actions align-items-center" aria-label="Pages">
+  {% if page.has_previous %}<a class="btn btn-outline-primary" href="?{% if filters %}{{ filters }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>{% endif %}
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-outline-primary" href="?{% if filters %}{{ filters }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}
+</nav>
+{% endif %}

@@ -127,6 +127,14 @@ def cancel_pending(subscription):
     subscription.reminders.filter(status=Status.PENDING).update(status=Status.CANCELLED)
 
 
+def retry_failed(reminder_id):
+    """Put a failed reminder back in the queue. False if it is not failed or it is too late."""
+    changed = Reminder.objects.filter(
+        pk=reminder_id, status=Status.FAILED, deadline_at__gt=timezone.now()
+    ).update(status=Status.PENDING, attempts=0, next_attempt_at=None, last_error="")
+    return changed == 1
+
+
 def reschedule_all(user):
     """Apply changed settings to everything the user is tracking."""
     items = Subscription.objects.filter(TRACKED, user=user)

@@ -101,6 +101,17 @@ class LoginTests(TestCase):
         self.assertContains(response, "The email or password is wrong")
         self.assertNotIn("_auth_user_id", self.client.session)
 
+    def test_suspended_user_cannot_log_in_and_is_told_why(self):
+        User.objects.update(is_suspended=True)
+        self.assertContains(self.log_in("sita@example.com"), "This account is suspended")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_suspending_ends_a_session_that_is_already_open(self):
+        self.log_in("sita@example.com")
+        self.assertEqual(self.client.get("/accounts/profile/").status_code, 200)
+        User.objects.update(is_suspended=True)
+        self.assertEqual(self.client.get("/accounts/profile/").status_code, 302)
+
     def test_logout_needs_post_and_ends_the_session(self):
         self.client.force_login(self.user)
         self.assertEqual(self.client.get("/accounts/logout/").status_code, 405)
