@@ -45,6 +45,20 @@ Open http://localhost:8000. Staff can also open `/manage/`, `/admin/` and `/styl
 python manage.py send_test_email --to someone@gmail.com
 ```
 
+## Set up "Continue with Google" (optional)
+
+Without this, people log in with an email and password and the Google button is hidden.
+
+1. Open https://console.cloud.google.com/auth/clients and create or select a project. Fill in the app name and your email if Google asks, and choose "External" users.
+2. Create a client of type "Web application".
+3. Under "Authorized redirect URIs", add `http://localhost:8000/accounts/google/callback/` exactly like this, with the last slash.
+4. Copy the client ID and the client secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`. Google shows the secret only once.
+5. Restart `runserver`.
+
+Open the site at `localhost`, not `127.0.0.1`, or add that address to the list in step 3 too. If Google says `redirect_uri_mismatch`, the address in step 3 is not exactly the same.
+
+If the email already has a LeakGuard account, the person enters its password once to connect Google. Sign up does not check who owns an email, so this keeps strangers out.
+
 ## Send reminders
 
 Reminders are sent by a second program. Keep it running in its own terminal, next to `runserver`:
@@ -73,7 +87,7 @@ Users send feedback from the link in the footer. Staff download it as a CSV file
 
 ## Demo day
 
-Fill in the four `DEMO_` lines in `.env` once. `DEMO_USER_EMAIL` receives both demo emails, so use an inbox you can show. `reset_demo` deletes all trials, reminders and email logs of the two demo accounts. It does not touch other accounts.
+Fill in the four `DEMO_` lines in `.env` once. `DEMO_USER_EMAIL` receives both demo emails, so use your own inbox and not the address that sends them. `reset_demo` deletes all trials, reminders and email logs of the two demo accounts. It does not touch other accounts.
 
 **The day before**
 
@@ -138,6 +152,7 @@ To add a logo, see `static/logos/README.md`.
 | `SITE_URL` | Start of the links in emails. Default `http://localhost:8000`. |
 | `EMAIL_HOST_USER` | Gmail address that sends the email. |
 | `EMAIL_HOST_PASSWORD` | Gmail app password. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Turn on "Continue with Google". Empty hides the button. |
 | `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_PASSWORD` | Staff account for the demo. |
 | `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD` | Normal account for the demo. Both demo emails go to this address. |
 
@@ -150,7 +165,7 @@ With `DEBUG=False`, run `python manage.py collectstatic --noinput` first, and ag
 | Folder | Contents |
 |---|---|
 | `leakguard/` | Settings and main URLs |
-| `accounts/` | User model, sign up, login, profile, account deletion |
+| `accounts/` | User model, sign up, login, profile, account deletion. `google.py` talks to Google for "Continue with Google" |
 | `core/` | Landing page, money format, privacy note, style guide, test email command, demo data (`demo.py`) |
 | `guides/` | Services, cancel guides and the service picker |
 | `subscriptions/` | Trials and regular subscriptions. `dashboard.py` collects the dashboard data, `quick_add.py` reads a typed line, `lifecycle.py` handles passed dates, keep and snooze, `ics.py` makes the calendar file |

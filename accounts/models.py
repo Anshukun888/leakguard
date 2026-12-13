@@ -35,6 +35,10 @@ class User(AbstractUser):
         },
     )
     is_suspended = models.BooleanField("suspended", default=False)
+    # Google's own number for the person. Unlike an email address, it never changes.
+    google_id = models.CharField(
+        max_length=255, unique=True, null=True, blank=True, editable=False
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     USERNAME_FIELD = "email"

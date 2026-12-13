@@ -134,6 +134,11 @@ DEMO_USER_EMAIL = os.getenv("DEMO_USER_EMAIL", "").strip()
 DEMO_USER_PASSWORD = os.getenv("DEMO_USER_PASSWORD", "")
 
 
+# "Continue with Google". The button is hidden while these are empty.
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+
+
 # Gmail SMTP. The password is a Gmail app password, not the account password.
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = "smtp.gmail.com"

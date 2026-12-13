@@ -5,6 +5,7 @@
 {% block content %}
 <div class="lg-narrow">
   <h1>Create your account</h1>
+  {% include "accounts/_google.html" %}
   <form method="post" novalidate>
     {% csrf_token %}
     {% include "core/_form_fields.html" %}

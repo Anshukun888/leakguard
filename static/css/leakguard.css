@@ -216,6 +216,8 @@ main { flex: 1; padding-block: var(--lg-space-5); }
 }
 .lg-actions { display: flex; flex-wrap: wrap; gap: var(--lg-space-2); }
 
+.lg-google { display: inline-flex; align-items: center; gap: var(--lg-space-2); }
+
 /* The pressed category and the current half of the trial switch are filled, like a primary button. */
 .btn-outline-primary[aria-pressed="true"],
 .btn-outline-primary[aria-current="page"] { --bs-btn-color: var(--lg-surface); --bs-btn-bg: var(--lg-ink); --bs-btn-hover-color: var(--lg-surface); --bs-btn-hover-bg: var(--lg-ink); }

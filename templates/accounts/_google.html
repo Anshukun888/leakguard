@@ -1,0 +1,9 @@
+{% load static %}
+{% if google_on %}
+<form method="post" action="{% url 'accounts:google_start' %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn btn-outline-primary lg-google" type="submit"><img src="{% static 'img/google.svg' %}" width="20" height="20" alt="">Continue with Google</button>
+</form>
+<p class="my-4">Or use your email and a password.</p>
+{% endif %}
