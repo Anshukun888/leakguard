@@ -41,12 +41,14 @@
   --lg-text-card: 1.25rem;
   --lg-text-page: 1.5rem;
   --lg-text-charge: 2.25rem;
+  --lg-text-hero: 3rem;
 
   --lg-space-1: 4px;
   --lg-space-2: 8px;
   --lg-space-3: 16px;
   --lg-space-4: 24px;
   --lg-space-5: 40px;
+  --lg-space-6: 72px;
 
   --lg-radius-control: 4px;
   --lg-radius-panel: 8px;
@@ -216,7 +218,10 @@ main { flex: 1; padding-block: var(--lg-space-5); }
 }
 .lg-actions { display: flex; flex-wrap: wrap; gap: var(--lg-space-2); }
 
-.lg-google { display: inline-flex; align-items: center; gap: var(--lg-space-2); }
+.lg-google { display: inline-flex; align-items: center; justify-content: center; gap: var(--lg-space-2); }
+/* "or" with a line on both sides */
+.lg-or { display: flex; align-items: center; gap: var(--lg-space-3); max-width: none; margin-block: var(--lg-space-4); color: var(--lg-muted); }
+.lg-or::before, .lg-or::after { content: ""; flex: 1; border-top: 1px solid var(--lg-rule); }
 
 /* The pressed category and the current half of the trial switch are filled, like a primary button. */
 .btn-outline-primary[aria-pressed="true"],
@@ -310,8 +315,52 @@ main { flex: 1; padding-block: var(--lg-space-5); }
 .lg-status-sent::before, .lg-status-running::before { background: var(--lg-safe); }
 .lg-status-failed::before, .lg-status-stopped::before { background: var(--lg-due); }
 
+/* Two halves side by side on laptops: landing page top, login and sign up */
+.lg-split { display: grid; gap: var(--lg-space-5); }
+@media (min-width: 992px) {
+  .lg-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--lg-space-6); align-items: center; }
+  .lg-auth { grid-template-columns: 28rem minmax(0, 1fr); align-items: start; }
+  .lg-auth .lg-panel { padding: var(--lg-space-5); }
+  .lg-auth-side { padding-top: var(--lg-space-5); }
+}
+
+/* Landing page: full-width sections, white and paper in turn */
+.lg-landing { padding-block: 0; }
+.lg-band { padding-block: var(--lg-space-5); }
+.lg-band-surface { background: var(--lg-surface); border-bottom: 1px solid var(--lg-rule); }
+.lg-band + .lg-band-surface { border-top: 1px solid var(--lg-rule); }
+.lg-hero-title { font-size: var(--lg-text-charge); line-height: 1.1; text-wrap: balance; }
+.lg-lead { font-size: var(--lg-text-card); margin-bottom: var(--lg-space-4); }
+@media (min-width: 768px) {
+  .lg-band { padding-block: var(--lg-space-6); }
+  .lg-hero-title { font-size: var(--lg-text-hero); }
+}
+
+/* The example email */
+.lg-sample { max-width: 30rem; padding: var(--lg-space-4); background: var(--lg-surface); border: 1px solid var(--lg-rule); border-radius: var(--lg-radius-panel); }
+.lg-band-surface .lg-sample { background: var(--lg-paper); }
+.lg-sample-head { padding-bottom: var(--lg-space-3); margin-bottom: var(--lg-space-3); border-bottom: 1px solid var(--lg-rule); }
+.lg-sample-subject { font-size: var(--lg-text-card); font-weight: 700; line-height: 1.2; }
+.lg-sample-button { display: inline-block; padding: var(--lg-space-2) var(--lg-space-3); background: var(--lg-ink); color: var(--lg-surface); border-radius: var(--lg-radius-control); }
+
+/* When the three emails go out, drawn like the deadline line */
+.lg-plan { list-style: none; margin: var(--lg-space-4) 0 0; padding: 0; display: grid; gap: var(--lg-space-3); }
+.lg-plan li { border-left: 6px solid var(--lg-urgency); padding-left: var(--lg-space-3); }
+.lg-plan h3 { font-size: var(--lg-text-card); }
+.lg-plan p { margin: 0; }
+@media (min-width: 768px) {
+  .lg-plan { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lg-plan li { border-left: 0; border-top: 6px solid var(--lg-urgency); padding: var(--lg-space-3) 0 0; }
+}
+
+/* Numbered steps beside the sign up form */
+.lg-steps { margin: 0 0 var(--lg-space-4); padding-left: var(--lg-space-4); }
+.lg-steps li::marker { font-weight: 700; }
+.lg-steps h3 { margin-bottom: var(--lg-space-1); }
+.lg-tile-plain:hover { text-decoration: none; }
+
 /* Landing page: a real picture of the dashboard */
-.lg-screenshot { display: block; width: 100%; height: auto; margin-top: var(--lg-space-5); border: 1px solid var(--lg-rule); border-radius: var(--lg-radius-panel); }
+.lg-screenshot { display: block; width: 100%; height: auto; margin-top: var(--lg-space-4); border: 1px solid var(--lg-rule); border-radius: var(--lg-radius-panel); }
 
 /* Style guide swatches */
 .lg-swatch { width: 40px; height: 40px; flex: none; border: 1px solid var(--lg-muted); border-radius: var(--lg-radius-control); }

@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from core.choices import BillingCycle
 from core.templatetags.money import money
+from guides.services import popular_services
 from reminders.models import Reminder
 from reminders.services import settings_for
 
@@ -36,6 +37,7 @@ def dashboard_context(user):
 
     return {
         "has_items": bool(items),
+        "popular": [] if items else popular_services(),
         "week_count": len(this_week),
         "week_amounts": amounts_in_words(this_week),
         "unanswered": [i for i in items if i.needs_answer],

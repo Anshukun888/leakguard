@@ -100,6 +100,11 @@ def match_service(text):
 # --- Service picker ----------------------------------------------------------
 
 
+def popular_services(count=8):
+    """The first services in the order the admin chose."""
+    return list(Service.objects.filter(is_active=True)[:count])
+
+
 def picker_context(chosen_slug="", custom_name=""):
     """Everything templates/guides/_service_picker.html needs."""
     services = list(Service.objects.filter(is_active=True))

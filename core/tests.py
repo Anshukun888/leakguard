@@ -44,6 +44,21 @@ class LandingPageTests(TestCase):
             self.assertContains(page, name)
             self.assertIsNotNone(finders.find(name), name)
 
+    def test_shows_real_services_from_the_catalog(self):
+        self.assertNotContains(self.client.get("/"), "Pick the service")
+        call_command("seed_services", stdout=StringIO())
+        page = self.client.get("/")
+        self.assertContains(page, "Choose from 28 services")
+        self.assertContains(page, "lg-tile-plain", count=8)
+
+    def test_new_user_gets_an_empty_dashboard_with_services_to_start_from(self):
+        call_command("seed_services", stdout=StringIO())
+        self.client.force_login(User.objects.create_user("sita@example.com", "pw"))
+        page = self.client.get("/")
+        self.assertContains(page, "No trials yet")
+        self.assertContains(page, "?service=", count=8)
+        self.assertContains(page, "You are logged in as sita@example.com")
+
     def test_logged_in_users_go_straight_to_the_dashboard(self):
         self.client.force_login(User.objects.create_user("sita@example.com", "pw"))
         self.assertNotContains(self.client.get("/"), "img/dashboard.png")

@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% load money static %}
+{% load money static service_logos %}
 
 {% block title %}Dashboard - LeakGuard{% endblock %}
 
 {% block content %}
 {% if not has_items %}
-<h1>No trials yet</h1>
+<h1 class="lg-headline">No trials yet</h1>
 <p>Add one before you forget it.</p>
 {% elif week_count %}
 <h1 class="lg-headline lg-num">You could be charged {{ week_amounts }} this week if you do nothing.</h1>
@@ -25,6 +25,18 @@
     <div class="lg-help" id="quick-add-help">Type one line, for example: Spotify, trial ends Friday, $11.99. You check it before it is saved.</div>
   </form>
 </div>
+
+{% if popular %}
+<section class="lg-section">
+  <h2>Or start with a service</h2>
+  <ul class="lg-tiles">
+    {% for service in popular %}
+    <li><a class="lg-tile" href="{% url 'subscriptions:add_trial' %}?service={{ service.slug }}">{% service_logo service %}<span>{{ service.name }}</span></a></li>
+    {% endfor %}
+  </ul>
+  <p class="mt-3"><a href="{% url 'subscriptions:add_trial' %}">See all services</a></p>
+</section>
+{% endif %}
 
 {% if line_trials %}{% include "subscriptions/_deadline_line.html" %}{% endif %}
 

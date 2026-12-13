@@ -20,6 +20,15 @@ class SignUpForm(LowercaseEmailMixin, BootstrapFormMixin, BaseUserCreationForm):
         widgets = {"email": forms.EmailInput(attrs={"autocomplete": "email"})}
         help_texts = {"email": "We send your reminders to this address."}
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Shorter than Django's four rules. The same rules are still checked.
+        self.fields["password1"].help_text = (
+            "At least 8 characters, not only numbers, and not a common password."
+        )
+        self.fields["password2"].label = "Password again"
+        self.fields["password2"].help_text = ""
+
 
 class LoginForm(BootstrapFormMixin, AuthenticationForm):
     # Django names this field "username" whatever the user model uses.

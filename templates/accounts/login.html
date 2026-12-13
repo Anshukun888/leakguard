@@ -3,15 +3,22 @@
 {% block title %}Log in - LeakGuard{% endblock %}
 
 {% block content %}
-<div class="lg-narrow">
-  <h1>Log in</h1>
-  {% include "accounts/_google.html" %}
-  <form method="post" novalidate>
-    {% csrf_token %}
-    <input type="hidden" name="next" value="{{ next }}">
-    {% include "core/_form_fields.html" %}
-    <button class="btn btn-primary" type="submit">Log in</button>
-  </form>
-  <p class="mt-4">New to LeakGuard? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
+<div class="lg-split lg-auth">
+  <div class="lg-panel">
+    <h1>Log in</h1>
+    {% include "accounts/_google.html" %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include "core/_form_fields.html" %}
+      <button class="btn btn-primary w-100" type="submit">Log in</button>
+    </form>
+    <p class="mt-4 mb-0">New to LeakGuard? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
+  </div>
+  <div class="lg-auth-side">
+    <h2 class="h1">Know before you are charged</h2>
+    <p>LeakGuard emails you before each free trial ends.</p>
+    {% include "core/_sample_email.html" %}
+  </div>
 </div>
 {% endblock %}

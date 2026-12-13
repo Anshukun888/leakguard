@@ -34,7 +34,7 @@
           </li>
           {% else %}
           <li class="nav-item"><a class="nav-link" href="{% url 'accounts:login' %}"{% if page == 'accounts:login' %} aria-current="page"{% endif %}>Log in</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'accounts:signup' %}"{% if page == 'accounts:signup' %} aria-current="page"{% endif %}>Create account</a></li>
+          <li class="nav-item ms-md-2"><a class="btn btn-primary" href="{% url 'accounts:signup' %}"{% if page == 'accounts:signup' %} aria-current="page"{% endif %}>Create account</a></li>
           {% endif %}
           {% endwith %}
         </ul>
@@ -42,17 +42,21 @@
     </div>
   </nav>
 
-  <main id="content" class="container" tabindex="-1">
-    {% for message in messages %}
-    <div class="lg-message" role="status">{{ message }}</div>
-    {% endfor %}
+  <main id="content" class="{% block main_class %}container{% endblock %}" tabindex="-1">
+    {% if messages %}
+    <div class="{% block messages_class %}{% endblock %}">
+      {% for message in messages %}
+      <div class="lg-message" role="status">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
 
   <footer class="lg-footer lg-small">
     <div class="container">
       <p class="mb-1">LeakGuard never connects to your bank. <a href="{% url 'core:privacy' %}">Read the privacy note</a></p>
-      {% if user.is_authenticated %}<p class="mb-1"><a href="{% url 'feedback:form' %}">Give feedback</a></p>{% endif %}
+      {% if user.is_authenticated %}<p class="mb-1">You are logged in as {{ user.email }}. <a href="{% url 'feedback:form' %}">Give feedback</a></p>{% endif %}
       <p class="mb-0 lg-muted">Service names and logos belong to their owners. LeakGuard is a student project and is not linked to them.</p>
     </div>
   </footer>

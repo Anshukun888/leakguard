@@ -3,14 +3,25 @@
 {% block title %}Create account - LeakGuard{% endblock %}
 
 {% block content %}
-<div class="lg-narrow">
-  <h1>Create your account</h1>
-  {% include "accounts/_google.html" %}
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {% include "core/_form_fields.html" %}
-    <button class="btn btn-primary" type="submit">Create account</button>
-  </form>
-  <p class="mt-4">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+<div class="lg-split lg-auth">
+  <div class="lg-panel">
+    <h1>Create your account</h1>
+    {% include "accounts/_google.html" %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "core/_form_fields.html" %}
+      <button class="btn btn-primary w-100" type="submit">Create account</button>
+    </form>
+    <p class="mt-4 mb-0">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+  </div>
+  <div class="lg-auth-side">
+    <h2 class="h1">What happens next</h2>
+    <ol class="lg-steps">
+      <li><h3>Add a free trial</h3><p>Pick the service and type the date it ends.</p></li>
+      <li><h3>Get emails in time</h3><p>3 days before, 1 day before and on the final day.</p></li>
+      <li><h3>Keep it or cancel it</h3><p>LeakGuard shows cancel steps for popular services.</p></li>
+    </ol>
+    <p class="mb-0">It is free, and LeakGuard never asks for a card number or a bank login.</p>
+  </div>
 </div>
 {% endblock %}

@@ -1,34 +1,86 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static service_logos %}
 
 {% block title %}LeakGuard - free trial reminders{% endblock %}
 {% block description %}LeakGuard emails you before a free trial ends, so you are not charged by surprise. Free, with no bank connection.{% endblock %}
+{% block main_class %}lg-landing{% endblock %}
+{% block messages_class %}container pt-4{% endblock %}
 
 {% block content %}
-<h1 class="lg-headline">Get reminded before a free trial charges you</h1>
-<p>Tell LeakGuard when a trial ends, and it emails you while there is still time to cancel.</p>
-<div class="lg-actions">
-  <a class="btn btn-primary" href="{% url 'accounts:signup' %}">Create free account</a>
-  <a class="btn btn-outline-primary" href="{% url 'accounts:login' %}">Log in</a>
-</div>
+<section class="lg-band lg-band-surface">
+  <div class="container lg-split">
+    <div>
+      <h1 class="lg-hero-title">Get reminded before a free trial charges you</h1>
+      <p class="lg-lead">Tell LeakGuard when a trial ends, and it emails you while there is still time to cancel.</p>
+      <div class="lg-actions">
+        <a class="btn btn-primary" href="{% url 'accounts:signup' %}">Create free account</a>
+        <a class="btn btn-outline-primary" href="{% url 'accounts:login' %}">Log in</a>
+      </div>
+    </div>
+    {% include "core/_sample_email.html" %}
+  </div>
+</section>
 
-<picture>
-  <source media="(max-width: 767px)" srcset="{% static 'img/dashboard-phone.png' %}" width="720" height="1218">
-  <img class="lg-screenshot" src="{% static 'img/dashboard.png' %}" width="1800" height="795" alt="The LeakGuard dashboard. It says how much you could be charged this week and shows each trial on a line of the next 14 days, on the day it ends.">
-</picture>
+<section class="lg-band">
+  <div class="container">
+    <h2 class="h1">See every trial on one line</h2>
+    <p>The dashboard shows the next 14 days, what each trial will cost, and which ones need a decision now.</p>
+    <picture>
+      <source media="(max-width: 767px)" srcset="{% static 'img/dashboard-phone.png' %}" width="720" height="1218">
+      <img class="lg-screenshot" src="{% static 'img/dashboard.png' %}" width="1800" height="795" alt="The LeakGuard dashboard. It says how much you could be charged this week and shows each trial on a line of the next 14 days, on the day it ends.">
+    </picture>
+  </div>
+</section>
 
-<div class="row lg-section gy-4">
-  <div class="col-md-4">
-    <h2>No bank connection</h2>
-    <p class="mb-0">You type in each trial yourself. LeakGuard never asks for a card number or a bank login.</p>
+<section class="lg-band lg-band-surface">
+  <div class="container">
+    <h2 class="h1">Three emails before the charge</h2>
+    <p>Each one says the date and the price. You choose which ones you get.</p>
+    <ol class="lg-plan">
+      <li class="lg-urgency-soon"><h3>3 days before</h3><p>Time to decide if you still use it.</p></li>
+      <li class="lg-urgency-due"><h3>1 day before</h3><p>The last full day to cancel.</p></li>
+      <li class="lg-urgency-due"><h3>The final day</h3><p>A last reminder in the morning, with a link to the cancel steps.</p></li>
+    </ol>
   </div>
-  <div class="col-md-4">
-    <h2>Email and calendar reminders</h2>
-    <p class="mb-0">Emails come 3 days before, 1 day before and on the final day. You can add the date to your calendar too.</p>
+</section>
+
+{% if services %}
+<section class="lg-band">
+  <div class="container">
+    <h2 class="h1">Pick the service, then type the date</h2>
+    <p>Choose from {{ service_count }} services, or type the name of any other one.</p>
+    <ul class="lg-tiles">
+      {% for service in services %}
+      <li><span class="lg-tile lg-tile-plain">{% service_logo service %}<span>{{ service.name }}</span></span></li>
+      {% endfor %}
+    </ul>
   </div>
-  <div class="col-md-4">
-    <h2>Free to use</h2>
-    <p class="mb-0">LeakGuard is a student project. There is no paid plan.</p>
+</section>
+{% endif %}
+
+<section class="lg-band lg-band-surface">
+  <div class="container">
+    <div class="row gy-4">
+      <div class="col-md-4">
+        <h2>No bank connection</h2>
+        <p class="mb-0">You type in each trial yourself. LeakGuard never asks for a card number or a bank login.</p>
+      </div>
+      <div class="col-md-4">
+        <h2>Email and calendar reminders</h2>
+        <p class="mb-0">You can also add the end date to your own calendar with one file.</p>
+      </div>
+      <div class="col-md-4">
+        <h2>Free to use</h2>
+        <p class="mb-0">LeakGuard is a student project. There is no paid plan.</p>
+      </div>
+    </div>
   </div>
-</div>
+</section>
+
+<section class="lg-band">
+  <div class="container">
+    <h2 class="h1">Add your first trial before you forget it</h2>
+    <a class="btn btn-primary" href="{% url 'accounts:signup' %}">Create free account</a>
+  </div>
+</section>
 {% endblock %}

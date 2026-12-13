@@ -27,7 +27,7 @@ Rules:
 ## D3. Typography
 
 - One family: **Atkinson Hyperlegible** (free, SIL Open Font License, designed for readability). Download the `.woff2` files (regular, bold, italic) and store them in `static/fonts/`; declare with `@font-face` and `font-display: swap`. Fall back to the system font stack. **Never load fonts from Google or a CDN.**
-- Scale (rem, 16 px base): 0.875 small · 1 body · 1.25 card titles · 1.5 page titles · 2.25 the main charge amount. Line-height 1.5 for body, 1.2 for headings.
+- Scale (rem, 16 px base): 0.875 small · 1 body · 1.25 card titles · 1.5 page titles · 2.25 the main charge amount and 3 the landing page heading only. Line-height 1.5 for body, 1.2 for headings.
 - Money and countdowns use `font-variant-numeric: tabular-nums` so numbers line up.
 - **Sentence case everywhere.** No ALL CAPS labels, no small "eyebrow" labels above headings, no highlighting one word in a headline with a different colour or italics.
 - Keep text blocks under about 70 characters wide.
@@ -101,8 +101,8 @@ Open it at 360 px and 1280 px wide. Ask: does it use only the D2 colours and D3 
 | Group | Variables |
 |---|---|
 | Colour | `--lg-ink`, `--lg-paper`, `--lg-surface`, `--lg-rule`, `--lg-muted`, `--lg-safe`, `--lg-soon`, `--lg-due` |
-| Type | `--lg-text-small` 0.875rem, `--lg-text-body` 1rem, `--lg-text-card` 1.25rem, `--lg-text-page` 1.5rem, `--lg-text-charge` 2.25rem |
-| Spacing | `--lg-space-1` 4px, `--lg-space-2` 8px, `--lg-space-3` 16px, `--lg-space-4` 24px, `--lg-space-5` 40px |
+| Type | `--lg-text-small` 0.875rem, `--lg-text-body` 1rem, `--lg-text-card` 1.25rem, `--lg-text-page` 1.5rem, `--lg-text-charge` 2.25rem, `--lg-text-hero` 3rem |
+| Spacing | `--lg-space-1` 4px, `--lg-space-2` 8px, `--lg-space-3` 16px, `--lg-space-4` 24px, `--lg-space-5` 40px, `--lg-space-6` 72px (landing page sections only) |
 | Radius | `--lg-radius-control` 4px, `--lg-radius-panel` 8px |
 
 ## Component rules
@@ -110,7 +110,11 @@ Open it at 360 px and 1280 px wide. Ask: does it use only the D2 colours and D3 
 - **Urgency badge** (`.lg-badge` + `.lg-badge-safe`, `-soon` or `-due`): ink text with a coloured dot and border. The text is ink because `--lg-soon` is only 4.4:1 on white, below the 4.5:1 that D9 requires for text.
 - **Decision panel** (`.lg-decision` + `-safe`, `-soon` or `-due`): white, 8px radius, 4px left border in the urgency colour, no shadow.
 - **Deadline line** (`.lg-line`): 14 equal days from today on a white panel. A 2px ink line runs under the markers (logo, name, amount). A day with a charge has a 6px line in the urgency colour and a bold date. It scrolls sideways on phones. Screen readers get a text list.
-- **Charge headline** (`.lg-headline`): the largest text on the dashboard and on the landing page, 2.25rem from 768px and 1.5rem on phones.
+- **Charge headline** (`.lg-headline`): the largest text on the dashboard, 2.25rem from 768px and 1.5rem on phones.
+- **Landing page sections** (`.lg-band`, `.lg-band-surface`): full width, paper and white in turn, with rule lines between them. The heading is `.lg-hero-title`, 3rem from 768px.
+- **Example email** (`.lg-sample`): the words of the real reminder email in a panel. It is a picture, so nothing in it can be clicked.
+- **Email plan** (`.lg-plan`): the three reminders with a 6px line in the urgency colour, like the deadline line.
+- **Login and sign up** (`.lg-split .lg-auth`): the form in a white panel on the left, a short explanation on the right. On phones the form comes first.
 - **Landing page screenshot** (`.lg-screenshot`): a real picture of the dashboard with demo data, 1px rule border, 8px radius, no shadow. Phones get a picture taken at phone width. Take both again when the dashboard changes.
 - **Buttons**: `.btn-primary` is filled ink, `.btn-outline-primary` is white with an ink border. Hover underlines the label. There is no red button, because red means urgency only.
 - **Form fields**: label above, help text below. Borders use `--lg-muted`, because `--lg-rule` is too faint to mark a control. An error gets a 2px ink border and a bold message, not an urgency colour.

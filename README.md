@@ -87,7 +87,7 @@ Users send feedback from the link in the footer. Staff download it as a CSV file
 
 ## Demo day
 
-Fill in the four `DEMO_` lines in `.env` once. `DEMO_USER_EMAIL` receives both demo emails, so use your own inbox and not the address that sends them. `reset_demo` deletes all trials, reminders and email logs of the two demo accounts. It does not touch other accounts.
+Fill in the four `DEMO_` lines in `.env` once. `DEMO_USER_EMAIL` receives both demo emails, so use your own inbox and not the address that sends them. With Gmail, write it as `yourname+demo@gmail.com`: the emails arrive in your normal inbox, but the demo stays separate from your own LeakGuard account. `reset_demo` deletes all trials, reminders and email logs of the two demo accounts. It does not touch other accounts.
 
 **The day before**
 
