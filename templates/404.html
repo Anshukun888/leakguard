@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found - LeakGuard{% endblock %}
+
+{% block content %}
+<h1>This page does not exist</h1>
+<p>The address may be mistyped, or the item may have been deleted.</p>
+<a class="btn btn-primary" href="{% url 'core:home' %}">Go to the start page</a>
+{% endblock %}

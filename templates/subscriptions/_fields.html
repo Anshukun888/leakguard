@@ -1,0 +1,20 @@
+{% load static tz %}
+{# The fields of TrialForm or RegularForm, with the length shortcuts above the trial end date. #}
+{% for field in form %}
+{% if field.name == "trial_end_at" %}
+{# These buttons need JavaScript, so the script un-hides them. #}
+{% get_current_timezone as zone %}
+<div class="lg-field" id="trial-length" data-time-zone="{{ zone }}" data-input="{{ field.id_for_label }}" role="group" aria-labelledby="trial-length-label" hidden>
+  <p class="form-label" id="trial-length-label">Length, if the trial starts now</p>
+  <div class="lg-actions">
+    <button class="btn btn-outline-primary" type="button" data-days="3">3 days</button>
+    <button class="btn btn-outline-primary" type="button" data-days="7">7 days</button>
+    <button class="btn btn-outline-primary" type="button" data-days="14">14 days</button>
+    <button class="btn btn-outline-primary" type="button" data-days="30">30 days</button>
+  </div>
+  <p class="lg-help mb-0" role="status"></p>
+</div>
+<script src="{% static 'js/trial-length.js' %}" defer></script>
+{% endif %}
+{% include "core/_field.html" %}
+{% endfor %}

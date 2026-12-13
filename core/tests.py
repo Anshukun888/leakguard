@@ -1,0 +1,97 @@
+from io import StringIO
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.core.management import CommandError, call_command
+from django.test import Client, TestCase, override_settings
+
+User = get_user_model()
+
+
+class PublicPageTests(TestCase):
+    def test_home_logged_out_offers_sign_up_and_login(self):
+        response = self.client.get("/")
+        self.assertContains(response, "Create free account")
+        self.assertContains(response, "Log in")
+
+    def test_home_logged_in_shows_the_user_area(self):
+        self.client.force_login(User.objects.create_user("sita@example.com", "pw"))
+        response = self.client.get("/")
+        self.assertContains(response, "No trials yet")
+        self.assertContains(response, "Log out")
+
+    def test_privacy_page_says_there_is_no_bank_connection(self):
+        self.assertContains(self.client.get("/privacy/"), "never asks for your bank")
+
+    def test_pages_load_nothing_from_other_sites(self):
+        for path in ("/", "/privacy/", "/accounts/login/", "/accounts/signup/"):
+            with self.subTest(path=path):
+                self.assertNotContains(self.client.get(path), 'src="http')
+                self.assertNotContains(self.client.get(path), 'rel="stylesheet" href="http')
+
+
+class StyleguideTests(TestCase):
+    url = "/styleguide/"
+
+    def test_logged_out_visitor_is_sent_to_login(self):
+        self.assertRedirects(self.client.get(self.url), f"/accounts/login/?next={self.url}")
+
+    def test_normal_user_is_refused_with_our_own_page(self):
+        self.client.force_login(User.objects.create_user("sita@example.com", "pw"))
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 403)
+        self.assertTemplateUsed(response, "403.html")
+
+    def test_staff_can_see_every_urgency_badge(self):
+        self.client.force_login(User.objects.create_superuser("admin@example.com", "pw"))
+        response = self.client.get(self.url)
+        for label in ("12 days left", "2 days left", "Ends today"):
+            self.assertContains(response, label)
+
+
+class ErrorPageTests(TestCase):
+    def test_unknown_address_shows_our_404_page(self):
+        response = self.client.get("/no-such-page/")
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, "404.html")
+
+    def test_crash_shows_our_500_page(self):
+        client = Client(raise_request_exception=False)
+        with (
+            patch("django.template.response.TemplateResponse.render", side_effect=RuntimeError),
+            self.assertLogs("django.request", "ERROR"),
+        ):
+            response = client.get("/accounts/login/")
+        self.assertContains(response, "LeakGuard hit a problem", status_code=500)
+
+    def test_expired_form_shows_our_own_page(self):
+        client = Client(enforce_csrf_checks=True)
+        with self.assertLogs("django.security.csrf", "WARNING"):
+            response = client.post("/accounts/login/", {})
+        self.assertContains(response, "This form has expired", status_code=403)
+
+
+@override_settings(EMAIL_HOST_USER="sender@example.com", EMAIL_HOST_PASSWORD="app-password")
+class SendTestEmailTests(TestCase):
+    def test_sends_html_and_plain_text(self):
+        out = StringIO()
+        call_command("send_test_email", "--to", "sita@example.com", stdout=out)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, ["sita@example.com"])
+        self.assertIn("LeakGuard", message.body)
+        self.assertEqual(message.alternatives[0].mimetype, "text/html")
+        self.assertIn("Test email sent to sita@example.com", out.getvalue())
+
+    @override_settings(EMAIL_HOST_PASSWORD="")
+    def test_missing_gmail_settings_are_explained(self):
+        with self.assertRaisesMessage(CommandError, "EMAIL_HOST_PASSWORD"):
+            call_command("send_test_email", "--to", "sita@example.com")
+        self.assertEqual(mail.outbox, [])
+
+    def test_send_failure_is_a_clear_error_not_a_crash(self):
+        with patch(
+            "core.services.EmailMultiAlternatives.send", side_effect=TimeoutError("timed out")
+        ):
+            with self.assertRaisesMessage(CommandError, "timed out"):
+                call_command("send_test_email", "--to", "sita@example.com")

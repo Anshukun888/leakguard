@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load service_logos %}
+
+{% block title %}{% if kind == "trial" %}Add a free trial{% else %}Add a regular subscription{% endif %} - LeakGuard{% endblock %}
+
+{% block content %}
+<h1>{% if kind == "trial" %}Add a free trial{% else %}Add a regular subscription{% endif %}</h1>
+{% include "subscriptions/_kind_switch.html" %}
+<div class="lg-narrow">
+  <div class="d-flex align-items-center gap-2 mb-4">
+    {% if subscription.service %}
+    {% service_logo subscription.service %}
+    <strong>{{ subscription.service.name }}</strong>
+    {% endif %}
+    <a href="{{ request.path }}">{% if subscription.service %}Choose a different service{% else %}Choose from the list instead{% endif %}</a>
+  </div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "subscriptions/_fields.html" %}
+    <button class="btn btn-primary" type="submit">{% if kind == "trial" %}Add trial{% else %}Add subscription{% endif %}</button>
+  </form>
+</div>
+{% endblock %}

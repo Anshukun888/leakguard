@@ -1,0 +1,35 @@
+{% load static service_logos %}
+{# Reusable picker. Needs picker_context() from guides/services.py. #}
+{# Tiles link back to the current page with ?service=<slug> or ?custom=<name>. #}
+<div id="service-picker">
+  {# These controls need JavaScript, so the script un-hides them. #}
+  <div data-picker-controls hidden>
+    <div class="lg-narrow lg-field">
+      <label class="form-label" for="service-search">Search services</label>
+      <input class="form-control" type="search" id="service-search" autocomplete="off" aria-describedby="service-count">
+    </div>
+    <div class="lg-actions" role="group" aria-label="Filter by category">
+      <button class="btn btn-outline-primary" type="button" data-category="" aria-pressed="true">All</button>
+      {% for value, label in categories %}
+      <button class="btn btn-outline-primary" type="button" data-category="{{ value }}" aria-pressed="false">{{ label }}</button>
+      {% endfor %}
+    </div>
+    <p class="lg-help" id="service-count" role="status"></p>
+  </div>
+
+  <ul class="lg-tiles">
+    {% for service in services %}
+    <li data-slug="{{ service.slug }}">
+      <a class="lg-tile" href="?service={{ service.slug }}"{% if service == chosen %} aria-current="true"{% endif %}>
+        {% service_logo service %}
+        <span>{{ service.name }}</span>
+      </a>
+    </li>
+    {% endfor %}
+    <li>
+      <a class="lg-tile" href="?custom=" data-manual-tile>Can't find it? Add manually</a>
+    </li>
+  </ul>
+</div>
+{{ search_data|json_script:"service-data" }}
+<script src="{% static 'js/service-picker.js' %}" defer></script>

@@ -1,0 +1,58 @@
+{% load static %}<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}LeakGuard{% endblock %}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/leakguard.css' %}">
+</head>
+<body>
+  <a class="lg-skip" href="#content">Skip to content</a>
+  <nav class="navbar navbar-expand-md lg-navbar" aria-label="Main">
+    <div class="container">
+      <a class="navbar-brand" href="{% url 'core:home' %}">LeakGuard</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-menu" aria-controls="main-menu" aria-expanded="false">Menu</button>
+      <div class="collapse navbar-collapse" id="main-menu">
+        <ul class="navbar-nav ms-auto align-items-md-center">
+          {% with page=request.resolver_match.view_name %}
+          {% if user.is_authenticated %}
+          <li class="nav-item"><a class="nav-link" href="{% url 'core:home' %}"{% if page == 'core:home' %} aria-current="page"{% endif %}>Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'subscriptions:add_trial' %}"{% if page == 'subscriptions:add_trial' %} aria-current="page"{% endif %}>Add a trial</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'accounts:profile' %}"{% if page == 'accounts:profile' %} aria-current="page"{% endif %}>Profile</a></li>
+          {% if user.is_staff %}
+          <li class="nav-item"><a class="nav-link" href="{% url 'core:styleguide' %}"{% if page == 'core:styleguide' %} aria-current="page"{% endif %}>Style guide</a></li>
+          {% endif %}
+          <li class="nav-item ms-md-2">
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button class="btn btn-outline-primary" type="submit">Log out</button>
+            </form>
+          </li>
+          {% else %}
+          <li class="nav-item"><a class="nav-link" href="{% url 'accounts:login' %}"{% if page == 'accounts:login' %} aria-current="page"{% endif %}>Log in</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'accounts:signup' %}"{% if page == 'accounts:signup' %} aria-current="page"{% endif %}>Create account</a></li>
+          {% endif %}
+          {% endwith %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main id="content" class="container" tabindex="-1">
+    {% for message in messages %}
+    <div class="lg-message" role="status">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="lg-footer lg-small">
+    <div class="container">
+      <p class="mb-1">LeakGuard never connects to your bank. <a href="{% url 'core:privacy' %}">Read the privacy note</a></p>
+      <p class="mb-0 lg-muted">Service names and logos belong to their owners. LeakGuard is a student project and is not linked to them.</p>
+    </div>
+  </footer>
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>

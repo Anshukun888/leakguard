@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load money service_logos %}
+
+{% block title %}{{ subscription.display_name }} - LeakGuard{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-4">
+  {% service_logo subscription.logo_source %}
+  <h1 class="mb-0 text-break">{{ subscription.display_name }}</h1>
+</div>
+
+<dl class="lg-facts">
+  <dt>{% if subscription.is_trial %}Price after trial{% else %}Price{% endif %}</dt>
+  <dd><span class="lg-charge lg-num">{{ subscription.price|money:subscription.currency }}</span> per {{ subscription.cycle_word }}</dd>
+  {% if subscription.is_trial %}
+  <dt>{% if subscription.end_has_passed %}Trial ended{% else %}Trial ends{% endif %}</dt>
+  <dd class="lg-num">{{ subscription.trial_end_at|date:"l j F Y, g:i A" }}</dd>
+  {% else %}
+  <dt>Next renewal</dt>
+  <dd class="lg-num">{{ subscription.next_charge_date|date:"l j F Y" }}</dd>
+  {% endif %}
+  <dt>Status</dt>
+  <dd>{{ subscription.get_state_display }}</dd>
+</dl>
+
+<div class="lg-actions">
+  <a class="btn btn-outline-primary" href="{% url 'subscriptions:edit' subscription.pk %}">{% if subscription.is_trial %}Edit trial{% else %}Edit subscription{% endif %}</a>
+  <a class="btn btn-outline-primary" href="{% url 'subscriptions:delete' subscription.pk %}">{% if subscription.is_trial %}Delete trial{% else %}Delete subscription{% endif %}</a>
+</div>
+
+<section class="lg-section">
+  <h2>{% if subscription.state == "active" %}What did you decide?{% else %}Change your decision{% endif %}</h2>
+  <p>LeakGuard cannot cancel for you. To stop paying, cancel with {{ subscription.display_name }} first, then mark it here.</p>
+  <form method="post" action="{% url 'subscriptions:state' subscription.pk %}" class="lg-actions">
+    {% csrf_token %}
+    {% for state in subscription.possible_decisions %}
+    {% if state != subscription.state %}
+    <button class="btn btn-outline-primary" type="submit" name="state" value="{{ state.value }}">Mark as {{ state.label|lower }}</button>
+    {% endif %}
+    {% endfor %}
+  </form>
+</section>
+{% endblock %}

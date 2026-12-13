@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Edit {{ name }} - LeakGuard{% endblock %}
+
+{% block content %}
+<div class="lg-narrow">
+  <h1>Edit {{ name }}</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "subscriptions/_fields.html" %}
+    <div class="lg-actions">
+      <button class="btn btn-primary" type="submit">Save changes</button>
+      <a class="btn btn-outline-primary" href="{% url 'subscriptions:detail' subscription.pk %}">Go back</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

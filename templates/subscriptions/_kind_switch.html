@@ -1,0 +1,5 @@
+{# Two links, so it works without JavaScript. The query string keeps the picked service. #}
+<nav class="lg-actions mb-4" aria-label="What to add">
+  <a class="btn btn-outline-primary" href="{% url 'subscriptions:add_trial' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}"{% if kind == "trial" %} aria-current="page"{% endif %}>This is a free trial</a>
+  <a class="btn btn-outline-primary" href="{% url 'subscriptions:add_regular' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}"{% if kind == "regular" %} aria-current="page"{% endif %}>This is a regular subscription</a>
+</nav>

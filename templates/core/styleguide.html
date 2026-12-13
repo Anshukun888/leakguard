@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Style guide - LeakGuard{% endblock %}
+
+{% block content %}
+<h1>Style guide</h1>
+<p>The parts every page is built from. The rules are in DESIGN.md.</p>
+
+<section class="lg-section">
+  <h2>Colours</h2>
+  {% for name, use in colours %}
+  <div class="lg-row">
+    <span class="lg-swatch lg-swatch-{{ name }}" aria-hidden="true"></span>
+    <span><strong>--lg-{{ name }}</strong><br>{{ use }}</span>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="lg-section">
+  <h2>Type scale</h2>
+  <p class="lg-charge lg-num">$26.98 charge amount</p>
+  <p class="h1">Page title</p>
+  <p class="h2">Card title</p>
+  <p>Body text. <strong>Bold body text.</strong> <em>Italic body text.</em> <a href="#content">A link</a></p>
+  <p class="lg-small lg-muted">Small secondary text</p>
+</section>
+
+<section class="lg-section">
+  <h2>Buttons</h2>
+  <div class="lg-actions">
+    <button class="btn btn-primary" type="button">Add trial</button>
+    <button class="btn btn-outline-primary" type="button">Remind me later</button>
+    <button class="btn btn-primary" type="button" disabled>Not available</button>
+  </div>
+</section>
+
+<section class="lg-section">
+  <h2>Form fields</h2>
+  <div class="lg-narrow">
+    <div class="lg-field">
+      <label class="form-label" for="example-price">Price after trial</label>
+      <input class="form-control" id="example-price" type="text" value="11.99" aria-describedby="example-price-help">
+      <div class="lg-help" id="example-price-help">What you pay if you do not cancel.</div>
+    </div>
+    <div class="lg-field">
+      <label class="form-label" for="example-date">Trial end date</label>
+      <input class="form-control" id="example-date" type="date" value="2020-01-01" aria-invalid="true" aria-describedby="example-date-error">
+      <div class="lg-error" id="example-date-error"><p>Pick an end date in the future.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="lg-section">
+  <h2>Urgency badges</h2>
+  <div class="lg-actions">
+    <span class="lg-badge lg-badge-safe">12 days left</span>
+    <span class="lg-badge lg-badge-soon">2 days left</span>
+    <span class="lg-badge lg-badge-due">Ends today</span>
+  </div>
+</section>
+
+<section class="lg-section">
+  <h2>Decision panel</h2>
+  <div class="lg-decision lg-decision-soon">
+    <h3 class="h2">Your Spotify trial ends in 2 days</h3>
+    <p class="lg-num">You will be charged <strong>$11.99/month</strong> unless you cancel.</p>
+    <div class="lg-actions">
+      <button class="btn btn-primary" type="button">Keep it</button>
+      <button class="btn btn-outline-primary" type="button">Cancel it</button>
+      <button class="btn btn-outline-primary" type="button">Remind me later</button>
+    </div>
+  </div>
+</section>
+{% endblock %}

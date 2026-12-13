@@ -1,0 +1,3 @@
+Your LeakGuard email settings work.
+
+Reminders about trials that are about to end will come from this address.

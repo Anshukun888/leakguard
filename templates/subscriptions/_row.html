@@ -1,0 +1,14 @@
+{% load money service_logos %}
+{# One list row for "item". #}
+<li class="lg-row">
+  {% service_logo item.logo_source %}
+  <div class="lg-row-main">
+    <a href="{% url 'subscriptions:detail' item.pk %}">{{ item.display_name }}</a>
+    <div class="lg-small lg-muted lg-num">
+      {% if item.state != "active" %}{{ item.get_state_display }}
+      {% elif item.is_trial %}{% if item.end_has_passed %}Ended{% else %}Ends{% endif %} {{ item.trial_end_at|date:"D j M Y, g:i A" }}
+      {% else %}Renews {{ item.next_charge_date|date:"D j M Y" }}{% endif %}
+    </div>
+  </div>
+  <span class="lg-num text-nowrap">{{ item.price|money:item.currency }}/{{ item.cycle_word }}</span>
+</li>

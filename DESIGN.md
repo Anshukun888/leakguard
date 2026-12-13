@@ -1,0 +1,117 @@
+# LeakGuard design system
+
+Source of truth for every page and email. Copied from Part D of LEAKGUARD_SPEC.md. Tokens live in `static/css/leakguard.css`; templates use class names or variables, never raw hex values. Live examples: `/styleguide/` (staff only).
+
+## D1. Design idea: "the deadline line"
+
+LeakGuard is about **dates you must not miss**. The one memorable element is the **deadline line** at the top of the dashboard: a horizontal strip of the next 14 days where each active trial sits as a small marker (logo + amount) on its end day. Today is at the left edge. Days with a charge are clearly marked. **Everything else stays quiet, plain and disciplined.** Spend boldness only on that strip and on the amount you could be charged.
+
+## D2. Colours (CSS variables in `static/css/leakguard.css`, loaded after Bootstrap)
+
+| Name | Hex | Use |
+|---|---|---|
+| `--lg-ink` | `#16324F` | Main text, primary buttons, navbar text, deadline line |
+| `--lg-paper` | `#F5F8FA` | Page background (cool, not cream) |
+| `--lg-surface` | `#FFFFFF` | Panels, forms, the deadline strip |
+| `--lg-rule` | `#D3DCE4` | Borders and dividers |
+| `--lg-muted` | `#5B6B7A` | Secondary text (must pass 4.5:1 contrast on white) |
+| `--lg-safe` | `#2E7D5B` | More than 7 days left |
+| `--lg-soon` | `#A86A12` | 2 to 7 days left |
+| `--lg-due` | `#B3261E` | 1 day or less / charge today |
+
+Rules:
+- Override Bootstrap with these variables (`--bs-primary`, `--bs-body-bg`, `--bs-body-color`, `--bs-border-color`, etc.). No other colours anywhere.
+- **No gradients, no glow, no coloured page backgrounds, no dark mode** in this version.
+- Urgency colours appear only on urgency (badges, the left edge of decision panels, markers on the deadline line), always **with a text label** ("Ends today", "2 days left", "12 days left").
+
+## D3. Typography
+
+- One family: **Atkinson Hyperlegible** (free, SIL Open Font License, designed for readability). Download the `.woff2` files (regular, bold, italic) and store them in `static/fonts/`; declare with `@font-face` and `font-display: swap`. Fall back to the system font stack. **Never load fonts from Google or a CDN.**
+- Scale (rem, 16 px base): 0.875 small · 1 body · 1.25 card titles · 1.5 page titles · 2.25 the main charge amount. Line-height 1.5 for body, 1.2 for headings.
+- Money and countdowns use `font-variant-numeric: tabular-nums` so numbers line up.
+- **Sentence case everywhere.** No ALL CAPS labels, no small "eyebrow" labels above headings, no highlighting one word in a headline with a different colour or italics.
+- Keep text blocks under about 70 characters wide.
+
+## D4. Layout
+
+Left-aligned throughout. One column on phones; on laptops the dashboard is a main column (about 2/3) and a side column (about 1/3).
+
+```
++--------------------------------------------------------------+
+| LeakGuard            Dashboard  Add a trial  Settings  [Log out] |
++--------------------------------------------------------------+
+| You could be charged $26.98 and Rs 650 this week if you do nothing.   <- largest text on the page
+| 2 trials need a decision.                    [Add a free trial] [Quick Add.....]
++--------------------------------------------------------------+
+| DEADLINE LINE  today | . | . | Spotify $11.99 | . | . | Netflix $15.49 | ... (14 days)
++-----------------------------------------+--------------------+
+| Needs a decision                        | Reminders          |
+| |red| Spotify ends in 2 days             |  Next: Mon 8:00 AM |
+|      $11.99/month unless you cancel      |  Last sent: ...    |
+|      [Keep it] [Cancel it] [Remind me later]                  |
+|                                         | Regular            |
+| Active trials (list rows, not cards)    | subscriptions      |
+|  logo  Canva Pro    12 days left  $14.99|  $48.20 / month    |
+|  logo  ChatGPT Plus  5 days left  $20.00|  $578.40 / year    |
+|                                         |  small chart       |
++-----------------------------------------+--------------------+
+```
+
+- **Not everything is a card.** Active trials and subscriptions are simple list rows separated by `--lg-rule` lines. Only decision panels and the deadline line sit on `--lg-surface` panels.
+- Corner radius: 4 px on inputs and buttons, 8 px on panels. Shadows: none, or at most one subtle shadow on the deadline strip only.
+- Decision panels: white background, 4 px left border in the urgency colour, no shadow.
+- Spacing scale: 4, 8, 16, 24, 40 px. Generous space between sections, tight space inside rows.
+- Service picker: plain tile grid (logo + name), 1 px rule border, focus ring clearly visible, selected tile gets an `--lg-ink` 2 px border.
+- Navbar: white with a bottom rule, ink text, wordmark "LeakGuard" in bold Atkinson (no icon logo needed).
+
+## D5. Motion
+
+- No entrance animations, no hover lift or scale on cards, no animated counters.
+- Allowed: the decision panel collapses smoothly after Keep/Cancel (shows what changed), and a short highlight on a newly added trial row. Respect `prefers-reduced-motion` (no motion at all then).
+
+## D6. Words on screen
+
+- Plain, specific, sentence case. "You could be charged $11.99" not "Pending conversion event".
+- Buttons say exactly what happens: "Add trial", "Save changes", "Keep it", "Cancel it", "Remind me later", "Send due reminders now". The success message repeats the same verb ("Trial added", "Reminder snoozed").
+- No arrows (→) on buttons or links, no emojis in the interface, no middle-dot lists ("A · B · C").
+- Empty states tell the user what to do: "No trials yet. Add one before you forget it." with the button.
+- Errors say what is wrong and how to fix it: "Pick an end date in the future." Never "Oops" or "Something went wrong".
+
+## D7. Emails
+
+- Same palette and font stack (system fonts in email; web fonts are unreliable in Gmail).
+- Max width 560 px, white background, ink text, one primary button ("Open cancel guide") in `--lg-ink`, secondary links as plain underlined text.
+- The first line states the fact: "Your Spotify trial ends Friday 7 Nov at 9:00 AM. You will be charged $11.99/month unless you cancel."
+- Inline CSS only (Gmail strips `<style>` blocks partly). Always send the plain-text version too.
+
+## D8. Admin pages
+
+Same system, denser: tables with rule lines, status shown as text plus a small coloured dot. Worker status: "Running, last check 3 s ago" (safe colour) or "Stopped" (due colour). No decorative charts beyond what Phase 6 asks for.
+
+## D9. Accessibility floor (required)
+
+Contrast at least 4.5:1 for text; visible focus ring (2 px `--lg-ink` outline, offset 2 px) on every interactive element; every input has a `<label>`; colour is never the only signal; all pages usable with keyboard only; layout works at 360 px width.
+
+## D10. Self-check before finishing any page
+
+Open it at 360 px and 1280 px wide. Ask: does it use only the D2 colours and D3 font? Is the charge amount the most noticeable thing? Is anything decorative that could be removed? If yes, remove it.
+
+## Tokens in code
+
+| Group | Variables |
+|---|---|
+| Colour | `--lg-ink`, `--lg-paper`, `--lg-surface`, `--lg-rule`, `--lg-muted`, `--lg-safe`, `--lg-soon`, `--lg-due` |
+| Type | `--lg-text-small` 0.875rem, `--lg-text-body` 1rem, `--lg-text-card` 1.25rem, `--lg-text-page` 1.5rem, `--lg-text-charge` 2.25rem |
+| Spacing | `--lg-space-1` 4px, `--lg-space-2` 8px, `--lg-space-3` 16px, `--lg-space-4` 24px, `--lg-space-5` 40px |
+| Radius | `--lg-radius-control` 4px, `--lg-radius-panel` 8px |
+
+## Component rules
+
+- **Urgency badge** (`.lg-badge` + `.lg-badge-safe`, `-soon` or `-due`): ink text with a coloured dot and border. The text is ink because `--lg-soon` is only 4.4:1 on white, below the 4.5:1 that D9 requires for text.
+- **Decision panel** (`.lg-decision` + `-safe`, `-soon` or `-due`): white, 8px radius, 4px left border in the urgency colour, no shadow.
+- **Buttons**: `.btn-primary` is filled ink, `.btn-outline-primary` is white with an ink border. Hover underlines the label. There is no red button, because red means urgency only.
+- **Form fields**: label above, help text below. Borders use `--lg-muted`, because `--lg-rule` is too faint to mark a control. An error gets a 2px ink border and a bold message, not an urgency colour.
+- **Service tile** (`.lg-tile` in `.lg-tiles`): logo and name, 1px rule border, 2 columns on phones and 4 from 768px. The chosen tile gets a 2px ink border.
+- **Service logo** (`{% service_logo service %}`): the logo file, or a circle in the brand colour with the first letter. These are the only brand colours allowed.
+- **Category filter**: `.btn-outline-primary` with `aria-pressed`. The pressed one is filled ink.
+- **Focus**: 2px ink outline, 2px offset, on every interactive element.

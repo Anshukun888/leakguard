@@ -1,0 +1,18 @@
+{% load static %}<!doctype html>
+{# Does not extend base.html: this page must work even when the rest of the site is failing. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Problem - LeakGuard</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/leakguard.css' %}">
+</head>
+<body>
+  <main class="container">
+    <h1>LeakGuard hit a problem</h1>
+    <p>This page could not be loaded. Reload it, or go back to the start page.</p>
+    <a class="btn btn-primary" href="/">Go to the start page</a>
+  </main>
+</body>
+</html>

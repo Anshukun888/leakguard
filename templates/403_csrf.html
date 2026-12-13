@@ -1,0 +1,18 @@
+{% load static %}<!doctype html>
+{# Django renders this without the logged-in user, so it does not extend base.html. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Form expired - LeakGuard</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/leakguard.css' %}">
+</head>
+<body>
+  <main class="container">
+    <h1>This form has expired</h1>
+    <p>You may have logged in or out in another tab. Go back, reload the page and send the form again.</p>
+    <a class="btn btn-primary" href="/">Go to the start page</a>
+  </main>
+</body>
+</html>
