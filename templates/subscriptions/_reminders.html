@@ -1,0 +1,26 @@
+{# Reminder times and the mute switch on the detail page of an active item. #}
+<section class="lg-section">
+  <h2>Reminders</h2>
+  {% if subscription.mute_reminders %}
+  <p>Reminders for this {{ what }} are off.</p>
+  {% elif not emails_on %}
+  <p>All your reminder emails are off. <a href="{% url 'reminders:settings' %}">Turn them on in Settings</a></p>
+  {% elif reminders %}
+  <p class="mb-1">We will remind you on</p>
+  <ul class="lg-num">
+    {% for reminder in reminders %}
+    <li>{{ reminder.remind_at|date:"D j M, g:i A" }} ({{ reminder.get_type_display }})</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No more reminders are planned. The reminder times have passed, or they are off in <a href="{% url 'reminders:settings' %}">Settings</a>.</p>
+  {% endif %}
+  <form method="post" action="{% url 'subscriptions:mute' subscription.pk %}">
+    {% csrf_token %}
+    {% if subscription.mute_reminders %}
+    <button class="btn btn-outline-primary" type="submit" name="mute" value="off">Turn on reminders for this {{ what }}</button>
+    {% else %}
+    <button class="btn btn-outline-primary" type="submit" name="mute" value="on">Turn off reminders for this {{ what }}</button>
+    {% endif %}
+  </form>
+</section>

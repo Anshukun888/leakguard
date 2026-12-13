@@ -5,6 +5,8 @@ from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
+from reminders.services import settings_for
+
 from . import services
 from .forms import LoginForm, ProfileForm, SignUpForm
 
@@ -15,7 +17,9 @@ def signup(request):
         return redirect("core:home")
     form = SignUpForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        login(request, form.save())
+        user = form.save()
+        settings_for(user)  # creates the default reminder settings
+        login(request, user)
         messages.success(request, "Account created. You are logged in.")
         return redirect("core:home")
     return render(request, "accounts/signup.html", {"form": form})

@@ -1,0 +1,4 @@
+{% autoescape off %}Your {{ name }} trial ends {{ subscription.trial_end_at|date:"l j F" }} at {{ subscription.trial_end_at|date:"g:i A" }}. You will be charged {{ price }} unless you cancel.
+
+Open this trial: {{ item_url }}
+{% include "reminders/email/_links.txt" %}{% endautoescape %}

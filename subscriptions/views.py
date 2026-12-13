@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from guides.services import picker_context
+from reminders.services import settings_for, upcoming_reminders
 
 from . import services
 from .forms import form_class_for
@@ -31,7 +32,7 @@ def add(request, kind):
 
     form = form_class_for(kind)(request.POST or None, instance=subscription)
     if request.method == "POST" and form.is_valid():
-        subscription = form.save()
+        subscription = services.save_form(form)
         what = "Trial" if subscription.is_trial else "Subscription"
         messages.success(request, f"{what} added.")
         return redirect("subscriptions:detail", pk=subscription.pk)
@@ -42,7 +43,14 @@ def add(request, kind):
 @login_required
 @require_GET
 def detail(request, pk):
-    return render(request, "subscriptions/detail.html", {"subscription": get_own(request, pk)})
+    subscription = get_own(request, pk)
+    context = {
+        "subscription": subscription,
+        "what": "trial" if subscription.is_trial else "subscription",
+        "reminders": upcoming_reminders(subscription),
+        "emails_on": settings_for(request.user).email_enabled,
+    }
+    return render(request, "subscriptions/detail.html", context)
 
 
 @login_required
@@ -52,7 +60,7 @@ def edit(request, pk):
     name = subscription.display_name  # the form may change it before the page is drawn
     form = form_class_for(subscription.kind)(request.POST or None, instance=subscription)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        services.save_form(form)
         messages.success(request, "Changes saved.")
         return redirect("subscriptions:detail", pk=pk)
     context = {"form": form, "subscription": subscription, "name": name}
@@ -66,7 +74,7 @@ def delete(request, pk):
     subscription = get_own(request, pk)
     if request.method == "POST":
         name = subscription.display_name
-        subscription.delete()
+        subscription.delete()  # its reminders are deleted with it
         messages.success(request, f"{name} deleted.")
         return redirect("core:home")
     return render(request, "subscriptions/delete.html", {"subscription": subscription})
@@ -83,4 +91,15 @@ def set_state(request, pk):
         messages.success(request, f"{subscription.display_name} marked as {label}.")
     else:
         messages.error(request, "Choose one of the buttons on this page.")
+    return redirect("subscriptions:detail", pk=pk)
+
+
+@login_required
+@require_POST
+def set_mute(request, pk):
+    subscription = get_own(request, pk)
+    muted = request.POST.get("mute") == "on"
+    services.set_muted(subscription, muted)
+    name = subscription.display_name
+    messages.success(request, f"Reminders for {name} turned {'off' if muted else 'on'}.")
     return redirect("subscriptions:detail", pk=pk)

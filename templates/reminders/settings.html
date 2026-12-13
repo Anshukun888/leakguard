@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Reminder settings - LeakGuard{% endblock %}
+
+{% block content %}
+<div class="lg-narrow">
+  <h1>Reminder settings</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "core/_form_fields.html" %}
+    <button class="btn btn-primary" type="submit">Save changes</button>
+  </form>
+</div>
+{% endblock %}

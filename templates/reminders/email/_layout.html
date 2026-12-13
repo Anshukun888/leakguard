@@ -1,0 +1,16 @@
+<!doctype html>
+{# Gmail ignores most <style> rules, so every style is inline. Colours are the DESIGN.md tokens. #}
+<html lang="en">
+<body style="margin:0;padding:24px;background:#FFFFFF;color:#16324F;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;">
+  <div style="max-width:560px;">
+    {% block facts %}{% endblock %}
+    <p style="margin:0 0 24px;"><a href="{{ item_url }}" style="display:inline-block;padding:8px 16px;background:#16324F;color:#FFFFFF;border-radius:4px;text-decoration:none;">{% block button %}{% endblock %}</a></p>
+    <p style="margin:0 0 24px;"><a href="{{ item_url }}#decide" style="color:#16324F;text-decoration:underline;">Mark as not using</a></p>
+    <p style="margin:0;padding-top:16px;border-top:1px solid #D3DCE4;color:#5B6B7A;font-size:14px;">
+      You get this email because you asked LeakGuard to remind you.<br>
+      <a href="{{ settings_url }}" style="color:#5B6B7A;text-decoration:underline;">Manage reminders</a><br>
+      <a href="{{ turn_off_url }}" style="color:#5B6B7A;text-decoration:underline;">Turn off all reminders</a>
+    </p>
+  </div>
+</body>
+</html>

@@ -1,6 +1,8 @@
+from django.db import transaction
 from django.utils import timezone
 
 from guides.models import Service
+from reminders.services import cancel_pending, schedule_reminders
 
 from .models import Subscription
 
@@ -26,6 +28,22 @@ def new_subscription(user, kind, service_slug="", custom_name=None):
     return None
 
 
+@transaction.atomic
+def save_form(form):
+    """Save the add or edit form and bring the reminders up to date."""
+    subscription = form.save()
+    schedule_reminders(subscription)
+    return subscription
+
+
+@transaction.atomic
+def set_muted(subscription, muted):
+    subscription.mute_reminders = muted
+    subscription.save()
+    schedule_reminders(subscription)
+
+
+@transaction.atomic
 def mark_state(subscription, state):
     """Record what the user decided. Choosing the same state again changes nothing."""
     if subscription.state == state:
@@ -35,6 +53,7 @@ def mark_state(subscription, state):
     subscription.decision_at = now
     subscription.cancelled_at = now if state == Subscription.State.CANCELLED else None
     subscription.save()
+    cancel_pending(subscription)
 
 
 def lists_for_home(user):

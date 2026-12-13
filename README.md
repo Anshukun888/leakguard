@@ -45,6 +45,18 @@ Open http://localhost:8000. Staff can also open `/admin/` and `/styleguide/`.
 python manage.py send_test_email --to someone@gmail.com
 ```
 
+## Send reminders
+
+Reminders are sent by a second program. Keep it running in its own terminal, next to `runserver`:
+
+```powershell
+python manage.py send_reminders
+```
+
+It checks every 30 seconds and prints one line for each email it sends, so a quiet terminal is normal. Press Ctrl+C to stop it. Restart it after changing `.env`. To check one time only, add `--once`.
+
+If an email fails, it is tried again after 20 and 60 seconds and then marked as failed. Reminders that come due while the worker is stopped go out when it starts again, unless the trial has already ended. Results are in `/admin/` under Reminders and Email logs.
+
 ## Run the tests
 
 ```powershell
@@ -66,6 +78,7 @@ To add a logo, see `static/logos/README.md`.
 |---|---|
 | `SECRET_KEY` | Signs login sessions. Keep it private. |
 | `DEBUG` | `True` shows detailed errors while developing. `False` shows the custom error pages. |
+| `SITE_URL` | Start of the links in emails. Default `http://localhost:8000`. |
 | `EMAIL_HOST_USER` | Gmail address that sends the email. |
 | `EMAIL_HOST_PASSWORD` | Gmail app password. |
 
@@ -82,6 +95,7 @@ With `DEBUG=False`, run `python manage.py collectstatic --noinput` first, and ag
 | `core/` | Start page, money format, privacy note, style guide, test email command |
 | `guides/` | Services, cancel guides and the service picker |
 | `subscriptions/` | Trials and regular subscriptions: add, edit, delete, mark as cancelled, kept or not using |
-| `reminders/`, `adminpanel/`, `feedback/` | Empty until their build phase |
+| `reminders/` | Reminder settings, scheduling (`services.py`), sending (`sending.py`) and the `send_reminders` command |
+| `adminpanel/`, `feedback/` | Empty until their build phase |
 | `templates/` | HTML pages and emails |
 | `static/` | CSS, fonts and Bootstrap, all stored locally |

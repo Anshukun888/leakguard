@@ -90,6 +90,7 @@ p, li { max-width: 70ch; }
 .btn:focus-visible,
 .form-control:focus-visible,
 .form-select:focus-visible,
+.form-check-input:focus-visible,
 .navbar-toggler:focus-visible {
   outline: 2px solid var(--lg-ink);
   outline-offset: 2px;
@@ -167,6 +168,9 @@ main { flex: 1; padding-block: var(--lg-space-5); }
 .form-select { --bs-form-select-bg-img: var(--lg-select-arrow); }
 .form-control[aria-invalid="true"],
 .form-select[aria-invalid="true"] { border: 2px solid var(--lg-ink); }
+.form-check-input { border-color: var(--lg-muted); }
+.form-check-input:focus { border-color: var(--lg-muted); box-shadow: none; }
+.form-check-input:checked { background-color: var(--lg-ink); border-color: var(--lg-ink); }
 .lg-help { color: var(--lg-muted); font-size: var(--lg-text-small); margin-top: var(--lg-space-1); }
 .lg-help ul { margin: 0; padding-left: var(--lg-space-3); }
 .lg-error { font-weight: 700; margin-top: var(--lg-space-1); }

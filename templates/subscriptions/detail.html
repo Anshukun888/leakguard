@@ -28,7 +28,9 @@
   <a class="btn btn-outline-primary" href="{% url 'subscriptions:delete' subscription.pk %}">{% if subscription.is_trial %}Delete trial{% else %}Delete subscription{% endif %}</a>
 </div>
 
-<section class="lg-section">
+{% if subscription.state == "active" %}{% include "subscriptions/_reminders.html" %}{% endif %}
+
+<section class="lg-section" id="decide">
   <h2>{% if subscription.state == "active" %}What did you decide?{% else %}Change your decision{% endif %}</h2>
   <p>LeakGuard cannot cancel for you. To stop paying, cancel with {{ subscription.display_name }} first, then mark it here.</p>
   <form method="post" action="{% url 'subscriptions:state' subscription.pk %}" class="lg-actions">

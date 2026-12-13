@@ -20,6 +20,7 @@
           {% if user.is_authenticated %}
           <li class="nav-item"><a class="nav-link" href="{% url 'core:home' %}"{% if page == 'core:home' %} aria-current="page"{% endif %}>Dashboard</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'subscriptions:add_trial' %}"{% if page == 'subscriptions:add_trial' %} aria-current="page"{% endif %}>Add a trial</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'reminders:settings' %}"{% if page == 'reminders:settings' %} aria-current="page"{% endif %}>Settings</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'accounts:profile' %}"{% if page == 'accounts:profile' %} aria-current="page"{% endif %}>Profile</a></li>
           {% if user.is_staff %}
           <li class="nav-item"><a class="nav-link" href="{% url 'core:styleguide' %}"{% if page == 'core:styleguide' %} aria-current="page"{% endif %}>Style guide</a></li>

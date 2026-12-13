@@ -1,0 +1,3 @@
+{% extends "reminders/email/_layout.html" %}
+{% block facts %}<p style="margin:0 0 24px;">Your {{ name }} trial ends {{ subscription.trial_end_at|date:"l j F" }} at {{ subscription.trial_end_at|date:"g:i A" }}. <strong>You will be charged {{ price }} unless you cancel.</strong></p>{% endblock %}
+{% block button %}Open this trial{% endblock %}

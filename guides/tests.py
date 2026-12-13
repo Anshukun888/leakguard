@@ -214,7 +214,7 @@ class ServicePickerPageTests(TestCase):
         self.assertNotContains(response, "<b>Gym</b>")
 
     def test_page_uses_one_query_for_services(self):
-        with self.assertNumQueries(3):  # session, user, services
+        with self.assertNumQueries(4):  # session, user, time zone, services
             self.client.get(self.url)
 
 

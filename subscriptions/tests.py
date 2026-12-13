@@ -468,5 +468,5 @@ class HomeListTests(TestCase):
         service = make_service()
         for _ in range(5):
             make_trial(self.user, custom_name="", service=service)
-        with self.assertNumQueries(3):  # session, user, subscriptions with services
+        with self.assertNumQueries(4):  # session, user, time zone, subscriptions
             self.client.get("/")
