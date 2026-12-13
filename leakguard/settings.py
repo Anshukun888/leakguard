@@ -49,6 +49,7 @@ MIDDLEWARE = [
     "reminders.middleware.user_time_zone",  # needs request.user
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "core.middleware.page_for_405",
 ]
 
 ROOT_URLCONF = "leakguard.urls"
@@ -124,6 +125,13 @@ STORAGES = {
 
 # Links in emails start with this address.
 SITE_URL = os.getenv("SITE_URL", "").strip() or "http://localhost:8000"
+
+
+# The two accounts that seed_demo and reset_demo create.
+DEMO_ADMIN_EMAIL = os.getenv("DEMO_ADMIN_EMAIL", "").strip()
+DEMO_ADMIN_PASSWORD = os.getenv("DEMO_ADMIN_PASSWORD", "")
+DEMO_USER_EMAIL = os.getenv("DEMO_USER_EMAIL", "").strip()
+DEMO_USER_PASSWORD = os.getenv("DEMO_USER_PASSWORD", "")
 
 
 # Gmail SMTP. The password is a Gmail app password, not the account password.

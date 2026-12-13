@@ -2,6 +2,7 @@ from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.core import mail
 from django.core.management import CommandError, call_command
 from django.test import Client, TestCase, override_settings
@@ -31,6 +32,23 @@ class PublicPageTests(TestCase):
                 self.assertNotContains(self.client.get(path), 'rel="stylesheet" href="http')
 
 
+class LandingPageTests(TestCase):
+    def test_says_what_it_is_and_shows_the_real_dashboard(self):
+        page = self.client.get("/")
+        self.assertContains(page, "Get reminded before a free trial charges you</h1>")
+        for text in ("No bank connection", "Email and calendar reminders", "Free to use"):
+            self.assertContains(page, text)
+        self.assertContains(page, "Read the privacy note")
+        self.assertContains(page, "belong to their owners")
+        for name in ("img/dashboard.png", "img/dashboard-phone.png"):
+            self.assertContains(page, name)
+            self.assertIsNotNone(finders.find(name), name)
+
+    def test_logged_in_users_go_straight_to_the_dashboard(self):
+        self.client.force_login(User.objects.create_user("sita@example.com", "pw"))
+        self.assertNotContains(self.client.get("/"), "img/dashboard.png")
+
+
 class StyleguideTests(TestCase):
     url = "/styleguide/"
 
@@ -55,6 +73,11 @@ class ErrorPageTests(TestCase):
         response = self.client.get("/no-such-page/")
         self.assertEqual(response.status_code, 404)
         self.assertTemplateUsed(response, "404.html")
+
+    def test_opening_a_button_address_shows_our_page(self):
+        self.client.force_login(User.objects.create_user("sita@example.com", "pw"))
+        response = self.client.get("/subscriptions/1/state/")
+        self.assertContains(response, "Nothing was changed", status_code=405)
 
     def test_crash_shows_our_500_page(self):
         client = Client(raise_request_exception=False)

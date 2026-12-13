@@ -17,7 +17,7 @@ COLOURS = [
 
 
 def home(request):
-    """The dashboard, or a simple start page when logged out (Phase 7: landing page)."""
+    """The dashboard, or the public landing page when logged out."""
     if request.user.is_authenticated:
         return render(request, "subscriptions/dashboard.html", dashboard_context(request.user))
     return render(request, "core/home.html")

@@ -45,6 +45,7 @@ def seed_services():
                 service=service,
                 steps="\n".join(guide["steps"]),
                 official_url=guide["official_url"],
+                last_verified=guide.get("last_verified"),  # missing = nobody checked
             )
     return len(services), len(guides)
 

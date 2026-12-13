@@ -71,6 +71,49 @@ The worker also moves the renewal date of regular subscriptions on after each ch
 
 Users send feedback from the link in the footer. Staff download it as a CSV file from `/manage/`.
 
+## Demo day
+
+Fill in the four `DEMO_` lines in `.env` once. `DEMO_USER_EMAIL` receives both demo emails, so use an inbox you can show. `reset_demo` deletes all trials, reminders and email logs of the two demo accounts. It does not touch other accounts.
+
+**The day before**
+
+1. Do a full rehearsal with the steps below. Check that both emails land in the inbox and not in spam. If one is in spam, mark it "Not spam".
+2. Check the cancel guides in `/manage/` against the real sites.
+3. Stop both programs and back up the database: `Copy-Item db.sqlite3 db-backup.sqlite3`. To restore it, stop both programs, delete any `db.sqlite3-wal` and `db.sqlite3-shm`, and copy it back.
+
+**About 10 minutes before**
+
+1. Set `DEBUG=False` in `.env`, so visitors never see a technical error page. Then run:
+
+```powershell
+python manage.py collectstatic --noinput
+python manage.py reset_demo --demo-time "2026-03-10 11:00"
+```
+
+2. Terminal 1: `python manage.py runserver`
+3. Terminal 2: `python manage.py send_reminders`
+4. Open `/manage/` as the demo admin. It must say "Running".
+
+The demo time is in Kathmandu time. The command prints when the emails go out:
+
+| When | What happens |
+|---|---|
+| Demo time + 2 minutes | "Your Netflix trial ends in 3 days" |
+| Demo time + 4 minutes | "Your Canva Pro trial ends today" |
+
+The worker checks every 30 seconds, so an email can leave up to 30 seconds later. Changing the reminder settings or editing these two trials before the emails go out can move their times. Run `reset_demo` again if that happens.
+
+**If something goes wrong**
+
+| Problem | Fix |
+|---|---|
+| No email arrives | Look at `/manage/`. "Stopped" means Terminal 2 is not running. Then look in spam. |
+| "Gmail rejected the login" | Make a new app password, put it in `.env` and restart both terminals. |
+| Failed reminders after a Wi-Fi problem | Press "Retry" in `/manage/`, then "Send due reminders now". |
+| Pages have no styling | Run `collectstatic` again and restart Terminal 1. |
+| "That port is already in use" | Close the old `runserver` window, or run `python manage.py runserver 8001` and open that port. |
+| Demo starts late | Run `reset_demo` again with the new time. The terminals can stay open. |
+
 ## Run the tests
 
 ```powershell
@@ -82,7 +125,7 @@ python manage.py check
 
 `python manage.py seed_services` loads 28 services and 6 cancel guides from `guides/data/`. You can run it again after editing `services.json`. It keeps hidden services, the sort order and existing cancel guides as they are in the admin.
 
-The six cancel guides are placeholders. Check the steps on each official site, correct them in `/admin/`, and fill in "Last verified" before the demo.
+The steps for Netflix, Spotify, ChatGPT Plus and YouTube Premium were compared with the official help pages on 13 December 2026. The Canva Pro and Adobe guides still need a check: follow the steps on the site, correct them in `/admin/`, and fill in "Last verified".
 
 To add a logo, see `static/logos/README.md`.
 
@@ -95,6 +138,8 @@ To add a logo, see `static/logos/README.md`.
 | `SITE_URL` | Start of the links in emails. Default `http://localhost:8000`. |
 | `EMAIL_HOST_USER` | Gmail address that sends the email. |
 | `EMAIL_HOST_PASSWORD` | Gmail app password. |
+| `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_PASSWORD` | Staff account for the demo. |
+| `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD` | Normal account for the demo. Both demo emails go to this address. |
 
 With `DEBUG=False`, run `python manage.py collectstatic --noinput` first, and again after any change in `static/`. Otherwise pages load without styling.
 
@@ -106,7 +151,7 @@ With `DEBUG=False`, run `python manage.py collectstatic --noinput` first, and ag
 |---|---|
 | `leakguard/` | Settings and main URLs |
 | `accounts/` | User model, sign up, login, profile, account deletion |
-| `core/` | Start page, money format, privacy note, style guide, test email command |
+| `core/` | Landing page, money format, privacy note, style guide, test email command, demo data (`demo.py`) |
 | `guides/` | Services, cancel guides and the service picker |
 | `subscriptions/` | Trials and regular subscriptions. `dashboard.py` collects the dashboard data, `quick_add.py` reads a typed line, `lifecycle.py` handles passed dates, keep and snooze, `ics.py` makes the calendar file |
 | `reminders/` | Reminder settings, scheduling (`services.py`), sending (`sending.py`) and the `send_reminders` command |

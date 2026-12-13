@@ -60,6 +60,14 @@ class SeedServicesTests(TestCase):
         guide.refresh_from_db()
         self.assertEqual((guide.steps, guide.last_verified), ("Real step", today))
 
+    def test_only_checked_guides_get_a_verified_date(self):
+        seed()
+        unchecked = CancelGuide.objects.filter(last_verified=None)
+        self.assertEqual(
+            {guide.service.slug for guide in unchecked}, {"canva-pro", "adobe-creative-cloud"}
+        )
+        self.assertFalse(CancelGuide.objects.filter(steps__contains="verify before demo").exists())
+
     def test_every_named_logo_file_exists(self):
         seed()
         for service in Service.objects.exclude(logo_file=""):

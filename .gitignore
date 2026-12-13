@@ -1,6 +1,7 @@
 venv/
 .env
 db.sqlite3*
+db-backup*
 __pycache__/
 *.pyc
 staticfiles/

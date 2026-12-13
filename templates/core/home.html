@@ -1,10 +1,34 @@
 {% extends "base.html" %}
+{% load static %}
+
+{% block title %}LeakGuard - free trial reminders{% endblock %}
+{% block description %}LeakGuard emails you before a free trial ends, so you are not charged by surprise. Free, with no bank connection.{% endblock %}
 
 {% block content %}
-<h1>Get reminded before a free trial charges you</h1>
-<p>Tell LeakGuard when a trial ends. It emails you before the charge, with no bank connection.</p>
+<h1 class="lg-headline">Get reminded before a free trial charges you</h1>
+<p>Tell LeakGuard when a trial ends, and it emails you while there is still time to cancel.</p>
 <div class="lg-actions">
   <a class="btn btn-primary" href="{% url 'accounts:signup' %}">Create free account</a>
   <a class="btn btn-outline-primary" href="{% url 'accounts:login' %}">Log in</a>
+</div>
+
+<picture>
+  <source media="(max-width: 767px)" srcset="{% static 'img/dashboard-phone.png' %}" width="720" height="1218">
+  <img class="lg-screenshot" src="{% static 'img/dashboard.png' %}" width="1800" height="795" alt="The LeakGuard dashboard. It says how much you could be charged this week and shows each trial on a line of the next 14 days, on the day it ends.">
+</picture>
+
+<div class="row lg-section gy-4">
+  <div class="col-md-4">
+    <h2>No bank connection</h2>
+    <p class="mb-0">You type in each trial yourself. LeakGuard never asks for a card number or a bank login.</p>
+  </div>
+  <div class="col-md-4">
+    <h2>Email and calendar reminders</h2>
+    <p class="mb-0">Emails come 3 days before, 1 day before and on the final day. You can add the date to your calendar too.</p>
+  </div>
+  <div class="col-md-4">
+    <h2>Free to use</h2>
+    <p class="mb-0">LeakGuard is a student project. There is no paid plan.</p>
+  </div>
 </div>
 {% endblock %}

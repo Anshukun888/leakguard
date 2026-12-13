@@ -92,7 +92,12 @@ p, li { max-width: 70ch; }
 .form-control:focus-visible,
 .form-select:focus-visible,
 .form-check-input:focus-visible,
-.navbar-toggler:focus-visible {
+.nav-link:focus-visible,
+.navbar-toggler:focus-visible,
+/* The calendar button inside a date field only counts as :focus-within. */
+input[type="date"]:focus-within,
+input[type="time"]:focus-within,
+input[type="datetime-local"]:focus-within {
   outline: 2px solid var(--lg-ink);
   outline-offset: 2px;
   box-shadow: none;
@@ -261,7 +266,7 @@ main { flex: 1; padding-block: var(--lg-space-5); }
 }
 
 /* Dashboard */
-.lg-headline { max-width: 30ch; }
+.lg-headline { max-width: 30ch; text-wrap: balance; }
 @media (min-width: 768px) {
   .lg-headline { font-size: var(--lg-text-charge); }
 }
@@ -302,6 +307,9 @@ main { flex: 1; padding-block: var(--lg-space-5); }
 .lg-status::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--lg-space-2); border-radius: 50%; background: var(--lg-muted); }
 .lg-status-sent::before, .lg-status-running::before { background: var(--lg-safe); }
 .lg-status-failed::before, .lg-status-stopped::before { background: var(--lg-due); }
+
+/* Landing page: a real picture of the dashboard */
+.lg-screenshot { display: block; width: 100%; height: auto; margin-top: var(--lg-space-5); border: 1px solid var(--lg-rule); border-radius: var(--lg-radius-panel); }
 
 /* Style guide swatches */
 .lg-swatch { width: 40px; height: 40px; flex: none; border: 1px solid var(--lg-muted); border-radius: var(--lg-radius-control); }

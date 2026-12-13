@@ -1,62 +1,69 @@
 [
   {
     "service": "spotify",
-    "official_url": "https://www.spotify.com/account/",
+    "official_url": "https://www.spotify.com/account/subscription/manage/",
+    "last_verified": "2026-12-13",
     "steps": [
-      "Log in to your Spotify account page in a browser. (verify before demo)",
-      "Open your plan settings. (verify before demo)",
-      "Choose to cancel Premium. (verify before demo)",
-      "Confirm, then check that the page shows your plan's end date. (verify before demo)"
+      "Log in to Spotify in a browser and open \"Manage your plan\".",
+      "Select \"Cancel subscription\" and confirm.",
+      "If you cancel during a free trial, Premium stops immediately and the trial cannot be restarted."
     ]
   },
   {
     "service": "netflix",
     "official_url": "https://www.netflix.com/cancelplan",
+    "last_verified": "2026-12-13",
     "steps": [
-      "Log in to Netflix in a browser. (verify before demo)",
-      "Open your account page. (verify before demo)",
-      "Choose to cancel your membership. (verify before demo)",
-      "Confirm, then check that the page shows your end date. (verify before demo)"
+      "Log in to Netflix in a browser and open \"Manage your membership\".",
+      "Select \"Cancel\".",
+      "Select \"Finish Cancellation\".",
+      "Check that Netflix sends you a confirmation email."
     ]
   },
   {
     "service": "chatgpt-plus",
-    "official_url": "https://help.openai.com",
+    "official_url": "https://help.openai.com/en/articles/7232927-canceling-your-chatgpt-subscription",
+    "last_verified": "2026-12-13",
     "steps": [
-      "Log in to ChatGPT in a browser. (verify before demo)",
-      "Open settings, then your subscription. (verify before demo)",
-      "Choose to cancel the subscription. (verify before demo)",
-      "Confirm, then check that the plan shows an end date. (verify before demo)"
+      "Log in to chatgpt.com in a browser.",
+      "Open your account menu and select \"Settings\".",
+      "Select \"Billing\".",
+      "Under \"Cancel plan\", select \"Cancel\".",
+      "Do this at least 24 hours before the next billing date."
     ]
   },
   {
     "service": "canva-pro",
     "official_url": "https://www.canva.com/settings/billing",
     "steps": [
-      "Log in to Canva in a browser. (verify before demo)",
-      "Open settings, then billing. (verify before demo)",
-      "Find your Canva Pro plan and choose to cancel it. (verify before demo)",
-      "Confirm, then check that the plan shows an end date. (verify before demo)"
+      "Log in to Canva in a browser.",
+      "Open \"Settings\", then \"Billing\".",
+      "Under your plan, select \"Cancel plan\" and follow the steps to confirm.",
+      "Do this at least one day before the trial ends.",
+      "Check that Canva sends you a confirmation email."
     ]
   },
   {
     "service": "adobe-creative-cloud",
     "official_url": "https://account.adobe.com/plans",
     "steps": [
-      "Log in to your Adobe account page. (verify before demo)",
-      "Open your plan. (verify before demo)",
-      "Choose to cancel the plan and read any fee it shows before you confirm. (verify before demo)",
-      "Confirm, then keep the cancellation email. (verify before demo)"
+      "Log in to your Adobe account and open \"Plans\".",
+      "Select \"Manage plan\" for the plan you want to end.",
+      "Select \"Cancel your plan\", then \"Continue to cancel\", and choose a reason.",
+      "Read the details, then select \"Confirm cancellation\". Some yearly plans have a cancellation fee.",
+      "Check that Adobe sends you a confirmation email."
     ]
   },
   {
     "service": "youtube-premium",
     "official_url": "https://www.youtube.com/paid_memberships",
+    "last_verified": "2026-12-13",
     "steps": [
-      "Log in to YouTube in a browser. (verify before demo)",
-      "Open purchases and memberships. (verify before demo)",
-      "Choose to cancel or deactivate Premium. (verify before demo)",
-      "Confirm, then check that the page shows an end date. (verify before demo)"
+      "Log in to YouTube in a browser and open your paid memberships.",
+      "Select \"Manage membership\".",
+      "Select \"Deactivate\", then \"Continue\" to cancel.",
+      "Choose a reason and select \"Next\".",
+      "Select \"Yes, cancel\"."
     ]
   }
 ]
