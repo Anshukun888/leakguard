@@ -1,0 +1,55 @@
+/* All movement on the site. Nothing here runs when someone asks for reduced motion,
+   and everything ends in its normal place, so the page is complete without it. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Pages of the site fade into each other. */
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+
+  @keyframes lg-rise { from { opacity: 0; transform: translateY(20px); } }
+  @keyframes lg-drop { from { opacity: 0; transform: translateY(-16px); } }
+  @keyframes lg-draw { from { clip-path: inset(0 100% 0 0); } }
+  @keyframes lg-grow { from { clip-path: inset(0 0 100% 0); } }
+
+  .btn, .lg-tile, .lg-row, .lg-table tr, .lg-admin-menu a, .form-control, .form-select {
+    transition: background-color 160ms, border-color 160ms, box-shadow 200ms, transform 200ms var(--lg-ease);
+  }
+  .btn:active { transform: scale(0.98); }
+  a.lg-tile:hover { transform: translateY(-2px); }
+
+  /* Landing page, on load: the words, then the example, then its line from left to right. */
+  .lg-hero-title, .lg-hero .lg-lead, .lg-hero .lg-actions, .lg-example, .lg-auth-box { animation: lg-rise 700ms var(--lg-ease) both; }
+  .lg-hero .lg-lead { animation-delay: 100ms; }
+  .lg-hero .lg-actions { animation-delay: 180ms; }
+  .lg-example { animation-delay: 260ms; }
+  .lg-example .lg-line-date { animation: lg-draw 70ms linear calc(700ms + var(--lg-n) * 70ms) both; }
+  .lg-example .lg-line-marker { animation: lg-drop 500ms var(--lg-ease) calc(760ms + var(--lg-n) * 70ms) both; }
+  .lg-line-day:nth-child(2) { --lg-n: 1; }
+  .lg-line-day:nth-child(3) { --lg-n: 2; }
+  .lg-line-day:nth-child(4) { --lg-n: 3; }
+  .lg-line-day:nth-child(5) { --lg-n: 4; }
+  .lg-line-day:nth-child(6) { --lg-n: 5; }
+  .lg-line-day:nth-child(7) { --lg-n: 6; }
+  .lg-line-day:nth-child(8) { --lg-n: 7; }
+  .lg-line-day:nth-child(9) { --lg-n: 8; }
+  .lg-line-day:nth-child(10) { --lg-n: 9; }
+  .lg-line-day:nth-child(11) { --lg-n: 10; }
+  .lg-line-day:nth-child(12) { --lg-n: 11; }
+  .lg-line-day:nth-child(13) { --lg-n: 12; }
+  .lg-line-day:nth-child(14) { --lg-n: 13; }
+
+  /* Landing page, on scroll. motion.js sets "wait" on a part that is still below the
+     screen, and "play" when it comes into view. Without the script nothing is hidden. */
+  [data-motion="wait"] :is(.lg-plan li, .lg-mail, .lg-steps li, .lg-tiles li) { opacity: 0; }
+  [data-motion="play"] .lg-plan li { animation: lg-grow 450ms var(--lg-ease) both; }
+  [data-motion="play"] :is(.lg-mail, .lg-steps li, .lg-tiles li) { animation: lg-rise 600ms var(--lg-ease) both; }
+  [data-motion="play"] .lg-mail { animation-delay: 250ms; }
+  [data-motion="play"] :is(li:nth-child(2)) { animation-delay: 120ms; }
+  [data-motion="play"] :is(li:nth-child(3)) { animation-delay: 240ms; }
+  [data-motion="play"] :is(li:nth-child(4)) { animation-delay: 360ms; }
+  [data-motion="play"] :is(li:nth-child(n + 5)) { animation-delay: 440ms; }
+
+  /* Analytics, on load. motion.js counts the numbers up; analytics.js draws the charts. */
+  .lg-groups > * { animation: lg-rise 500ms var(--lg-ease) both; }
+  .lg-groups > :nth-child(2) { animation-delay: 80ms; }
+  .lg-groups > :nth-child(3) { animation-delay: 160ms; }
+}

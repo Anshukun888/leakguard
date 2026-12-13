@@ -12,13 +12,14 @@
 <p class="lg-num">Cancel before {{ subscription.trial_end_at|date:"l j F, g:i A" }} to avoid the {{ subscription.price|money:subscription.currency }} charge.</p>
 {% endif %}
 
+<div class="lg-panel lg-steps-panel">
 {% if guide %}
-<ol>{% for step in guide.step_list %}<li>{{ step }}</li>{% endfor %}</ol>
+<ol class="lg-steps">{% for step in guide.step_list %}<li>{{ step }}</li>{% endfor %}</ol>
 <p><a href="{{ guide.official_url }}" target="_blank" rel="noopener">Open the official {{ subscription.display_name }} page (new tab)</a></p>
 <p class="lg-small lg-muted">{% if guide.last_verified %}Last verified {{ guide.last_verified|date:"j F Y" }}.{% else %}Nobody has checked these steps yet.{% endif %}{% if guide.needs_review %} If they look different, follow the official page.{% endif %}</p>
 {% else %}
 <p>LeakGuard has no cancel guide for {{ subscription.display_name }} yet. These steps work for most services:</p>
-<ol>
+<ol class="lg-steps">
   <li>Log in to your account on the service's website.</li>
   <li>Open the billing, plan or subscription page.</li>
   <li>Choose to cancel, and follow it to the last step.</li>
@@ -26,6 +27,7 @@
 </ol>
 {% if subscription.service.website %}<p><a href="{{ subscription.service.website }}" target="_blank" rel="noopener">Open the {{ subscription.display_name }} website (new tab)</a></p>{% endif %}
 {% endif %}
+</div>
 
 <section class="lg-section">
   <h2>Finished?</h2>

@@ -14,7 +14,7 @@
       type: "bar",
       data: {
         labels: data.names,
-        datasets: [{ data: data.amounts, backgroundColor: colour("--lg-ink"), maxBarThickness: 16 }],
+        datasets: [{ data: data.amounts, backgroundColor: colour("--lg-ink"), borderRadius: 4, maxBarThickness: 16 }],
       },
       options: {
         indexAxis: "y",

@@ -9,18 +9,18 @@
   <h1 class="mb-0 text-break">{{ subscription.display_name }}</h1>
 </div>
 
-<dl class="lg-facts">
-  <dt>{% if subscription.is_trial %}Price after trial{% else %}Price{% endif %}</dt>
-  <dd><span class="lg-charge lg-num">{{ subscription.price|money:subscription.currency }}</span> per {{ subscription.cycle_word }}</dd>
+<dl class="lg-facts lg-panel lg-facts-panel">
+  <div><dt>{% if subscription.is_trial %}Price after trial{% else %}Price{% endif %}</dt>
+  <dd><span class="lg-charge lg-num">{{ subscription.price|money:subscription.currency }}</span> per {{ subscription.cycle_word }}</dd></div>
   {% if subscription.is_trial %}
-  <dt>{% if subscription.end_has_passed %}Trial ended{% else %}Trial ends{% endif %}</dt>
-  <dd class="lg-num">{{ subscription.trial_end_at|date:"l j F Y, g:i A" }}</dd>
+  <div><dt>{% if subscription.end_has_passed %}Trial ended{% else %}Trial ends{% endif %}</dt>
+  <dd class="lg-num">{{ subscription.trial_end_at|date:"l j F Y, g:i A" }}</dd></div>
   {% else %}
-  <dt>Next renewal</dt>
-  <dd class="lg-num">{{ subscription.next_charge_date|date:"l j F Y" }}</dd>
+  <div><dt>Next renewal</dt>
+  <dd class="lg-num">{{ subscription.next_charge_date|date:"l j F Y" }}</dd></div>
   {% endif %}
-  <dt>Status</dt>
-  <dd>{% if subscription.needs_answer %}Ended. Tell us below what you decided.{% else %}{{ subscription.get_state_display }}{% endif %}</dd>
+  <div><dt>Status</dt>
+  <dd>{% if subscription.needs_answer %}Ended. Tell us below what you decided.{% else %}{{ subscription.get_state_display }}{% endif %}</dd></div>
 </dl>
 
 <div class="lg-actions">
@@ -34,7 +34,7 @@
 
 {% if subscription.is_tracked %}{% include "subscriptions/_reminders.html" %}{% endif %}
 
-<section class="lg-section" id="decide">
+<section class="lg-section lg-panel" id="decide">
   <h2>{% if subscription.is_tracked or subscription.needs_answer %}What did you decide?{% else %}Change your decision{% endif %}</h2>
   <p>LeakGuard cannot cancel for you. To stop paying, cancel with {{ subscription.display_name }} first, then mark it here.</p>
   <form method="post" action="{% url 'subscriptions:state' subscription.pk %}" class="lg-actions">

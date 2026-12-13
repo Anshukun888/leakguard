@@ -4,6 +4,7 @@
 {% block title %}Dashboard - LeakGuard{% endblock %}
 
 {% block content %}
+<section class="lg-ink lg-top">
 {% if not has_items %}
 <h1 class="lg-headline">No trials yet</h1>
 <p>Add one before you forget it.</p>
@@ -25,6 +26,7 @@
     <div class="lg-help" id="quick-add-help">Type one line, for example: Spotify, trial ends Friday, $11.99. You check it before it is saved.</div>
   </form>
 </div>
+</section>
 
 {% if popular %}
 <section class="lg-section">
@@ -58,19 +60,19 @@
     {% if trials %}
     <section class="lg-section">
       <h2>{% if decisions %}Other active trials{% else %}Active trials{% endif %}</h2>
-      <ul class="lg-list">{% for item in trials %}{% include "subscriptions/_row.html" %}{% endfor %}</ul>
+      <ul class="lg-list lg-list-panel">{% for item in trials %}{% include "subscriptions/_row.html" %}{% endfor %}</ul>
     </section>
     {% endif %}
     {% if decided %}
     <section class="lg-section">
       <h2>Already decided</h2>
-      <ul class="lg-list">{% for item in decided %}{% include "subscriptions/_row.html" %}{% endfor %}</ul>
+      <ul class="lg-list lg-list-panel">{% for item in decided %}{% include "subscriptions/_row.html" %}{% endfor %}</ul>
     </section>
     {% endif %}
   </div>
 
   <div class="col-lg-4">
-    <section class="lg-section">
+    <section class="lg-section lg-panel">
       <h2>Reminders</h2>
       {% if not emails_on %}
       <p>All your reminder emails are off. <a href="{% url 'reminders:settings' %}">Turn them on in Settings</a></p>
@@ -84,7 +86,7 @@
       {% endif %}
     </section>
 
-    <section class="lg-section">
+    <section class="lg-section lg-panel">
       <h2>Regular subscriptions</h2>
       {% if regular %}
       {% for total in totals %}
