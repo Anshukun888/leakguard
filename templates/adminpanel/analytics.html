@@ -35,7 +35,7 @@
     <div class="lg-admin-panel">
       <h3>{{ group }}</h3>
       <dl class="lg-numbers">
-        {% for row in rows %}<div><dt>{{ row.label }}</dt><dd data-count>{{ row.value }}<span class="lg-change">{{ row.short_change }}</span></dd></div>{% endfor %}
+        {% for row in rows %}<div><dt>{{ row.label }}</dt><dd>{{ row.value }}<span class="lg-change">{{ row.short_change }}</span></dd></div>{% endfor %}
       </dl>
     </div>
     {% endfor %}

@@ -4,7 +4,7 @@
 
 {% block page %}
 <h1 class="text-break">{{ account.email }}</h1>
-<dl class="lg-facts lg-panel lg-facts-panel">
+<dl class="lg-facts lg-admin-panel lg-admin-facts">
   <div><dt>Status</dt><dd>{% include "adminpanel/_user_status.html" %}</dd></div>
   <div><dt>Staff</dt><dd>{% if account.is_staff %}Yes{% else %}No{% endif %}</dd></div>
   <div><dt>Joined</dt><dd>{{ account.created_at|date:"j M Y" }}</dd></div>

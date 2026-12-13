@@ -26,14 +26,6 @@
     return name === "due" ? stripes(colour(name)) : colour(name);
   }
 
-  // Bars grow one after the other, once. Nobody who asks for reduced motion sees this.
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const grow = {
-    duration: 700,
-    easing: "easeOutQuart",
-    delay: (item) => (item.type === "data" && item.mode === "default" ? item.dataIndex * 35 : 0),
-  };
-
   function draw(canvas) {
     const chart = JSON.parse(document.getElementById(canvas.dataset.chart).textContent);
     const line = chart.line;
@@ -56,7 +48,6 @@
       backgroundColor: fill(bar.colour),
       borderColor: colour("surface"), // a thin gap between the parts of a stacked bar
       borderWidth: chart.stacked ? { top: 1 } : 0,
-      borderRadius: chart.stacked ? 0 : 4,
       maxBarThickness: chart.horizontal ? 16 : 40,
       pointStyle: "rect", // for the legend
       order: 1,
@@ -89,7 +80,7 @@
       data: { labels: chart.labels, datasets },
       options: {
         indexAxis: chart.horizontal ? "y" : "x",
-        animation: still ? false : grow,
+        animation: false,
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false, axis: chart.horizontal ? "y" : "x" },
         plugins: {
@@ -116,20 +107,6 @@
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
     Chart.defaults.font.size = 14;
     Chart.defaults.color = colour("ink");
-    const waiting = new Set(document.querySelectorAll("canvas[data-chart]"));
-    function drawOnce(canvas) {
-      if (waiting.delete(canvas)) draw(canvas);
-    }
-    if (still) {
-      waiting.forEach(drawOnce);
-      return;
-    }
-    // A chart is drawn when it comes into view, so its movement is seen.
-    const watcher = new IntersectionObserver(
-      (entries) => entries.filter((e) => e.isIntersecting).forEach((e) => drawOnce(e.target)),
-      { threshold: 0.2 }
-    );
-    waiting.forEach((canvas) => watcher.observe(canvas));
-    addEventListener("beforeprint", () => waiting.forEach(drawOnce));
+    document.querySelectorAll("canvas[data-chart]").forEach(draw);
   });
 })();
