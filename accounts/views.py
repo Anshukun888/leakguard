@@ -1,4 +1,5 @@
 import secrets
+from smtplib import SMTPException
 
 from django.contrib import messages
 from django.contrib.auth import login, logout
@@ -14,8 +15,8 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from reminders.services import settings_for
 
-from . import google, services
-from .forms import LoginForm, NewPasswordForm, ProfileForm, SignUpForm
+from . import google, limits, services
+from .forms import ForgotPasswordForm, LoginForm, NewPasswordForm, ProfileForm, SignUpForm
 
 
 @require_http_methods(["GET", "POST"])
@@ -60,6 +61,33 @@ class EmailLoginView(LoginView):
         return super().form_valid(form)
 
 
+@require_http_methods(["GET", "POST"])
+def forgot_password(request):
+    """Asks for an email address and sends the reset link.
+
+    The answer is the same for an address without an account.
+    """
+    if request.user.is_authenticated:
+        return redirect(services.start_page(request.user))
+    form = ForgotPasswordForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        email = form.cleaned_data["email"]
+        if not limits.allow_forgot(request, email):
+            form.add_error(None, "Too many requests. Try again in an hour.")
+        else:
+            try:
+                services.send_forgotten_password(email)
+                return redirect("accounts:forgot_sent")
+            except (SMTPException, OSError):
+                form.add_error(None, "We could not send the email. Try again in a few minutes.")
+    return render(request, "accounts/forgot_password.html", {"form": form})
+
+
+@require_GET
+def forgot_sent(request):
+    return render(request, "accounts/forgot_sent.html", {"google_on": google.is_configured()})
+
+
 class ResetPasswordView(SuccessMessageMixin, PasswordResetConfirmView):
     """The link in the password reset email opens this. Django checks the code in it."""
 
@@ -67,6 +95,10 @@ class ResetPasswordView(SuccessMessageMixin, PasswordResetConfirmView):
     form_class = NewPasswordForm
     success_url = reverse_lazy("accounts:login")
     success_message = "Password changed. Log in with the new one."
+
+    def form_valid(self, form):
+        limits.forget_logins(self.user.email)
+        return super().form_valid(form)
 
 
 # --- Continue with Google ----------------------------------------------------

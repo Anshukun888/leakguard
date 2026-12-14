@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.utils import timezone
 
 
 class UserManager(BaseUserManager):
@@ -56,3 +57,26 @@ class User(AbstractUser):
         # One spelling per address, so "Sita@x.com" and "sita@x.com" are the same account.
         self.email = self.email.strip().lower()
         super().save(*args, **kwargs)
+
+
+class Attempt(models.Model):
+    """One login try or one "Forgot password" request. limits.py counts them.
+
+    The email is what the visitor typed, so it may not belong to any account.
+    Rows are deleted when they are too old to count.
+    """
+
+    class Kind(models.TextChoices):
+        LOGIN = "login", "Login"
+        FORGOT = "forgot", "Forgot password"
+
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    email = models.CharField(max_length=254)
+    ip = models.CharField(max_length=45)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        indexes = [models.Index(fields=["kind", "ip", "created_at"])]
+
+    def __str__(self):
+        return f"{self.kind} {self.email}"

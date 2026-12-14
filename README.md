@@ -59,6 +59,13 @@ Open the site at `localhost`, not `127.0.0.1`, or add that address to the list i
 
 If the email already has a LeakGuard account, the person enters its password once to connect Google. Sign up does not check who owns an email, so this keeps strangers out.
 
+## Login safety
+
+- After 5 wrong passwords for one email, that connection must wait 15 minutes. One connection can have 30 failed logins in 15 minutes over all accounts. `/admin/` has the same limit.
+- "Forgot your password?" on the log in page emails a link that works once, for 3 days. One address can get 3 emails an hour, and one connection can ask 10 times an hour. Choosing a new password also ends the wait.
+- To end a wait by hand: `python manage.py shell -c "from accounts.models import Attempt; Attempt.objects.all().delete()"`
+- The numbers are at the top of `accounts/limits.py`. Behind a proxy all visitors would share one IP address, so change `address_of` there before hosting the site that way.
+
 ## Start everything
 
 Double-click `start.bat`. It opens the website and the email worker in two windows, then opens the browser. The reminders before a trial ends only go out while the worker window is open.
@@ -208,7 +215,7 @@ With `DEBUG=False`, run `python manage.py collectstatic --noinput` first, and ag
 | Folder | Contents |
 |---|---|
 | `leakguard/` | Settings and main URLs |
-| `accounts/` | User model, sign up, login, profile, account deletion. `google.py` talks to Google for "Continue with Google" |
+| `accounts/` | User model, sign up, login, profile, account deletion. `google.py` talks to Google for "Continue with Google", `limits.py` counts failed logins |
 | `core/` | Landing page, money format, privacy note, style guide, test email command, demo data (`demo.py`), site settings |
 | `guides/` | Services, cancel guides and the service picker |
 | `subscriptions/` | Trials and regular subscriptions. `dashboard.py` collects the dashboard data, `quick_add.py` reads a typed line, `lifecycle.py` handles passed dates, keep and snooze, `ics.py` makes the calendar file |

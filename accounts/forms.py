@@ -7,6 +7,7 @@ from django.contrib.auth.forms import (
 
 from core.forms import StyledFormMixin
 
+from . import limits
 from .models import User
 
 
@@ -44,13 +45,26 @@ class LoginForm(StyledFormMixin, AuthenticationForm):
         "invalid_login": "The email or password is wrong. Check both and try again.",
         "inactive": "This account is turned off. Contact the LeakGuard admin.",
         "suspended": "This account is suspended. Contact the LeakGuard admin.",
+        "blocked": "Too many wrong passwords. Wait 15 minutes, or choose a new password.",
     }
+
+    def get_invalid_login_error(self):
+        if limits.login_blocked(self.request, self.cleaned_data["username"]):
+            return forms.ValidationError(self.error_messages["blocked"], code="blocked")
+        return super().get_invalid_login_error()
 
     def confirm_login_allowed(self, user):
         """Django calls this after the password was correct."""
         super().confirm_login_allowed(user)
         if user.is_suspended:
             raise forms.ValidationError(self.error_messages["suspended"], code="suspended")
+
+
+class ForgotPasswordForm(StyledFormMixin, forms.Form):
+    email = forms.EmailField(
+        max_length=254,
+        widget=forms.EmailInput(attrs={"autocomplete": "email", "autofocus": True}),
+    )
 
 
 class NewPasswordForm(StyledFormMixin, SetPasswordForm):

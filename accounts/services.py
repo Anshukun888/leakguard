@@ -45,8 +45,15 @@ def connect_google(user, google_id):
     user.save(update_fields=["google_id"])
 
 
-def send_password_reset(user):
-    """Email a link for choosing a new password. Staff start this in /manage/.
+def send_forgotten_password(email):
+    """The "Forgot password" page. Does nothing if nobody can log in with this email."""
+    user = User.objects.filter(email=email.lower(), is_active=True, is_suspended=False).first()
+    if user and user.has_usable_password():
+        send_password_reset(user, by_admin=False)
+
+
+def send_password_reset(user, by_admin=True):
+    """Email a link for choosing a new password. Staff can also send it from /manage/.
 
     The link has a signed code. It stops working after 3 days, after one use, and
     when the person logs in. Raises an error if the email cannot be sent.
@@ -56,12 +63,13 @@ def send_password_reset(user):
         "token": default_token_generator.make_token(user),
     }
     link = settings.SITE_URL.rstrip("/") + reverse("accounts:reset_password", kwargs=code)
+    context = {"link": link, "by_admin": by_admin}
     message = EmailMultiAlternatives(
         subject="Choose a new LeakGuard password",
-        body=render_to_string("accounts/email/reset_password.txt", {"link": link}),
+        body=render_to_string("accounts/email/reset_password.txt", context),
         from_email=SiteSettings.load().sender,
         to=[user.email],
     )
-    html = render_to_string("accounts/email/reset_password.html", {"link": link})
+    html = render_to_string("accounts/email/reset_password.html", context)
     message.attach_alternative(html, "text/html")
     message.send()

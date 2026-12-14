@@ -1,0 +1,10 @@
+{% extends "accounts/_auth.html" %}
+
+{% block title %}Check your email - LeakGuard{% endblock %}
+
+{% block content %}
+<h1 class="lg-type-32">Check your email</h1>
+<p class="lg-muted">If that address has a LeakGuard account with a password, a link is on its way. It works once, for 3 days.</p>
+<p class="lg-muted">Nothing after a few minutes? Look in spam, and check that you typed the right address.{% if google_on %} If you signed up with Google, use "Continue with Google" on the log in page.{% endif %}</p>
+<a class="lg-btn lg-btn-secondary lg-btn-lg" href="{% url 'accounts:login' %}">Back to log in</a>
+{% endblock %}

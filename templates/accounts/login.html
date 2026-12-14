@@ -10,6 +10,7 @@
   <input type="hidden" name="next" value="{{ next }}">
   {% include "core/_form_fields.html" %}
   <button class="lg-btn lg-btn-primary lg-btn-lg" type="submit">Log in</button>
+  <a href="{% url 'accounts:forgot' %}">Forgot your password?</a>
 </form>
 {% include "accounts/_google.html" %}
 {% endblock %}
