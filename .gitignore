@@ -6,3 +6,7 @@ __pycache__/
 *.pyc
 staticfiles/
 media/
+.venv/
+.pytest_cache/
+.coverage
+*.log

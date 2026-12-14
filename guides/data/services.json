@@ -73,7 +73,7 @@
     "aliases": "chatgpt, gpt, openai",
     "brand_color": "#10A37F",
     "default_cycle": "monthly",
-    "logo_file": "",
+    "logo_file": "chatgpt-plus.svg",
     "website": "https://chatgpt.com"
   },
   {
@@ -117,7 +117,7 @@
     "aliases": "canva",
     "brand_color": "#00C4CC",
     "default_cycle": "monthly",
-    "logo_file": "",
+    "logo_file": "canva-pro.svg",
     "website": "https://www.canva.com"
   },
   {

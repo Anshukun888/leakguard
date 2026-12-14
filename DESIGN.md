@@ -1,6 +1,6 @@
 # LeakGuard design system, version 2
 
-The source of truth for how every page looks, moves and reads. It replaces version 1 and Part D of `LEAKGUARD_SPEC.md`. The brief behind it is `REDESIGN.md`. Every part can be seen and tried on `/styleguide/` (staff only).
+The source of truth for how every page looks, moves and reads. It replaces version 1 and Part D of `LEAKGUARD_SPEC.md`. Every part can be seen and tried on `/styleguide/` (staff only).
 
 **Files.** Every page extends `templates/layout.html`, which loads `tokens.css` and `components.css`. Each area adds one file from `static/css/pages/`: `app.css` (users), `auth.css` (log in), `admin.css` (staff), `landing.css` (the public page). There is no Bootstrap.
 
