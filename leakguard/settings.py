@@ -1,5 +1,5 @@
 """Django settings for LeakGuard. Secrets and everything that differs between a laptop and
-the live site come from the .env file. DEPLOY_PYTHONANYWHERE.md has the live values."""
+the live site come from the .env file. README.md explains them."""
 
 import os
 import sys

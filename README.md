@@ -9,7 +9,7 @@ LeakGuard reminds you before a free trial ends, so you are not charged by surpri
 - Installs like an app on Android, iPhone, Windows and Mac
 - Admin pages with totals, reminder health and an audit log. Staff never see what one person subscribes to
 
-It is a Django app with SQLite. It sends email through Gmail and runs on one laptop or on a free PythonAnywhere account. **To put it online, follow [DEPLOY_PYTHONANYWHERE.md](DEPLOY_PYTHONANYWHERE.md).**
+It is a Django app with SQLite. It sends email through Gmail and runs on one laptop or on a free PythonAnywhere account.
 
 ## Set up (Windows PowerShell)
 
@@ -120,6 +120,31 @@ It checks every 30 seconds and prints one line for each email it sends, so a qui
 If an email or alert fails, it is tried again after 20 and 60 seconds and then marked as failed. A device that fails 5 times in a row gets no more alerts until the person turns them on again there. Reminders that come due while the worker is stopped go out when it starts again, unless the trial has already ended. Results are in `/manage/` under Reminder health and Email log.
 
 The worker also moves the renewal date of regular subscriptions on after each charge, so the next reminder is planned without a visit to the site.
+
+## The live site
+
+https://leakguard.pythonanywhere.com runs on a free PythonAnywhere account. Its `.env` has `DEBUG=False`, `SQLITE_WAL=False`, `CLIENT_IP_HEADER=X-Real-IP`, and `https://` addresses in `SITE_URL` and `CSRF_TRUSTED_ORIGINS`.
+
+**Update it.** First press "Download database backup" in `/manage/`, under Settings. Then run this in a PythonAnywhere Bash console, and press **Reload** on the **Web** tab:
+
+```bash
+workon leakguard
+cd ~/leakguard
+git pull
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py collectstatic --noinput
+```
+
+After a change in `.env`, only the Reload is needed.
+
+**Reminders.** A job at cron-job.org opens `https://leakguard.pythonanywhere.com/cron/send-reminders/` every minute. It sends the header `X-Cron-Token` with the value of `CRON_SECRET`. Never put the secret in the address: LeakGuard does not accept it there. A 404 means that the token is wrong or the slash at the end is missing.
+
+**Keep it alive.** Log in to PythonAnywhere every month and press the button on the **Web** tab that extends the site. Without it, a free site stops after one month.
+
+**Put a backup back.** Press **Disable** on the **Web** tab and switch the cron job off. Replace `~/leakguard/db.sqlite3` with the backup and run `python manage.py migrate`. Then enable the site, press Reload and switch the job on.
+
+**Errors** are in `~/leakguard/logs/leakguard.log`, and in the log files on the **Web** tab.
 
 ## Manage the site (staff)
 

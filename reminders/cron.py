@@ -1,7 +1,7 @@
 """The address that cron-job.org calls every minute on the live site.
 
 A free PythonAnywhere account cannot keep send_reminders running, so each call here does one
-pass of the same code. DEPLOY_PYTHONANYWHERE.md explains how to set it up.
+pass of the same code. README.md explains how to set it up.
 """
 
 import hmac

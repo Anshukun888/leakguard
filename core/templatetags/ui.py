@@ -22,7 +22,7 @@ def icon_names():
 def icon(name, label=""):
     """A Lucide icon. Give a label only when there is no text next to it."""
     if name not in icon_names():
-        raise ValueError(f"{name} is not in static/icons/lucide.svg. See the README there.")
+        raise ValueError(f"{name} is not in static/icons/lucide.svg.")
     return {"name": name, "label": label}
 
 
