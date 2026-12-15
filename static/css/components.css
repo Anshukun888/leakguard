@@ -243,11 +243,11 @@ strong { font-weight: var(--bold); }
 .lg-dialog .lg-actions { justify-content: flex-end; margin-top: var(--space-6); }
 
 /* ---------- Toast ---------- */
-.lg-toasts { position: fixed; z-index: 60; left: 50%; bottom: var(--space-6); display: grid; justify-items: center; gap: var(--space-2); width: max-content; max-width: calc(100vw - 32px); transform: translateX(-50%); }
+.lg-toasts { position: fixed; z-index: 60; left: 50%; bottom: var(--space-6); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-2); width: max-content; max-width: calc(100vw - 32px); transform: translateX(-50%); }
 .lg-toast { display: flex; align-items: center; gap: var(--space-3); width: max-content; max-width: 100%; min-height: 48px; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: var(--radius-panel); box-shadow: var(--depth-3); transition: opacity var(--normal) var(--ease), transform var(--normal) var(--ease); }
 .lg-toast > .lg-icon { color: var(--safe); }
 .lg-toast-bad > .lg-icon { color: var(--due); }
-.lg-toast-text { flex: 1; padding-right: var(--space-2); }
+.lg-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-right: var(--space-2); }
 .lg-toast-out { opacity: 0; transform: translateY(8px); }
 @starting-style { .lg-toast { opacity: 0; transform: translateY(12px); } }
 

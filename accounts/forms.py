@@ -19,6 +19,16 @@ class LowercaseEmailMixin:
         return self.cleaned_data["email"].lower()
 
 
+class DoNotTellMixin:
+    """Skips Django's "already exists", which tells strangers who has an account.
+
+    verify.py handles an address that is taken: its owner gets an email.
+    """
+
+    def validate_unique(self):
+        pass
+
+
 class SignUpForm(LowercaseEmailMixin, StyledFormMixin, BaseUserCreationForm):
     class Meta:
         model = User
@@ -36,7 +46,7 @@ class SignUpForm(LowercaseEmailMixin, StyledFormMixin, BaseUserCreationForm):
         self.fields["password2"].help_text = ""
 
 
-class AgreeForm(SignUpForm):
+class AgreeForm(DoNotTellMixin, SignUpForm):
     """The public sign up page. Staff who add someone do not tick this for them."""
 
     agree = forms.BooleanField(
@@ -109,14 +119,15 @@ class ChangePasswordForm(NewPasswordTexts, PasswordChangeForm):
     }
 
 
-class ProfileForm(LowercaseEmailMixin, StyledFormMixin, forms.ModelForm):
+class ProfileForm(DoNotTellMixin, LowercaseEmailMixin, StyledFormMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ["first_name", "email"]
         labels = {"first_name": "Name"}
         help_texts = {
             "first_name": "Optional.",
-            "email": "You log in with this address and get reminders here.",
+            "email": "You log in with this address and get reminders here. "
+            "We send a link to a new address before it is used.",
         }
         widgets = {
             "first_name": forms.TextInput(attrs={"autocomplete": "given-name"}),

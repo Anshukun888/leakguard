@@ -12,6 +12,8 @@ from core.dates import days_until, days_until_words
 from guides.models import Service
 from guides.templatetags.service_logos import INK
 
+from .ics import google_calendar_url
+
 
 class Subscription(models.Model):
     """A free trial or a regular subscription that one user is tracking."""
@@ -132,6 +134,11 @@ class Subscription(models.Model):
     def needs_answer(self):
         """The trial ended before the user decided anything."""
         return self.is_trial and self.state == self.State.ENDED and self.decision_at is None
+
+    @property
+    def google_calendar_url(self):
+        """Trials only."""
+        return google_calendar_url(self)
 
     # --- Time left in a trial ---
 

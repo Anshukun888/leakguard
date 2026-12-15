@@ -1,5 +1,4 @@
 Mark as not using: {{ item_url }}#decide
 
 You get this email because you asked LeakGuard to remind you.
-Manage reminders: {{ settings_url }}
 Turn off all reminders: {{ turn_off_url }}

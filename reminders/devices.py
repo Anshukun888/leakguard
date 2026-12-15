@@ -2,7 +2,7 @@
 
 import base64
 import binascii
-from urllib.parse import urlsplit
+import re
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -58,15 +58,16 @@ def describe(user_agent, hint=""):
     return browser, platform
 
 
+# No port, no user name, no backslash and no space. Libraries read those in different ways,
+# so one could see a push service where another one connects to somebody else.
+PUSH_ADDRESS = re.compile(r"https://([a-z0-9.-]+)/[!-\[\]-~]*")
+
+
 def check_endpoint(endpoint):
-    try:
-        parts = urlsplit(endpoint)
-        is_plain = parts.port is None and parts.username is None
-    except ValueError:
-        raise ValidationError("This is not a push address.") from None
-    host = parts.hostname or ""
+    found = PUSH_ADDRESS.fullmatch(endpoint)
+    host = found[1] if found else ""
     is_known = any(host == name or host.endswith(f".{name}") for name in PUSH_HOSTS)
-    if parts.scheme != "https" or not is_plain or not is_known or len(endpoint) > 1000:
+    if not is_known or len(endpoint) > 1000:
         raise ValidationError("This is not a push address.")
 
 

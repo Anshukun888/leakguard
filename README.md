@@ -82,6 +82,8 @@ If the email already has a LeakGuard account, the person enters its password onc
 - After 5 wrong passwords for one email, that connection must wait up to 15 minutes. The page says how long. One connection can have 30 failed logins in 15 minutes over all accounts. `/admin/` has the same limit.
 - "Forgot your password?" on the log in page emails a link that works once, for 3 days. One address can get 3 emails an hour, and one connection can ask 10 times an hour. Choosing a new password also ends the wait.
 - To end a wait by hand: `python manage.py shell -c "from accounts.models import Attempt; Attempt.objects.all().delete()"`
+- The sign up page never says that an email already has an account. The owner gets an email about it instead.
+- A new email address, for logging in or only for reminders, is used after the person opens the link we send to it.
 - The numbers are at the top of `accounts/limits.py`. Behind a proxy all visitors share one IP address, so set `CLIENT_IP_HEADER` there.
 
 ## Start everything
@@ -100,6 +102,10 @@ Every person gets the emails for their own trials, at the email they log in with
 | As soon as an item is deleted | "Deleted", with a warning that this does not cancel it with the service |
 | 3 days before, 1 day before and on the final day, at 8:00 AM | Reminder with the price and the cancel guide |
 | 3 days before a regular subscription renews | Renewal reminder |
+
+The emails about a trial have a link that fills in an event in Google Calendar. The "Added" and "Changed" emails also have a calendar file, for Apple Calendar and Outlook.
+
+Every one of these emails has a link that turns off all reminders without a login, and Gmail shows its own "Unsubscribe" button for it. Opening the link only asks; the button changes it. After 30 emails in an hour, one person gets no more confirmations until later. The reminders before a date still go out.
 
 On a laptop, reminders are sent by a second program. (The live site has none: cron-job.org calls it every minute instead.) Keep it running in its own terminal, next to `runserver`:
 
@@ -225,7 +231,7 @@ To add a logo, upload it in `/manage/services/`. The built-in logos in `static/l
 | `SQLITE_WAL` | `True` on a laptop, `False` on a network disk such as PythonAnywhere's. |
 | `EMAIL_HOST_USER` | Gmail address that sends the email. |
 | `EMAIL_HOST_PASSWORD` | Gmail app password. |
-| `CONTACT_EMAIL` | Shown on the privacy and terms pages. Empty shows `EMAIL_HOST_USER`. |
+| `CONTACT_EMAIL` | Shown on the privacy and terms pages, and where answers to emails go. Empty uses `EMAIL_HOST_USER`. |
 | `CRON_SECRET`, `CRON_HEALTHY_MINUTES` | For the live site, see `reminders/cron.py`. Without a secret the address does not exist. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Turn on phone alerts. Empty turns them off. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Turn on "Continue with Google". Empty hides the button. |
@@ -243,11 +249,11 @@ With `DEBUG=False`, run `python manage.py collectstatic --noinput` first, and ag
 | Folder | Contents |
 |---|---|
 | `leakguard/` | Settings and main URLs |
-| `accounts/` | User model, sign up, login, profile, account deletion. `verify.py` confirms the email of a new account, `export.py` makes "Download my data", `google.py` talks to Google for "Continue with Google", `limits.py` counts failed logins |
-| `core/` | Landing page, money format, privacy policy, terms, style guide, test email command, demo data (`demo.py`), site settings. `pwa.py` makes the site installable |
+| `accounts/` | User model, sign up, login, profile, account deletion. `verify.py` confirms the email of a new account and every new address, `export.py` makes "Download my data", `google.py` talks to Google for "Continue with Google", `limits.py` counts failed logins |
+| `core/` | Landing page, money format, privacy policy, terms, style guide, test email command, demo data (`demo.py`), site settings. `services.py` makes every email, `middleware.py` sets the Content-Security-Policy. `pwa.py` makes the site installable |
 | `guides/` | Services, cancel guides and the service picker |
-| `subscriptions/` | Trials and regular subscriptions. `dashboard.py` collects the dashboard data, `quick_add.py` reads a typed line, `lifecycle.py` handles passed dates, keep and snooze, `ics.py` makes the calendar file |
-| `reminders/` | Reminder settings, scheduling (`services.py`), sending (`sending.py`) and the `send_reminders` command. `push.py` sends phone alerts, `devices.py` keeps the devices, `cron.py` is the address for cron-job.org |
+| `subscriptions/` | Trials and regular subscriptions. `dashboard.py` collects the dashboard data, `quick_add.py` reads a typed line, `lifecycle.py` handles passed dates, keep and snooze, `ics.py` makes the Google Calendar link and the calendar file |
+| `reminders/` | Reminder settings, scheduling (`services.py`), sending (`sending.py`) and the `send_reminders` command. `push.py` sends phone alerts, `devices.py` keeps the devices, `cron.py` is the address for cron-job.org, `unsubscribe.py` makes the link that turns reminders off |
 | `logs/` | Errors, not in git |
 | `adminpanel/` | The `/manage/` pages and the audit log. `services.py` holds the actions, `analytics.py` the numbers and charts, `demo_history.py` the made-up year, `pages.py` the shared list, form and confirm pages, `audit.py` writes the log |
 | `feedback/` | Feedback form and CSV export |

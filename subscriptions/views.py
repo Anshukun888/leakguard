@@ -9,7 +9,6 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.utils.text import slugify
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from guides.models import Service
@@ -20,7 +19,7 @@ from reminders.services import preview_reminders, settings_for, upcoming_reminde
 from . import services
 from .dashboard import active_trials, dashboard_context, decided_items, load_items, regular_items
 from .forms import form_class_for
-from .ics import build_ics
+from .ics import build_ics, calendar_file_name
 from .lifecycle import snooze
 from .models import Subscription
 from .month import month_context, read_month
@@ -283,8 +282,12 @@ def cancel_guide(request, pk):
 def calendar_file(request, pk):
     subscription = get_own(request, pk)
     if not subscription.is_trial:
-        raise Http404
-    file_name = f"{slugify(subscription.display_name) or 'leakguard'}-trial.ics"
+        # For example from an old email, after "Keep it".
+        name = subscription.display_name
+        text = f"{name} is a regular subscription, so it has no trial end to put in a calendar."
+        messages.info(request, text)
+        return redirect("subscriptions:detail", pk=pk)
+    file_name = calendar_file_name(subscription)
     return HttpResponse(
         build_ics(subscription),
         content_type="text/calendar; charset=utf-8",

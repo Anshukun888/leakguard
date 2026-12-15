@@ -50,7 +50,7 @@ class SignUpTests(VerifyTestCase):
         self.assertNotIn("_auth_user_id", self.client.session)
         (message,) = mail.outbox
         self.assertEqual(message.to, [self.email])
-        self.assertEqual(message.subject, "Welcome to LeakGuard, confirm your email")
+        self.assertEqual(message.subject, "Confirm your email for LeakGuard")
         self.assertIn(self.link(), message.alternatives[0].content)
 
     def test_the_link_opens_the_account_and_then_the_person_logs_in(self):

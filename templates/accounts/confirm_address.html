@@ -1,0 +1,18 @@
+{% extends "accounts/_auth.html" %}
+
+{% block title %}Confirm your email - LeakGuard{% endblock %}
+
+{% block content %}
+{% if address %}
+<h1 class="lg-type-32">Use this address?</h1>
+<p>LeakGuard will send {% if kind == "login" %}your reminders to <strong>{{ address }}</strong>, and you log in with it{% else %}your reminders to <strong>{{ address }}</strong>{% endif %}.</p>
+<form class="lg-form" method="post">
+  {% csrf_token %}
+  <button class="lg-btn lg-btn-primary lg-btn-lg" type="submit">Confirm this address</button>
+</form>
+{% else %}
+<h1 class="lg-type-32">This link no longer works</h1>
+<p class="lg-muted">It was used already, or it is older than 3 days. Log in and enter the address again.</p>
+<a class="lg-btn lg-btn-primary lg-btn-lg" href="{% url 'core:dashboard' %}">Go to LeakGuard</a>
+{% endif %}
+{% endblock %}

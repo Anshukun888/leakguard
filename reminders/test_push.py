@@ -67,6 +67,19 @@ class PushTestCase(ReminderTestCase):
 
 
 class SendingTests(PushTestCase):
+    def test_a_bad_address_from_before_is_never_called(self):
+        self.device(host="https://127.0.0.1\\.push.apple.com/")
+        self.trial(ktm(9, 10))
+        self.run_worker(ktm(6, 8, 1))
+        self.webpush.assert_not_called()
+        self.assertFalse(PushSubscription.objects.exists())
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_a_push_service_cannot_send_us_on_to_another_address(self):
+        self.device()
+        push.send_test(self.user)
+        self.assertEqual(self.webpush.call_args.kwargs["requests_session"].max_redirects, 0)
+
     def test_a_due_reminder_goes_out_as_email_and_as_alert(self):
         self.device()
         trial = self.trial(ktm(9, 10))
@@ -357,6 +370,11 @@ class DevicePageTests(PushTestCase):
             "https://notgoogleapis.com/x",
             "https://fcm.googleapis.com@evil.example/x",
             "https://fcm.googleapis.com:8443/x",
+            # Python's urlsplit and the library that sends the request read a \\ differently.
+            "https://evil.example\\.fcm.googleapis.com/x",
+            "https://127.0.0.1\\.push.apple.com/",
+            "https://evil.example\t.push.apple.com/x",
+            "https://push.apple.com",
             "",
         ]
         for endpoint in bad:
@@ -486,7 +504,7 @@ class KeyTests(PushTestCase):
         self.webpush.side_effect = pywebpush.webpush  # the real one
         with (
             override_settings(**{**keys, "VAPID_SUBJECT": "mailto:us@example.com"}),
-            patch("requests.post", return_value=Mock(status_code=201)) as post,
+            patch("requests.Session.post", return_value=Mock(status_code=201)) as post,
         ):
             outcome = push.deliver(device, push.test_message(), ttl=60)
         self.assertEqual(outcome.error, "")

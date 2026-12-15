@@ -155,7 +155,7 @@ class ServiceLogoTests(TestCase):
         html = self.render(make_service(logo_file="netflix.svg"))
         self.assertIn('alt="Testflix logo"', html)
         self.assertIn("/static/logos/netflix.svg", html)
-        self.assertIn("onerror=", html)
+        self.assertNotIn("onerror", html)  # ui.js swaps them, the security policy blocks onerror
         self.assertInHTML(
             '<span class="lg-logo-letter" style="background:#112233;color:#FFFFFF" '
             'role="img" aria-label="Testflix logo" hidden>T</span>',

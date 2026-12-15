@@ -1,0 +1,4 @@
+Confirm this address to {% if kind == "login" %}log in and get your reminders{% else %}get your reminders{% endif %} here. The link works for 3 days. Until you use it, nothing changes:
+{{ link|safe }}
+
+You get this email because someone entered this address in their LeakGuard account. If it was not you, ignore it. You will get no reminders.

@@ -1,0 +1,5 @@
+{% extends "core/email/_base.html" %}
+{% block body %}<p style="margin:0 0 8px;font-size:20px;line-height:1.35;font-weight:600;">You already have a LeakGuard account.</p>
+<p style="margin:0 0 24px;color:#36444A;">Someone entered this address in LeakGuard, but it already has an account. Log in to use it. If you forgot your password, press "Forgot your password?" on that page.</p>
+{% include "core/email/_button.html" with text="Log in" %}{% endblock %}
+{% block foot %}You get this email because someone entered this address in LeakGuard. If it was not you, ignore it. Nothing was changed.{% endblock %}

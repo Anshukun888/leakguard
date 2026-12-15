@@ -8,8 +8,7 @@
 </td></tr></table>{% endblock %}
 {% block more %}{% endblock %}
 {% block links %}{% include "core/email/_button.html" with link=guide_url text="Open cancel guide" %}
-<p style="margin:0;font-size:14px;line-height:2;">{% if subscription.is_trial %}<a href="{{ calendar_url }}" style="color:#00687C;text-decoration:underline;">Add to calendar</a><br>{% endif %}<a href="{{ item_url }}#decide" style="color:#00687C;text-decoration:underline;">Mark as not using</a></p>{% endblock %}
+<p style="margin:0;font-size:14px;line-height:2;">{% if subscription.is_trial %}<a href="{{ subscription.google_calendar_url }}" style="color:#00687C;text-decoration:underline;">Add to Google Calendar</a><br>{% endif %}<a href="{{ item_url }}#decide" style="color:#00687C;text-decoration:underline;">Mark as not using</a></p>{% endblock %}
 {% endblock %}
 {% block foot %}You get this email because you asked LeakGuard to remind you.<br>
-<a href="{{ settings_url }}" style="color:#5C6A71;text-decoration:underline;">Manage reminders</a><br>
 <a href="{{ turn_off_url }}" style="color:#5C6A71;text-decoration:underline;">Turn off all reminders</a>{% endblock %}

@@ -5,7 +5,8 @@
   <a class="lg-menu-item" href="{% url 'subscriptions:detail' item.pk %}">{% icon "eye" %}Open</a>
   <a class="lg-menu-item" href="{% url 'subscriptions:edit' item.pk %}">{% icon "pencil" %}Edit</a>
   {% if item.is_tracked %}
-  {% if item.is_trial %}<a class="lg-menu-item" href="{% url 'subscriptions:calendar' item.pk %}">{% icon "calendar-plus" %}Add to calendar</a>{% endif %}
+  {% if item.is_trial %}<a class="lg-menu-item" href="{{ item.google_calendar_url }}" target="_blank" rel="noopener">{% icon "calendar-plus" %}Add to Google Calendar</a>
+  <a class="lg-menu-item" href="{% url 'subscriptions:calendar' item.pk %}">{% icon "download" %}Download calendar file</a>{% endif %}
   <form method="post" action="{% url 'subscriptions:mute' item.pk %}"{% if back %} data-quiet{% endif %}>
     {% csrf_token %}<input type="hidden" name="from" value="{{ back }}">
     {% if item.mute_reminders %}<button class="lg-menu-item" type="submit" name="mute" value="off">{% icon "bell" %}Turn on reminders</button>

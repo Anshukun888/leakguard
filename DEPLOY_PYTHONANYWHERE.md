@@ -1,10 +1,10 @@
 # Put LeakGuard online
 
-This guide puts LeakGuard at **https://anshukun.pythonanywhere.com**, free, with reminders day and night. Plan about an hour for the first time. Do the steps in order: each one needs the one before.
+This guide puts LeakGuard at **https://leakguard.pythonanywhere.com**, free, with reminders day and night. Plan about an hour for the first time. Do the steps in order: each one needs the one before.
 
 | Part | Who does it | Cost |
 |---|---|---|
-| Website and database | PythonAnywhere, account `anshukun` | Free |
+| Website and database | PythonAnywhere, account `leakguard` | Free |
 | "Send what is due" every minute | cron-job.org | Free |
 | Emails | Your Gmail account | Free |
 | Phone alerts | The push service of each browser | Free |
@@ -19,36 +19,13 @@ The newest code must be on GitHub first. On your laptop, `git status` should say
 
 Log in at https://www.pythonanywhere.com. Open **Consoles** and press **Bash**. A black window opens. You type every command of this guide there, and press Enter after each one. Paste with Ctrl+V, or Ctrl+Shift+V if that does nothing.
 
-The repository is private, so GitHub wants to know who you are. Choose A or B.
-
-**A. With a token (easiest)**
-
-1. On GitHub: your picture, **Settings**, **Developer settings**, **Personal access tokens**, **Fine-grained tokens**, **Generate new token**.
-2. Name: `pythonanywhere`. Expiration: 90 days or more. Repository access: **Only select repositories**, then `leakguard`. Permissions: **Repository permissions**, **Contents**: **Read-only**. Change nothing else.
-3. Press **Generate token** and copy it. GitHub shows it only once.
-4. In the Bash console:
+The repository is public, so you need no password, token or key to read it:
 
 ```bash
 git clone https://github.com/Anshukun888/leakguard.git ~/leakguard
 ```
 
-It asks for a username: `Anshukun888`. It asks for a password: paste the **token**, not your GitHub password. Nothing appears while you paste. That is normal. Do not put the token in the address of the command, because then it stays in the history.
-
-**B. With a deploy key (no token that expires)**
-
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/leakguard -N ""
-cat ~/.ssh/leakguard.pub
-```
-
-Copy the line that appears. On GitHub, open the repository: **Settings**, **Deploy keys**, **Add deploy key**. Paste it, and leave "Allow write access" off. Then:
-
-```bash
-printf 'Host github.com\n  IdentityFile ~/.ssh/leakguard\n' >> ~/.ssh/config
-git clone git@github.com:Anshukun888/leakguard.git ~/leakguard
-```
-
-If this hangs or says "Connection refused", your account cannot use SSH. Use A.
+Everyone can read a public repository. `.env`, the database and the `media/` folder are not in it, and must never be.
 
 ## 2. Install what LeakGuard needs
 
@@ -84,14 +61,14 @@ Paste this and fill in your values. Write no spaces around `=` and no quotes.
 ```
 DEBUG=False
 SECRET_KEY=<the first secret>
-ALLOWED_HOSTS=anshukun.pythonanywhere.com
-CSRF_TRUSTED_ORIGINS=https://anshukun.pythonanywhere.com
-SITE_URL=https://anshukun.pythonanywhere.com
+ALLOWED_HOSTS=leakguard.pythonanywhere.com
+CSRF_TRUSTED_ORIGINS=https://leakguard.pythonanywhere.com
+SITE_URL=https://leakguard.pythonanywhere.com
 SQLITE_WAL=False
 CLIENT_IP_HEADER=X-Real-IP
 EMAIL_HOST_USER=<the Gmail address that sends the reminders>
 EMAIL_HOST_PASSWORD=<its app password>
-CONTACT_EMAIL=<the address on the privacy and terms pages>
+CONTACT_EMAIL=<the address on the privacy and terms pages, and for answers to emails>
 CRON_SECRET=<the second secret>
 CRON_HEALTHY_MINUTES=10
 VAPID_PUBLIC_KEY=
@@ -108,9 +85,9 @@ Save with Ctrl+O and Enter, then leave with Ctrl+X.
 | `SQLITE_WAL` | `False` here. PythonAnywhere keeps files on a network disk, and that mode does not work there |
 | `CLIENT_IP_HEADER` | PythonAnywhere puts the visitor's real address in `X-Real-IP`. The login limit needs it |
 | `EMAIL_HOST_PASSWORD` | https://myaccount.google.com/apppasswords. The Gmail account needs 2-Step Verification first |
-| `CONTACT_EMAIL` | Everyone can see this address. If it is empty, the pages show the Gmail address above |
+| `CONTACT_EMAIL` | Everyone can see this address. Answers to LeakGuard's emails go there too. If it is empty, the pages show the Gmail address above |
 | `VAPID_...` | The next command makes them |
-| `GOOGLE_...` | Optional, for "Continue with Google". Use the values from your laptop, and add `https://anshukun.pythonanywhere.com/accounts/google/callback/` to the redirect URIs in the Google console |
+| `GOOGLE_...` | Optional, for "Continue with Google". Use the values from your laptop, and add `https://leakguard.pythonanywhere.com/accounts/google/callback/` to the redirect URIs in the Google console |
 
 Now make the keys for phone alerts:
 
@@ -151,15 +128,15 @@ Open the **Web** tab and press **Add a new web app**. Press Next, then choose **
 
 Now fill in this page from top to bottom:
 
-1. **Source code**: `/home/anshukun/leakguard`
-2. **Working directory**: `/home/anshukun/leakguard`
-3. **WSGI configuration file**: press the link `/var/www/anshukun_pythonanywhere_com_wsgi.py`. Delete everything in it, paste this, and press **Save**:
+1. **Source code**: `/home/leakguard/leakguard`
+2. **Working directory**: `/home/leakguard/leakguard`
+3. **WSGI configuration file**: press the link `/var/www/leakguard_pythonanywhere_com_wsgi.py`. Delete everything in it, paste this, and press **Save**:
 
 ```python
 import os
 import sys
 
-path = "/home/anshukun/leakguard"
+path = "/home/leakguard/leakguard"
 if path not in sys.path:
     sys.path.insert(0, path)
 
@@ -170,14 +147,14 @@ from django.core.wsgi import get_wsgi_application
 application = get_wsgi_application()
 ```
 
-4. **Virtualenv**: `/home/anshukun/.virtualenvs/leakguard`
-5. **Static files**: press "Enter URL" and type `/static/`. Press "Enter path" and type `/home/anshukun/leakguard/staticfiles/`.
+4. **Virtualenv**: `/home/leakguard/.virtualenvs/leakguard`
+5. **Static files**: press "Enter URL" and type `/static/`. Press "Enter path" and type `/home/leakguard/leakguard/staticfiles/`.
 6. **Force HTTPS**: turn it on.
 7. Press the big green **Reload** button at the top.
 
 ## 6. Test the website
 
-1. Open https://anshukun.pythonanywhere.com. You see the landing page, with its colours and pictures.
+1. Open https://leakguard.pythonanywhere.com. You see the landing page, with its colours and pictures.
 2. Press **Create account** and sign up with a real address that is not the admin's.
 3. Open the email and press **Confirm my email**. Look in spam if it is not there.
 4. Log in and add a trial that ends in a few days. The "added" email arrives right away.
@@ -189,10 +166,10 @@ A free PythonAnywhere account cannot keep a program running. So cron-job.org ope
 
 1. Make an account at https://cron-job.org and press **Create cronjob**.
 2. **Title**: `LeakGuard reminders`
-3. **URL**: `https://anshukun.pythonanywhere.com/cron/send-reminders/`, with the slash at the end.
+3. **URL**: `https://leakguard.pythonanywhere.com/cron/send-reminders/`, with the slash at the end.
 4. **Execution schedule**: every minute. Every 5 minutes is fine too.
 5. Under **Notifications**, turn on the message for when the job **fails**. Turn on **Save responses in job history**.
-6. Open the **Advanced** tab. Under **Headers**, add one. Key: `X-Cron-Token`. Value: your `CRON_SECRET` from `.env`.
+6. Open the **Advanced** tab. Under **Headers**, add one. Key: `X-Cron-Token`. Value: your `CRON_SECRET` from `.env`. Do not put the secret in the URL: servers write every URL to a log, and LeakGuard does not accept it there.
 7. **Timeout**: 30 seconds, or the highest number it allows.
 8. Press **Test run**. The answer must be status 200 with text like this:
 
@@ -283,13 +260,12 @@ After a change in `.env`, only the Reload is needed.
 
 - **Every month**: log in to PythonAnywhere, open the **Web** tab and press the yellow button that extends the site ("Run until ... from today"). A free site stops **one month** after the last press. Older guides say three months, but PythonAnywhere changed that. Put it in your calendar for every three weeks. You also get an email before it stops.
 - **Every week**: press **Download database backup**. Keep the file private, because it has the data of every user. Uploaded logos are in `~/leakguard/media/`, not in the backup.
-- **When a token for GitHub expires**: make a new one as in step 1.
 - **Space**: the free account has 512 MB. `du -sh ~` shows how much you use. `rm -rf ~/.cache/pip` frees some.
 
 **Put a backup back**
 
 1. On the **Web** tab, press **Disable**. At cron-job.org, switch the job off.
-2. On the **Files** tab, upload the backup to `/home/anshukun/leakguard/`.
+2. On the **Files** tab, upload the backup to `/home/leakguard/leakguard/`.
 3. In Bash: `cd ~/leakguard`, then `mv db.sqlite3 db-backup-broken.sqlite3`, then `mv leakguard-<date>.sqlite3 db.sqlite3`.
 4. Run `python manage.py migrate`. Enable the site, press Reload, and switch the job on.
 
@@ -299,8 +275,8 @@ The logs say what happened. The newest lines are at the bottom.
 
 ```bash
 tail -50 ~/leakguard/logs/leakguard.log
-tail -50 /var/log/anshukun.pythonanywhere.com.error.log
-tail -50 /var/log/anshukun.pythonanywhere.com.server.log
+tail -50 /var/log/leakguard.pythonanywhere.com.error.log
+tail -50 /var/log/leakguard.pythonanywhere.com.server.log
 ```
 
 The last two are also links on the **Web** tab, under "Log files".
@@ -308,8 +284,8 @@ The last two are also links on the **Web** tab, under "Log files".
 | What you see | What to do |
 |---|---|
 | "Something went wrong" from PythonAnywhere | Read the error log. Often it is the wrong virtualenv path, or another Python version on the Web tab than in step 2 |
-| `SECRET_KEY is missing` | `.env` is not in `/home/anshukun/leakguard/`, or the line is empty |
-| `DisallowedHost`, or "Bad Request (400)" | `ALLOWED_HOSTS` must be `anshukun.pythonanywhere.com`, without `https://`. Then Reload |
+| `SECRET_KEY is missing` | `.env` is not in `/home/leakguard/leakguard/`, or the line is empty |
+| `DisallowedHost`, or "Bad Request (400)" | `ALLOWED_HOSTS` must be `leakguard.pythonanywhere.com`, without `https://`. Then Reload |
 | "This form has expired" on every form | `CSRF_TRUSTED_ORIGINS` must start with `https://`. Open the site with `https://` too |
 | The page has no colours | Run `collectstatic` again, and compare the static files path in step 5. Then Reload |
 | The browser says "too many redirects" | `SITE_URL` must start with `https://`, and Force HTTPS must be on |

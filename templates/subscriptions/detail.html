@@ -33,7 +33,8 @@
       {% if subscription.is_tracked %}
       <div class="lg-actions">
         <a class="lg-btn lg-btn-primary" href="{% url 'subscriptions:cancel_guide' subscription.pk %}">Open cancel guide</a>
-        {% if subscription.is_trial %}<a class="lg-btn lg-btn-secondary" href="{% url 'subscriptions:calendar' subscription.pk %}">{% icon "calendar-plus" %}Add to calendar</a>{% endif %}
+        {% if subscription.is_trial %}<a class="lg-btn lg-btn-secondary" href="{{ subscription.google_calendar_url }}" target="_blank" rel="noopener">{% icon "calendar-plus" %}Add to Google Calendar</a>
+        <a class="lg-btn lg-btn-secondary" href="{% url 'subscriptions:calendar' subscription.pk %}">{% icon "download" %}Download calendar file</a>{% endif %}
       </div>
       {% endif %}
     </section>

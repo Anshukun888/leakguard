@@ -7,6 +7,5 @@ Open cancel guide: {{ guide_url }}
 Open it in LeakGuard: {{ item_url }}
 
 You get this email because you asked LeakGuard to remind you.
-Manage reminders: {{ settings_url }}
 Turn off all reminders: {{ turn_off_url }}
 {% endautoescape %}

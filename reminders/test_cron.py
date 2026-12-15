@@ -40,17 +40,18 @@ class CronTests(PushTestCase):
         self.assertIn("no-store", response["Cache-Control"])
         self.assertEqual((len(mail.outbox), len(self.pushed())), (1, 1))
 
-    def test_post_and_the_token_in_the_address_work_too(self):
+    def test_post_works_too(self):
         self.trial(ktm(9, 10))
         self.assertEqual(self.call(method="post").json()["sent"], 1)
-        self.assertEqual(self.client.get(URL, {"token": SECRET}).status_code, 200)
+
+    def test_the_token_in_the_address_does_not_work_because_servers_log_addresses(self):
+        self.assertEqual(self.client.get(URL, {"token": SECRET}).status_code, 404)
 
     def test_without_the_right_token_the_address_does_not_exist(self):
         self.trial(ktm(9, 10))
         for token in ("", "wrong", SECRET[:-1], SECRET + "x", "\xe9", "नमस्ते"):
             with self.subTest(token):
-                with at(ktm(6, 8, 1)):
-                    response = self.client.get(URL, {"token": token})
+                response = self.call(token=token)
                 self.assertContains(response, "This page does not exist", status_code=404)
         self.assertEqual(mail.outbox, [])
         self.assertIsNone(WorkerHeartbeat.load().last_check_at)

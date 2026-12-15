@@ -1,5 +1,5 @@
 {% autoescape off %}Your {{ name }} trial ends {{ subscription.trial_end_at|date:"l j F" }} at {{ subscription.trial_end_at|date:"g:i A" }}. You will be charged {{ price }} unless you cancel.
 
 Open cancel guide: {{ guide_url }}
-Add to calendar: {{ calendar_url }}
+Add to Google Calendar: {{ subscription.google_calendar_url }}
 {% include "reminders/email/_links.txt" %}{% endautoescape %}

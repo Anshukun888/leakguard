@@ -1,14 +1,19 @@
+from datetime import timedelta
+
 from django.db import transaction
 from django.utils import timezone
 
 from core.models import SiteSettings
 from guides.models import Service
 from reminders import sending
-from reminders.models import Reminder
+from reminders.models import EmailLog, Reminder
 from reminders.services import add_notice, schedule_reminders, settings_for
 
 from .lifecycle import turn_into_regular
 from .models import Subscription
+
+# Adding and changing items again and again must not fill an inbox or use up Gmail's limit.
+MOST_EMAILS_PER_HOUR = 30
 
 
 def new_subscription(user, kind, service_slug="", custom_name=None):
@@ -67,6 +72,10 @@ def send_notice(subscription, notice):
         return ""
     if not subscription.is_tracked and not is_over:
         return ""
+    an_hour_ago = timezone.now() - timedelta(hours=1)
+    emails = EmailLog.objects.filter(channel=EmailLog.Channel.EMAIL, created_at__gt=an_hour_ago)
+    if emails.filter(user=subscription.user).count() >= MOST_EMAILS_PER_HOUR:
+        return " You got many emails in the last hour, so we did not email you about this."
     reminder = add_notice(subscription, notice)
     if sending.send_due_reminders(lambda line: None, is_worker=False, only=reminder.pk):
         what = "a confirmation" if is_over else "the reminder dates"

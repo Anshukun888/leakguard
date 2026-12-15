@@ -11,22 +11,22 @@ from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
-from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 from django.db.models import Q
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
 from core.dates import days_until_words
-from core.models import SiteSettings
+from core.services import make_email
 from core.templatetags.money import money
+from subscriptions.ics import build_ics, calendar_file_name
 from subscriptions.lifecycle import catch_up_renewals
 
 from . import push
 from .models import EmailLog, Reminder, WorkerHeartbeat
 from .services import settings_for, upcoming_reminders
+from .unsubscribe import make_link
 
 Status = Reminder.Status
 
@@ -266,6 +266,7 @@ def build_email(reminder, address):
             charge_is_ahead = not subscription.end_has_passed
         else:
             charge_is_ahead = subscription.next_charge_date >= timezone.localdate()
+        turn_off_url = make_link(reminder.user)
         is_close = subscription.is_trial and subscription.urgency == "due"
         context = {
             "name": name,
@@ -282,17 +283,17 @@ def build_email(reminder, address):
             "coming": upcoming_reminders(subscription),
             "item_url": site + reverse("subscriptions:detail", args=[subscription.pk]),
             "guide_url": site + reverse("subscriptions:cancel_guide", args=[subscription.pk]),
-            "calendar_url": site + reverse("subscriptions:calendar", args=[subscription.pk]),
-            "settings_url": site + reverse("reminders:settings"),
-            "turn_off_url": site + reverse("reminders:off"),
+            "turn_off_url": turn_off_url,
         }
-        text = render_to_string(f"reminders/email/{template}.txt", context)
-        html = render_to_string(f"reminders/email/{template}.html", context)
+        # Gmail and others then show their own "Unsubscribe" button. It sends a POST.
+        headers = {
+            "List-Unsubscribe": f"<{turn_off_url}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        }
+        message = make_email(subject, f"reminders/email/{template}", context, address, headers)
 
-    message = EmailMultiAlternatives(
-        subject=subject, body=text, from_email=SiteSettings.load().sender, to=[address]
-    )
-    message.attach_alternative(html, "text/html")
+    if template == "saved" and subscription.is_trial:  # for Apple Calendar and Outlook
+        message.attach(calendar_file_name(subscription), build_ics(subscription), "text/calendar")
     return message
 
 

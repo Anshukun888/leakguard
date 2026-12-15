@@ -644,7 +644,6 @@ class EmailContentTests(ReminderTestCase):
             self.assertIn("Your Spotify trial ends Monday 9 March at 10:00 AM.", body)
             self.assertIn("You will be charged $11.99/month unless you cancel.", body)
             self.assertIn(f"http://localhost:8000/subscriptions/{trial.pk}/", body)
-            self.assertIn("http://localhost:8000/reminders/settings/", body)
             self.assertIn("http://localhost:8000/reminders/off/", body)
         self.assertNotIn("<style", html)
 

@@ -9,6 +9,7 @@ urlpatterns = [
     path("signup/", views.signup, name="signup"),
     path("verify/", views.verify_sent, name="verify_sent"),
     path("verify/<str:code>/", views.verify, name="verify"),
+    path("address/<str:code>/", views.confirm_address, name="confirm_address"),
     path("login/", views.EmailLoginView.as_view(), name="login"),
     path("google/", views.google_start, name="google_start"),
     path("google/callback/", views.google_callback, name="google_callback"),

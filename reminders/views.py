@@ -8,9 +8,12 @@ from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import push, services
+from accounts.verify import ask_for_address
+
+from . import push, services, unsubscribe as codes
 from .devices import add_device, remove_device
 from .forms import ReminderSettingsForm
 from .models import WorkerHeartbeat
@@ -19,14 +22,21 @@ from .models import WorkerHeartbeat
 @login_required
 @require_http_methods(["GET", "POST"])
 def settings_page(request):
-    form = ReminderSettingsForm(
-        request.POST or None, instance=services.settings_for(request.user)
-    )
+    row = services.settings_for(request.user)
+    old_address = row.reminder_email
+    form = ReminderSettingsForm(request.POST or None, instance=row)
     if request.method == "POST" and form.is_valid():
+        new_address = form.cleaned_data["reminder_email"]
+        known = {"", old_address.lower(), request.user.email}
+        must_confirm = new_address.lower() not in known
+        if must_confirm:
+            row.reminder_email = old_address  # it changes with the link in the email
         with transaction.atomic():
             form.save()
             services.reschedule_all(request.user)
         messages.success(request, "Changes saved.")
+        if must_confirm:
+            ask_for_address(request, "reminders", new_address)
         return redirect("reminders:settings")
     context = {"form": form, **alerts_context(request.user)}
     return render(request, "reminders/settings.html", context)
@@ -46,12 +56,26 @@ def alerts_context(user):
 @login_required
 @require_http_methods(["GET", "POST"])
 def turn_off(request):
-    """Linked from every email. GET shows the confirmation page; only POST changes anything."""
+    """For someone who is logged in. GET shows the confirmation page; only POST changes anything."""
     if request.method == "POST":
         services.turn_off_all(request.user)
         messages.success(request, "All reminders turned off.")
         return redirect("reminders:settings")
     return render(request, "reminders/turn_off.html")
+
+
+@csrf_exempt  # Gmail's "Unsubscribe" button sends a POST without a token. The code protects it.
+@never_cache
+@require_http_methods(["GET", "HEAD", "POST"])
+def unsubscribe(request, code):
+    """Linked from every reminder email, and works without a login.
+
+    Mail scanners open links, so only POST changes anything. The pages are the same for a
+    wrong code, so they say nothing about who has an account.
+    """
+    if request.method == "POST":
+        codes.use_code(code)
+    return render(request, "reminders/unsubscribe.html", {"done": request.method == "POST"})
 
 
 # --- Phone alerts ------------------------------------------------------------

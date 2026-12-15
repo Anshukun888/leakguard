@@ -395,7 +395,7 @@ class CalendarTests(Phase5TestCase):
     def test_regular_subscriptions_have_no_calendar_file(self):
         item = self.regular(date(2099, 1, 5))
         response = self.client.get(f"/subscriptions/{item.pk}/calendar.ics")
-        self.assertEqual(response.status_code, 404)
+        self.assertRedirects(response, f"/subscriptions/{item.pk}/")  # more in test_calendar.py
 
 
 class CancelGuideTests(Phase5TestCase):
@@ -435,13 +435,15 @@ class EmailLinkTests(Phase5TestCase):
         for body in self.send(ktm(6, 8, 1)):
             self.assertIn("Open cancel guide", body)
             self.assertIn(f"/subscriptions/{item.pk}/cancel/", body)
-            self.assertIn(f"/subscriptions/{item.pk}/calendar.ics", body)
+            self.assertIn("Add to Google Calendar", body)
+            self.assertIn("https://calendar.google.com/calendar/render?action=TEMPLATE", body)
+            self.assertNotIn("calendar.ics", body)
 
     def test_renewal_email_has_no_calendar_link(self):
         item = self.regular(date(2026, 3, 20))
         for body in self.send(ktm(17, 8, 1)):
             self.assertIn(f"/subscriptions/{item.pk}/cancel/", body)
-            self.assertNotIn("calendar.ics", body)
+            self.assertNotIn("calendar.google.com", body)
 
 
 class DashboardDataTests(Phase5TestCase):

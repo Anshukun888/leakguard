@@ -146,6 +146,20 @@
     item.addEventListener("mouseleave", () => (timer = setTimeout(close, 2000)));
   }
 
+  // --- Logos: if one cannot load, show the letter behind it ---
+  function showLetter(image) {
+    const letter = image.nextElementSibling;
+    if (!image.closest(".lg-logo") || !letter) return;
+    image.hidden = true;
+    letter.hidden = false;
+  }
+  // "error" does not go up to the document, so listen on the way down.
+  document.addEventListener("error", (event) => event.target.matches?.("img") && showLetter(event.target), true);
+  // These failed before this script ran. Some browsers also say 0 for a good SVG, so decode() decides.
+  document.querySelectorAll(".lg-logo img").forEach((image) => {
+    if (image.complete && !image.naturalWidth) image.decode().catch(() => showLetter(image));
+  });
+
   // --- Start: for the page, and again for HTML that arrives later ---
   function setup(root) {
     root.querySelectorAll(".lg-pop").forEach(setupPop);

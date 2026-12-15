@@ -6,18 +6,20 @@ from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F, Q
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from pywebpush import WebPushException, webpush
+from requests import Session
 from requests.exceptions import ConnectionError, RequestException
 
 from core.dates import days_until_words
 from core.templatetags.money import money
 
-from .devices import remove_device
+from .devices import check_endpoint, remove_device
 from .models import EmailLog, PushDelivery, PushSubscription, Reminder, WorkerHeartbeat
 from .services import settings_for
 
@@ -100,6 +102,12 @@ class Outcome(NamedTuple):
 def deliver(device, message, ttl, urgent=False):
     """Send one alert. Never raises, so one device cannot stop the others."""
     try:
+        check_endpoint(device.endpoint)  # again, for addresses saved when the rule was weaker
+    except ValidationError as error:
+        return Outcome(error.message, is_gone=True)
+    session = Session()
+    session.max_redirects = 0  # the address was checked, the one it sends us to was not
+    try:
         webpush(
             subscription_info={
                 "endpoint": device.endpoint,
@@ -111,6 +119,7 @@ def deliver(device, message, ttl, urgent=False):
             headers={"Urgency": "high" if urgent else "normal"},
             ttl=max(0, int(ttl)),
             timeout=TIMEOUT,
+            requests_session=session,
         )
     except WebPushException as error:
         code = getattr(error.response, "status_code", None)

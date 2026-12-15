@@ -5,5 +5,5 @@
 {% endfor %}{% else %}No other email is planned before that, so decide now.
 {% endif %}
 Open cancel guide: {{ guide_url }}
-{% if subscription.is_trial %}Add to calendar: {{ calendar_url }}
+{% if subscription.is_trial %}Add to Google Calendar: {{ subscription.google_calendar_url }}
 {% endif %}{% include "reminders/email/_links.txt" %}{% endautoescape %}

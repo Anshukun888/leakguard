@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Turn off all reminders - LeakGuard{% endblock %}
+
+{% block content %}
+<div class="lg-narrow lg-panel lg-panel-body lg-ask">
+  {% if done %}
+  <h1 class="lg-type-24">Reminders are off</h1>
+  <p>If this link belongs to a LeakGuard account, it gets no more reminder emails or phone alerts. Your trials stay in the list. Log in and open Settings to turn reminders on again.</p>
+  <div class="lg-actions"><a class="lg-btn lg-btn-secondary" href="{% url 'reminders:settings' %}">Open Settings</a></div>
+  {% else %}
+  <h1 class="lg-type-24">Turn off all reminders?</h1>
+  <p>LeakGuard will not email you or send phone alerts before your trials end or your subscriptions renew. You can turn reminders on again in Settings.</p>
+  {# No csrf_token: the code in the address protects this form. See reminders/views.py. #}
+  <form method="post" class="lg-actions">
+    <button class="lg-btn lg-btn-danger" type="submit">Turn off all reminders</button>
+    <a class="lg-btn lg-btn-secondary" href="{% url 'core:home' %}">Keep them on</a>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

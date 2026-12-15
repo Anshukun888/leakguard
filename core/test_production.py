@@ -22,9 +22,9 @@ User = get_user_model()
 LIVE = {
     "DEBUG": "False",
     "SECRET_KEY": secrets.token_urlsafe(50),
-    "ALLOWED_HOSTS": "anshukun.pythonanywhere.com",
-    "CSRF_TRUSTED_ORIGINS": "https://anshukun.pythonanywhere.com",
-    "SITE_URL": "https://anshukun.pythonanywhere.com",
+    "ALLOWED_HOSTS": "leakguard.pythonanywhere.com",
+    "CSRF_TRUSTED_ORIGINS": "https://leakguard.pythonanywhere.com",
+    "SITE_URL": "https://leakguard.pythonanywhere.com",
     "SQLITE_WAL": "False",
     "CLIENT_IP_HEADER": "X-Real-IP",
 }
@@ -69,12 +69,12 @@ class LiveSettingsTests(SimpleTestCase):
 
     def test_the_live_site_is_https_only(self):
         values, database = read(LIVE)
-        self.assertEqual(values["ALLOWED_HOSTS"], ["anshukun.pythonanywhere.com"])
-        self.assertEqual(values["CSRF_TRUSTED_ORIGINS"], ["https://anshukun.pythonanywhere.com"])
+        self.assertEqual(values["ALLOWED_HOSTS"], ["leakguard.pythonanywhere.com"])
+        self.assertEqual(values["CSRF_TRUSTED_ORIGINS"], ["https://leakguard.pythonanywhere.com"])
         for name in NAMES[3:8]:
             self.assertTrue(values[name], name)
         self.assertEqual(values["SECURE_PROXY_SSL_HEADER"], ("HTTP_X_FORWARDED_PROTO", "https"))
-        self.assertEqual(values["SECURE_HSTS_SECONDS"], 3600)
+        self.assertEqual(values["SECURE_HSTS_SECONDS"], 30 * 24 * 3600)
         self.assertEqual(values["X_FRAME_OPTIONS"], "DENY")
         self.assertTrue(values["SECURE_CONTENT_TYPE_NOSNIFF"])
         self.assertIn("journal_mode=DELETE", database["init_command"])

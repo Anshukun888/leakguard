@@ -41,10 +41,9 @@ def signup(request):
     if request.method == "POST" and form.is_valid():
         email = form.cleaned_data["email"]
         if limits.allow_verify(request, email):
-            user = confirmation.create_waiting(form)
-            request.session["verify_email"] = user.email
+            request.session["verify_email"] = email
             try:
-                confirmation.send_link(user)
+                confirmation.sign_up(form)
             except (SMTPException, OSError):
                 messages.error(request, NOT_SENT)
             return redirect("accounts:verify_sent")
@@ -97,6 +96,16 @@ def verify(request, code):
     request.session.pop("verify_email", None)
     messages.success(request, "Email confirmed. You can log in now.")
     return redirect("accounts:login")
+
+
+@require_http_methods(["GET", "POST"])
+def confirm_address(request, code):
+    """The link to a new address. Mail scanners open links, so only the button changes it."""
+    if request.method == "POST" and confirmation.use_address(code):
+        messages.success(request, "Address confirmed. LeakGuard uses it from now on.")
+        return redirect("core:dashboard")  # or the log in page
+    _, kind, address = confirmation.read_address_code(code) or (None, "", "")
+    return render(request, "accounts/confirm_address.html", {"kind": kind, "address": address})
 
 
 class EmailLoginView(LoginView):
@@ -232,10 +241,15 @@ def google_callback(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def profile(request):
+    old_email = request.user.email
     form = ProfileForm(request.POST or None, instance=request.user)
     if request.method == "POST" and form.is_valid():
+        new_email = form.cleaned_data["email"]
+        request.user.email = old_email  # it changes with the link in the email
         form.save()
         messages.success(request, "Changes saved.")
+        if new_email != old_email:
+            confirmation.ask_for_address(request, "login", new_email)
         return redirect("accounts:profile")
     return render(request, "accounts/profile.html", {"form": form})
 

@@ -3,7 +3,7 @@
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from accounts.middleware import STAFF_MESSAGE
+from accounts.middleware import FOR_EVERYONE, STAFF_MESSAGE
 from accounts.models import User
 from reminders.urls import urlpatterns as reminder_urls
 from subscriptions.models import Subscription
@@ -16,6 +16,8 @@ def user_pages():
     """Every page that belongs to a normal account, read from urls.py."""
     for app, patterns in (("subscriptions", subscription_urls), ("reminders", reminder_urls)):
         for pattern in patterns:
+            if f"{app}:{pattern.name}" in FOR_EVERYONE:
+                continue
             numbers = {name: 1 for name in pattern.pattern.converters}
             yield reverse(f"{app}:{pattern.name}", kwargs=numbers)
     yield from ("/", "/feedback/", "/services/", "/accounts/profile/", "/accounts/delete/")

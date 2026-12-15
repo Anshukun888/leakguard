@@ -1,0 +1,6 @@
+You already have a LeakGuard account.
+
+Someone entered this address in LeakGuard, but it already has an account. Log in to use it. If you forgot your password, press "Forgot your password?" on that page:
+{{ link|safe }}
+
+You get this email because someone entered this address in LeakGuard. If it was not you, ignore it. Nothing was changed.

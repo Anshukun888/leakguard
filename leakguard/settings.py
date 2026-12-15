@@ -49,8 +49,8 @@ if not DEBUG and not TESTING and SITE_URL.startswith("https://"):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    # Browsers remember for this long to use only HTTPS. Raise it when the site runs well.
-    SECURE_HSTS_SECONDS = 3600
+    # Browsers remember for this long to use only HTTPS.
+    SECURE_HSTS_SECONDS = 30 * 24 * 3600
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     # W021 asks for the preload list. That is for a domain we own, and hard to undo.
     SILENCED_SYSTEM_CHECKS = ["security.W021"]
@@ -81,6 +81,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "core.middleware.security_headers",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -204,7 +205,7 @@ EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "").replace(" ", "")
 DEFAULT_FROM_EMAIL = f"LeakGuard <{EMAIL_HOST_USER or 'leakguard@localhost'}>"
 
-# Shown on the privacy and terms pages.
+# Shown on the privacy and terms pages, and where answers to our emails go (Reply-To).
 CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "").strip() or EMAIL_HOST_USER
 
 

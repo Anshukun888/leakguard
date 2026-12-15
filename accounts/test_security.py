@@ -180,7 +180,7 @@ class ForgotPasswordTests(TestCase):
 
     def test_a_mail_problem_is_explained(self):
         make_user()
-        with patch("accounts.services.EmailMultiAlternatives.send", side_effect=SMTPException):
+        with patch("django.core.mail.EmailMultiAlternatives.send", side_effect=SMTPException):
             self.assertContains(self.ask(), "could not send the email")
 
     def test_someone_who_is_logged_in_is_sent_home(self):

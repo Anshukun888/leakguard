@@ -20,4 +20,5 @@ def uploaded_logo(request, file_name):
     response = serve(request, file_name, document_root=settings.MEDIA_ROOT / "logos")
     # If someone opens an SVG by itself, the browser must not run anything inside it.
     response["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    response["Cache-Control"] = "public, max-age=3600"
     return response

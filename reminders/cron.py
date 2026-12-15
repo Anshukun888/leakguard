@@ -23,7 +23,8 @@ MOST_SECONDS = 20
 
 
 def has_secret(request):
-    sent = request.headers.get("X-Cron-Token") or request.GET.get("token", "")
+    # Only from the header. Web servers write the address of every request to a log.
+    sent = request.headers.get("X-Cron-Token", "")
     secret = settings.CRON_SECRET
     return bool(secret) and hmac.compare_digest(sent.encode(), secret.encode())
 

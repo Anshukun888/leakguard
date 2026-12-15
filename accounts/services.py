@@ -1,12 +1,10 @@
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import EmailMultiAlternatives
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
-from core.models import SiteSettings
+from core.services import make_email
 from reminders.services import settings_for
 
 from . import verify
@@ -78,12 +76,5 @@ def send_password_reset(user, by_admin=True):
     }
     link = settings.SITE_URL.rstrip("/") + reverse("accounts:reset_password", kwargs=code)
     context = {"link": link, "by_admin": by_admin}
-    message = EmailMultiAlternatives(
-        subject="Choose a new LeakGuard password",
-        body=render_to_string("accounts/email/reset_password.txt", context),
-        from_email=SiteSettings.load().sender,
-        to=[user.email],
-    )
-    html = render_to_string("accounts/email/reset_password.html", context)
-    message.attach_alternative(html, "text/html")
-    message.send()
+    subject = "Choose a new LeakGuard password"
+    make_email(subject, "accounts/email/reset_password", context, user.email).send()
