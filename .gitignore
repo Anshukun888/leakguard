@@ -12,3 +12,7 @@ logs/
 .coverage
 *.log
 .vscode/
+
+*.sqlite3
+*.sqlite3-*
+backups/
