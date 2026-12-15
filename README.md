@@ -92,18 +92,20 @@ Double-click `start.bat`. It brings the database up to date and opens the websit
 
 ## Send reminders
 
-Every person gets the emails for their own trials, at the email they log in with or the one in their Settings. The last two rows also go out as phone alerts, to every device where the person turned them on. Email and alert do not wait for each other, so a problem with one never stops the other.
+Every person gets the emails for their own trials, at the email they log in with or the one in their Settings. All of them also go out as phone alerts, to every device where the person turned them on. Email and alert each have their own switch in Settings, and a problem with one never stops the other.
 
-| When | Email |
-|---|---|
-| As soon as a trial or subscription is added, even if the worker is closed | "Added", with the dates of the next emails |
-| As soon as the date or time of an item is changed | "Changed", with the new dates |
-| As soon as an item is marked as cancelled or not using | "Cancelled" or "Not using", with a reminder to cancel it with the service too |
-| As soon as an item is deleted | "Deleted", with a warning that this does not cancel it with the service |
-| 3 days before, 1 day before and on the final day, at 8:00 AM | Reminder with the price and the cancel guide |
-| 3 days before a regular subscription renews | Renewal reminder |
+| When | Email | Phone alert |
+|---|---|---|
+| As soon as a trial or subscription is added, even if the worker is closed | "Added", with the dates of the next emails | "Netflix trial added", with the end or renewal date |
+| As soon as the date or time of an item is changed | "Changed", with the new dates | "Netflix trial changed", with the new date |
+| As soon as an item is marked as cancelled or not using | "Cancelled" or "Not using", with a reminder to cancel it with the service too | "Netflix marked as cancelled", with the same reminder |
+| As soon as an item is deleted | "Deleted", with a warning that this does not cancel it with the service | "Netflix trial deleted", with the same warning |
+| 3 days before, 1 day before and on the final day, at 8:00 AM | Reminder with the price and the cancel guide | The same, with buttons for the cancel guide and "Remind me later" |
+| 3 days before a regular subscription renews | Renewal reminder | The same, with a button for the cancel guide |
 
 The emails about a trial have a link that fills in an event in Google Calendar. The "Added" and "Changed" emails also have a calendar file, for Apple Calendar and Outlook.
+
+The alerts for the first four rows are sent while the page loads, for at most about 5 seconds. What is not sent by then goes out with the next check, except after a delete: then the page says that it could not be sent.
 
 Every one of these emails has a link that turns off all reminders without a login, and Gmail shows its own "Unsubscribe" button for it. Opening the link only asks; the button changes it. After 30 emails in an hour, one person gets no more confirmations until later. The reminders before a date still go out.
 

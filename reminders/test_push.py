@@ -134,14 +134,14 @@ class SendingTests(PushTestCase):
         self.run_worker(ktm(6, 8, 1))
         self.assertEqual(self.pushed(), [])
 
-    def test_confirmations_of_what_the_user_did_are_not_pushed(self):
+    def test_confirmations_of_what_the_user_did_are_pushed_once(self):
         self.device()
         trial = self.trial(ktm(9, 10))
         with at(ktm(2, 10)):
             mark_state(trial, "cancelled")
-            send_notice(trial, Reminder.Type.STOPPED)
+            send_notice(trial, Reminder.Type.STOPPED)  # test_notices.py has the rest
         self.run_worker(ktm(2, 10, 1))
-        self.assertEqual(self.pushed(), [])
+        self.assertEqual([m["title"] for m in self.pushed()], ["Gym app marked as cancelled"])
 
     def test_phone_alerts_turned_off_sends_none(self):
         self.device()

@@ -1,7 +1,9 @@
 """Phone and desktop alerts (Web Push). sending.py calls this in the same pass as the emails."""
 
 import json
+import logging
 from datetime import timedelta
+from time import monotonic
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
@@ -12,6 +14,7 @@ from django.db.models import F, Q
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from pywebpush import WebPushException, webpush
 from requests import Session
 from requests.exceptions import ConnectionError, RequestException
@@ -23,9 +26,12 @@ from .devices import check_endpoint, remove_device
 from .models import EmailLog, PushDelivery, PushSubscription, Reminder, WorkerHeartbeat
 from .services import settings_for
 
+log = logging.getLogger(__name__)
 Status = PushDelivery.Status
+Type = Reminder.Type
 
 TIMEOUT = 10  # seconds for one alert
+NOTICE_SECONDS = 5  # for all devices together, because the person waits for the page
 RETRY_WAITS = [20, 60]  # the same rules as for the emails
 MAX_ATTEMPTS = 3
 STUCK_AFTER = timedelta(minutes=10)
@@ -41,8 +47,48 @@ def is_set_up():
 # --- What the alert says -----------------------------------------------------
 
 
-def reminder_message(reminder):
+def message_for(reminder):
     """What the service worker (templates/core/sw.js) gets."""
+    is_notice = reminder.type in Reminder.NOTICES
+    return notice_message(reminder) if is_notice else reminder_message(reminder)
+
+
+def notice_message(reminder):
+    """For what the person just did. No buttons: there is nothing to put off."""
+    subscription = reminder.subscription
+    name = " ".join(subscription.display_name.split())
+    what = "trial" if subscription.is_trial else "subscription"
+    url = reverse("subscriptions:detail", args=[subscription.pk])
+    if reminder.type == Type.DELETED:
+        title = f"{name} {what} deleted"
+        body = f"This does not cancel it with {name}."
+        url = reverse("core:dashboard")  # the item is gone
+    elif reminder.type == Type.STOPPED:
+        title = f"{name} marked as {subscription.get_state_display().lower()}"
+        body = f"Also cancel it with {name}, or you may still be charged."
+    else:
+        is_change = reminder.type == Type.CHANGED
+        title = f"{name} {what} {'changed' if is_change else 'added'}"
+        if subscription.is_trial:
+            zone = ZoneInfo(settings_for(reminder.user).timezone)
+            end = timezone.localtime(subscription.trial_end_at, zone)
+            verb, day = "ends", date_format(end, "l j F, g:i A")
+        else:
+            verb, day = "renews", date_format(subscription.next_charge_date, "l j F")
+        body = f"It {'now ' if is_change else ''}{verb} {day}."
+    return with_pictures(
+        {
+            "title": title,
+            "body": body,
+            "tag": f"reminder-{reminder.pk}",
+            "data": {"url": url},
+            "actions": [],
+        }
+    )
+
+
+def reminder_message(reminder):
+    """For the reminders before a trial ends or a subscription renews."""
     subscription = reminder.subscription
     name = " ".join(subscription.display_name.split())
     price = money(subscription.price, subscription.currency)
@@ -99,7 +145,7 @@ class Outcome(NamedTuple):
     is_blocked: bool = False  # our host does not let us reach Firefox's push service
 
 
-def deliver(device, message, ttl, urgent=False):
+def deliver(device, message, ttl, urgent=False, timeout=TIMEOUT):
     """Send one alert. Never raises, so one device cannot stop the others."""
     try:
         check_endpoint(device.endpoint)  # again, for addresses saved when the rule was weaker
@@ -118,7 +164,7 @@ def deliver(device, message, ttl, urgent=False):
             vapid_claims={"sub": settings.VAPID_SUBJECT},  # a new one each time: webpush changes it
             headers={"Urgency": "high" if urgent else "normal"},
             ttl=max(0, int(ttl)),
-            timeout=TIMEOUT,
+            timeout=timeout,
             requests_session=session,
         )
     except WebPushException as error:
@@ -181,7 +227,7 @@ def queue_alerts(reminder_ids):
         return
     reminders = (
         Reminder.objects.filter(pk__in=reminder_ids, user__reminder_settings__push_enabled=True)
-        .exclude(type__in=Reminder.NOTICES)  # the person is using LeakGuard at that moment
+        .exclude(type__in=Reminder.NOTICES)  # add_notice() in services.py made their rows
         .select_related("user")
         .prefetch_related("user__push_devices")
     )
@@ -195,6 +241,43 @@ def queue_alerts(reminder_ids):
         ],
         ignore_conflicts=True,
     )
+
+
+def devices_for(user):
+    """The devices that can get an alert now."""
+    if not is_set_up() or not settings_for(user).push_enabled:
+        return []
+    skip_firefox = firefox_is_blocked()
+    return [
+        device
+        for device in user.push_devices.all()
+        if device.is_reachable and not (skip_firefox and is_firefox(device))
+    ]
+
+
+def send_notice_alerts(reminder, why_not):
+    """Send the alerts of one notice now. Returns how many went out, and never raises.
+
+    What does not go out in time waits for the next cron pass.
+    """
+    sent = 0
+    ends = monotonic() + NOTICE_SECONDS
+    rows = PushDelivery.objects.filter(reminder=reminder, status=Status.PENDING)
+    try:
+        for pk in list(rows.order_by("pk").values_list("pk", flat=True)):
+            left = ends - monotonic()
+            if left < 1:
+                break
+            row = claim(pk)
+            if row is None:
+                continue
+            # The limit counts once for connecting and once for the answer, so half for each.
+            outcome = send_row(row, why_not, timeout=left / 2)
+            sent += outcome is not None and not outcome.error
+        rows.filter(attempts=0).update(next_attempt_at=None)  # cron need not wait for these
+    except Exception:
+        log.exception("The alerts of a notice failed")
+    return sent
 
 
 def waiting():
@@ -225,20 +308,9 @@ def send_waiting(why_not, has_time, write):
         row = claim(pk)
         if row is None:
             continue
-        reason = why_not(row.reminder)
-        if not row.device.is_reachable:
-            reason = "The device is not reachable."
-        elif firefox_is_off and is_firefox(row.device):
-            reason = FIREFOX_BLOCKED
-        if reason:
-            close(row, Status.CANCELLED, reason, row.attempts)
+        outcome = send_row(row, why_not, firefox_is_off)
+        if outcome is None:
             continue
-
-        message = reminder_message(row.reminder)
-        time_left = row.reminder.deadline_at - timezone.now()
-        is_last = row.reminder.type == Reminder.Type.TRIAL_DAY_OF
-        outcome = deliver(row.device, message, time_left.total_seconds(), urgent=is_last)
-        record(row, message, outcome)
         firefox_is_off = firefox_is_off or outcome.is_blocked
         if outcome.error:
             failed += 1
@@ -246,6 +318,25 @@ def send_waiting(why_not, has_time, write):
             sent += 1
             write(f"Sent {row.reminder.type} alert to {row.device.name}")
     return sent, failed
+
+
+def send_row(row, why_not, firefox_is_off=False, timeout=TIMEOUT):
+    """Send one claimed alert and write down the result. None if it must not go out any more."""
+    reason = why_not(row.reminder)
+    if not row.device.is_reachable:
+        reason = "The device is not reachable."
+    elif firefox_is_off and is_firefox(row.device):
+        reason = FIREFOX_BLOCKED
+    if reason:
+        close(row, Status.CANCELLED, reason, row.attempts)
+        return None
+    message = message_for(row.reminder)
+    time_left = row.reminder.deadline_at - timezone.now()
+    # Urgent: also when the phone sleeps.
+    urgent = row.reminder.type in (Type.TRIAL_DAY_OF, *Reminder.NOTICES)
+    outcome = deliver(row.device, message, time_left.total_seconds(), urgent, timeout)
+    record(row, message, outcome)
+    return outcome
 
 
 def claim(pk):

@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from core.models import SiteSettings
 from guides.models import Service
-from reminders import sending
+from reminders import push, sending
 from reminders.models import EmailLog, Reminder
 from reminders.services import add_notice, schedule_reminders, settings_for
 
@@ -59,34 +59,69 @@ def save_form(form):
 
 
 def send_notice(subscription, notice):
-    """Email the user now about what they just did. Returns a sentence for the page.
+    """Email and alert the user now about what they just did. Returns a sentence for the page.
 
-    If Gmail fails, the email stays in the queue and the worker tries again. Do
-    not call this inside a transaction: Gmail can take some seconds, and the
-    database must not be locked while we wait.
+    Each follows its own setting, and a problem with one does not stop the other. What fails
+    stays in the queue, and the worker or cron tries again. Do not call this inside a
+    transaction: it can take some seconds, and the database must not be locked while we wait.
     """
-    deleted = notice == Reminder.Type.DELETED
-    is_over = deleted or notice == Reminder.Type.STOPPED
-    settings = settings_for(subscription.user)
-    if not settings.email_enabled or subscription.mute_reminders:
+    user = subscription.user
+    is_over = notice in (Reminder.Type.DELETED, Reminder.Type.STOPPED)
+    if user.is_suspended or not (subscription.is_tracked or is_over):
         return ""
-    if not subscription.is_tracked and not is_over:
-        return ""
+    settings = settings_for(user)
+    devices = [] if subscription.mute_reminders else push.devices_for(user)
+    wants_email = settings.email_enabled and not subscription.mute_reminders
+    if not wants_email and not devices:
+        return " Reminders are off, so we sent no email or alert."
+
+    no_email = ""
+    if not wants_email:
+        no_email = "The user turned off reminder emails."
+    elif emails_last_hour(user) >= MOST_EMAILS_PER_HOUR:
+        no_email = "Too many emails in one hour."
+    reminder = add_notice(subscription, notice, devices, no_email)
+    # The alerts first: they have a time limit, and Gmail can be slow.
+    alerts = push.send_notice_alerts(reminder, sending.why_no_alert)
+    emailed = not no_email and sending.send_due_reminders(
+        lambda line: None, is_worker=False, only=reminder.pk
+    )
+
+    # What went out, and then what did not.
+    done = []
+    if emailed:
+        what = "a confirmation" if is_over else "the reminder dates"
+        done.append(f"emailed {what} to {settings.address}")
+    if alerts:
+        done.append(f"sent an alert to {count_devices(alerts)}")
+    text = f" We {' and '.join(done)}." if done else ""
+    again, never = "did not go out yet. We will try again.", "could not be sent."
+    if notice == Reminder.Type.DELETED:
+        again = never  # the queue is deleted with the item
+    if wants_email and no_email:
+        text += " You got many emails in the last hour, so we did not email you about this."
+    elif wants_email and not emailed:
+        text += f" The email to {settings.address} {again}"
+    waiting = reminder.alerts.filter(status__in=["pending", "sending"]).count()
+    lost = len(devices) - alerts - waiting  # for example, the browser removed the alerts
+    for number, what in ((waiting, again), (lost, never)):
+        if number:
+            text += f" The alert to {count_devices(number)} {what}"
+    return text
+
+
+def emails_last_hour(user):
     an_hour_ago = timezone.now() - timedelta(hours=1)
     emails = EmailLog.objects.filter(channel=EmailLog.Channel.EMAIL, created_at__gt=an_hour_ago)
-    if emails.filter(user=subscription.user).count() >= MOST_EMAILS_PER_HOUR:
-        return " You got many emails in the last hour, so we did not email you about this."
-    reminder = add_notice(subscription, notice)
-    if sending.send_due_reminders(lambda line: None, is_worker=False, only=reminder.pk):
-        what = "a confirmation" if is_over else "the reminder dates"
-        return f" We emailed {what} to {settings.address}."
-    if deleted:
-        return f" The email to {settings.address} could not be sent."
-    return f" The email to {settings.address} did not go out yet. We will try again."
+    return emails.filter(user=user).count()
+
+
+def count_devices(number):
+    return "1 device" if number == 1 else f"{number} devices"
 
 
 def delete_with_notice(subscription):
-    """The email goes first, because deleting removes everything it needs."""
+    """The email and the alert go first, because deleting removes everything it needs."""
     text = send_notice(subscription, Reminder.Type.DELETED)
     subscription.delete()  # its reminders are deleted with it
     return text

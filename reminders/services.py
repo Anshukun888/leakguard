@@ -10,7 +10,7 @@ from django.utils import timezone
 from core.models import SiteSettings
 from subscriptions.models import TRACKED, Subscription
 
-from .models import Reminder, ReminderSettings
+from .models import PushDelivery, Reminder, ReminderSettings
 
 Type = Reminder.Type
 Status = Reminder.Status
@@ -137,8 +137,17 @@ def schedule_reminders(subscription):
             )
 
 
-def add_notice(subscription, notice):
-    """An email that goes out now, because the user added, changed, stopped or deleted something."""
+# So long, only the request that made a notice sends it. A cron pass at the same moment leaves
+# it alone, and takes over later if the request did not get that far.
+RESERVED_FOR = timedelta(minutes=1)
+
+
+@transaction.atomic
+def add_notice(subscription, notice, devices=(), no_email=""):
+    """A notice that goes out now, because the user added, changed, stopped or deleted something.
+
+    It makes one alert for each of the `devices`. `no_email` says why no email goes with it.
+    """
     now = timezone.now()
     useless_after = now + timedelta(days=1)
     if subscription.is_trial and notice not in (Type.DELETED, Type.STOPPED):
@@ -147,14 +156,28 @@ def add_notice(subscription, notice):
     subscription.reminders.filter(status=Status.PENDING, type__in=Reminder.NOTICES).update(
         status=Status.CANCELLED
     )
-    return Reminder.objects.create(
+    PushDelivery.objects.filter(
+        reminder__subscription=subscription,
+        reminder__type__in=Reminder.NOTICES,
+        status=PushDelivery.Status.PENDING,
+    ).update(status=PushDelivery.Status.CANCELLED)
+    reminder = Reminder.objects.create(
         dedupe_key=f"{subscription.id}:{notice}:{now.timestamp()}",
         subscription=subscription,
         user=subscription.user,
         type=notice,
         remind_at=now,
         deadline_at=useless_after,
+        status=Status.SKIPPED if no_email else Status.PENDING,
+        last_error=no_email,
+        next_attempt_at=None if no_email else now + RESERVED_FOR,
     )
+    PushDelivery.objects.bulk_create(
+        PushDelivery(reminder=reminder, device=device, next_attempt_at=now + RESERVED_FOR)
+        for device in devices
+    )
+    return reminder
+
 
 def cancel_pending(subscription):
     """Stop every reminder that has not been sent yet."""
