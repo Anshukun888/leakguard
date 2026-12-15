@@ -2,7 +2,7 @@
 {% load service_logos static ui %}
 
 {% block title %}Dashboard - LeakGuard{% endblock %}
-{% block scripts %}<script src="{% static 'js/dashboard.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/dashboard.js' %}" defer></script><script src="{% static 'js/service-search.js' %}" defer></script><script src="{% static 'js/quick-add.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <header class="lg-greeting">
@@ -16,11 +16,20 @@
       <span class="lg-input-lead">{% icon "plus" %}</span>
       <input class="lg-input" id="quick-add" name="text" maxlength="200" autocomplete="off" placeholder="Quick add: Spotify, ends Friday, $11.99" aria-describedby="quick-add-help" data-slash>
       <span class="lg-input-end" aria-hidden="true"><kbd class="lg-key">/</kbd></span>
+      <ul class="lg-suggest" id="quick-add-list" role="listbox" aria-label="Services" hidden></ul>
     </div>
-    <p class="lg-hide" id="quick-add-help">Type one line and press Enter. You check it before it is saved. Press / to come here.</p>
+    <input type="hidden" name="service" id="quick-add-service" disabled>
+    <p class="lg-hide" id="quick-add-status" role="status"></p>
+    <p class="lg-hide" id="quick-add-help">Type one line and press Enter. You check it before it is saved. Services are suggested while you type the name. Press / to come here.</p>
   </form>
   <a class="lg-btn lg-btn-primary" href="{% url 'subscriptions:add_trial' %}">{% icon "plus" %}Add a free trial</a>
 </header>
+
+{% include "components/install.html" with quiet=True %}
+
+{# For quick-add.js: the services, and their logos, which load only when they are shown. #}
+{{ search_data|json_script:"service-data" }}
+<template id="quick-add-logos">{% for service in services %}<span class="lg-logo-sm" data-slug="{{ service.slug }}">{% service_logo service %}</span>{% endfor %}</template>
 
 {% if has_items %}
 <div class="lg-dash">

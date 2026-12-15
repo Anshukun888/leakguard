@@ -4,34 +4,99 @@ from smtplib import SMTPException
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import LoginView, PasswordResetConfirmView
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.views import (
+    LoginView,
+    PasswordChangeView,
+    PasswordResetConfirmView,
+)
 from django.contrib.messages.views import SuccessMessageMixin
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from reminders.services import settings_for
+from . import export, google, limits, services
+from . import verify as confirmation
+from .forms import (
+    AgreeForm,
+    ChangePasswordForm,
+    ForgotPasswordForm,
+    LoginForm,
+    NewPasswordForm,
+    ProfileForm,
+)
 
-from . import google, limits, services
-from .forms import ForgotPasswordForm, LoginForm, NewPasswordForm, ProfileForm, SignUpForm
+NOT_SENT = "We could not send the email. Wait a few minutes, then press Resend link."
 
 
 @require_http_methods(["GET", "POST"])
 def signup(request):
     if request.user.is_authenticated:
         return redirect(services.start_page(request.user))
-    form = SignUpForm(request.POST or None)
+    form = AgreeForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        user = form.save()
-        settings_for(user)  # creates the default reminder settings
-        login(request, user)
-        messages.success(request, "Account created. You are logged in.")
-        return redirect("core:home")
+        email = form.cleaned_data["email"]
+        if limits.allow_verify(request, email):
+            user = confirmation.create_waiting(form)
+            request.session["verify_email"] = user.email
+            try:
+                confirmation.send_link(user)
+            except (SMTPException, OSError):
+                messages.error(request, NOT_SENT)
+            return redirect("accounts:verify_sent")
+        form.add_error(None, "Too many new accounts from this connection. Try again in an hour.")
     context = {"form": form, "google_on": google.is_configured()}
     return render(request, "accounts/signup.html", context)
+
+
+@require_http_methods(["GET", "POST"])
+def verify_sent(request):
+    """The "Check your email" page, with "Resend link".
+
+    The answer is the same for an address without an account.
+    """
+    if request.user.is_authenticated:
+        return redirect(services.start_page(request.user))
+    form = ForgotPasswordForm(
+        request.POST or None, initial={"email": request.session.get("verify_email", "")}
+    )
+    if request.method == "POST" and form.is_valid():
+        email = form.cleaned_data["email"]
+        request.session["verify_email"] = email
+        if not limits.allow_verify(request, email):
+            form.add_error(None, "Too many requests. Try again in an hour.")
+        else:
+            try:
+                confirmation.resend_link(email)
+                messages.success(
+                    request, "If this address has an account that waits, a new link is on its way."
+                )
+                return redirect("accounts:verify_sent")
+            except (SMTPException, OSError):
+                form.add_error(None, NOT_SENT)
+    context = {
+        "form": form,
+        "sent_to": request.session.get("verify_email", ""),
+        "in_terminal": confirmation.prints_links(),
+    }
+    return render(request, "accounts/verify_sent.html", context)
+
+
+@require_GET
+def verify(request, code):
+    """The link in the welcome email opens this.
+
+    It does not log anyone in. If the address was typed wrong, a stranger gets the email.
+    """
+    if not confirmation.confirm(code):
+        return render(request, "accounts/verify_failed.html")
+    request.session.pop("verify_email", None)
+    messages.success(request, "Email confirmed. You can log in now.")
+    return redirect("accounts:login")
 
 
 class EmailLoginView(LoginView):
@@ -98,6 +163,7 @@ class ResetPasswordView(SuccessMessageMixin, PasswordResetConfirmView):
 
     def form_valid(self, form):
         limits.forget_logins(self.user.email)
+        confirmation.open_account(self.user)  # they can read the mail of this address
         return super().form_valid(form)
 
 
@@ -172,6 +238,28 @@ def profile(request):
         messages.success(request, "Changes saved.")
         return redirect("accounts:profile")
     return render(request, "accounts/profile.html", {"form": form})
+
+
+class ChangePasswordView(SuccessMessageMixin, LoginRequiredMixin, PasswordChangeView):
+    """The person stays logged in here. Other devices are logged out."""
+
+    template_name = "accounts/change_password.html"
+    success_url = reverse_lazy("accounts:profile")
+    success_message = "Password changed."
+
+    def get_form_class(self):
+        # Someone who only used Google has no old password to type.
+        return ChangePasswordForm if self.request.user.has_usable_password() else NewPasswordForm
+
+
+@login_required
+@require_GET
+def download_data(request):
+    response = JsonResponse(export.my_data(request.user), json_dumps_params={"indent": 2})
+    name = f"leakguard-my-data-{timezone.localdate()}.json"
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @login_required

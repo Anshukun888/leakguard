@@ -40,7 +40,7 @@ class LandingPageTests(TestCase):
     def test_says_what_it_is(self):
         page = self.client.get("/")
         self.assertContains(page, "Cancel before the charge, not after.</h1>")
-        for text in ("No bank connection. Free.", "Read the privacy note", "belong to their owners"):
+        for text in ("No bank connection. Free.", "Read the privacy policy", "belong to their owners"):
             self.assertContains(page, text)
         self.assertContains(page, "Built by Anshu Kunwar")
         for name in ("img/share.png", "img/icon.svg"):  # the share picture and the tab icon

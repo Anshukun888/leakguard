@@ -15,7 +15,10 @@
       {% for value, label in categories %}
       <button class="lg-chip" type="button" data-category="{{ value }}" aria-pressed="false">{{ label }}</button>
       {% endfor %}
+    </div>
+    <div class="lg-picker-status">
       <p class="lg-help" id="service-count" role="status"></p>
+      <button class="lg-btn lg-btn-ghost lg-btn-sm" type="button" data-all-categories hidden>Search all categories</button>
     </div>
   </div>
 
@@ -24,7 +27,7 @@
     <li data-slug="{{ service.slug }}">
       <a class="lg-tile" href="?service={{ service.slug }}"{% if service == chosen %} aria-current="true"{% endif %}>
         {% service_logo service %}
-        <span>{{ service.name }}</span>
+        <span data-name>{{ service.name }}</span>
       </a>
     </li>
     {% endfor %}
@@ -34,4 +37,5 @@
   </ul>
 </section>
 {{ search_data|json_script:"service-data" }}
+<script src="{% static 'js/service-search.js' %}" defer></script>
 <script src="{% static 'js/service-picker.js' %}" defer></script>

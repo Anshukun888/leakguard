@@ -1,0 +1,21 @@
+{% extends "accounts/_auth.html" %}
+
+{% block title %}Check your email - LeakGuard{% endblock %}
+
+{% block content %}
+<h1 class="lg-type-32">Check your email</h1>
+{% if in_terminal %}
+<p class="lg-notice">This copy of LeakGuard has no Gmail login yet, so the link is in the terminal where the website runs.</p>
+{% elif sent_to %}
+<p>We send a link to <strong>{{ sent_to }}</strong>. Open it to confirm your email, then log in. The link works for 3 days.</p>
+{% else %}
+<p>Open the link we emailed you to confirm your address, then log in.</p>
+{% endif %}
+<p class="lg-muted">Nothing after a few minutes? Look in spam. Then check the address here and send the link again.</p>
+<form class="lg-form" method="post" novalidate>
+  {% csrf_token %}
+  {% include "core/_form_fields.html" %}
+  <button class="lg-btn lg-btn-secondary lg-btn-lg" type="submit">Resend link</button>
+  <a href="{% url 'accounts:login' %}">Back to log in</a>
+</form>
+{% endblock %}

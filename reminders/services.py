@@ -185,4 +185,5 @@ def upcoming_reminders(subscription):
 def turn_off_all(user):
     settings = settings_for(user)
     settings.email_enabled = False
+    settings.push_enabled = False
     settings.save()

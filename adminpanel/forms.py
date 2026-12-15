@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Case, When
 from django.utils import timezone
 from django.utils.text import slugify
 
@@ -9,6 +10,7 @@ from core.forms import StyledFormMixin
 from core.models import SiteSettings
 from feedback.models import Feedback
 from guides.models import CancelGuide, Category, Service
+from guides.search import fold, rank, search_services
 from reminders.models import EmailLog
 
 from . import analytics
@@ -65,7 +67,8 @@ class UserFilterForm(FilterForm):
     STATUSES = {
         "active": {"is_suspended": False, "is_active": True},
         "suspended": {"is_suspended": True},
-        "off": {"is_suspended": False, "is_active": False},
+        "waiting": {"is_suspended": False, "is_active": False, "email_verified": False},
+        "off": {"is_suspended": False, "is_active": False, "email_verified": True},
     }
     CHIPS = ("status",)
     q = forms.CharField(
@@ -79,6 +82,7 @@ class UserFilterForm(FilterForm):
             ("", "Any status"),
             ("active", "Active"),
             ("suspended", "Suspended"),
+            ("waiting", "Email not confirmed"),
             ("off", "Turned off"),
         ],
     )
@@ -100,7 +104,25 @@ class ServiceFilterForm(FilterForm):
     )
 
     def narrow(self, rows, name, value):
-        return super().narrow(rows, "name__icontains" if name == "q" else name, value)
+        if name != "q":
+            return super().narrow(rows, name, value)
+        # The same rules as the picker, and the best result first.
+        found = [service.pk for service in search_services(value, rows)]
+        places = [When(pk=pk, then=place) for place, pk in enumerate(found)]
+        rows = rows.filter(pk__in=found)
+        return rows.order_by(Case(*places)) if found else rows
+
+
+class CustomNameFilterForm(FilterForm):
+    q = forms.CharField(
+        label="Search by name",
+        required=False,
+        widget=forms.TextInput(attrs={"type": "search", "placeholder": "Search by name"}),
+    )
+
+    def narrow(self, rows, name, value):
+        typed = "".join(fold(value))
+        return [row for row in rows if rank(typed, row["name"], []) is not None]
 
 
 class GuideFilterForm(FilterForm):
@@ -131,8 +153,12 @@ class DateRangeForm(FilterForm):
 
 class EmailLogFilterForm(DateRangeForm):
     LOOKUPS = {"start": "created_at__date__gte", "end": "created_at__date__lte"}
-    CHIPS = ("status",)
-    field_order = ["status", "start", "end"]
+    CHIPS = ("channel", "status")
+    field_order = ["channel", "status", "start", "end"]
+    channel = forms.ChoiceField(
+        required=False,
+        choices=[("", "Both"), (EmailLog.Channel.EMAIL, "Emails"), (EmailLog.Channel.PUSH, "Phone alerts")],
+    )
     status = forms.ChoiceField(
         required=False, choices=[("", "Any status"), *EmailLog.Status.choices]
     )
@@ -331,7 +357,13 @@ class UserCreateForm(SignUpForm):
             ("staff", "Staff, can open these admin pages"),
         ]
     )
-    field_order = ["email", "role", "password1", "password2"]
+    email_verified = forms.BooleanField(
+        label="The email address is correct",
+        required=False,
+        initial=True,
+        help_text="Untick this to send a link. The account then opens when the person uses it.",
+    )
+    field_order = ["email", "role", "password1", "password2", "email_verified"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

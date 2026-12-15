@@ -1,8 +1,13 @@
-"""Sends the reminders that are due. The send_reminders command calls this every 30 seconds."""
+"""Sends the reminders that are due, as email and as phone alert.
+
+The send_reminders command calls this every 30 seconds. On the live site, cron.py does.
+"""
 
 import time
 from datetime import timedelta
 from smtplib import SMTPAuthenticationError
+from time import monotonic
+from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -19,6 +24,7 @@ from core.models import SiteSettings
 from core.templatetags.money import money
 from subscriptions.lifecycle import catch_up_renewals
 
+from . import push
 from .models import EmailLog, Reminder, WorkerHeartbeat
 from .services import settings_for, upcoming_reminders
 
@@ -31,33 +37,61 @@ SECONDS_BETWEEN_EMAILS = 1
 
 LOGIN_REJECTED = (
     "Gmail rejected the login. Check EMAIL_HOST_USER and EMAIL_HOST_PASSWORD in .env, "
-    "then restart this command."
+    "then restart LeakGuard."
 )
 LOGIN_MISSING = (
-    "Set EMAIL_HOST_USER and EMAIL_HOST_PASSWORD in .env, then restart this command."
+    "Set EMAIL_HOST_USER and EMAIL_HOST_PASSWORD in .env, then restart LeakGuard."
 )
 
 
 # --- One pass over the due reminders -----------------------------------------
 
 
+class PassResult(NamedTuple):
+    sent: int
+    failed: int
+    push_sent: int
+    push_failed: int
+    login_problem: bool
+
+
 def send_due_reminders(write, is_worker=True, only=None):
     """Send everything that is due and return how many emails were sent.
 
-    `write` prints one line. It is called once per sent email, and once for a
-    new problem with the Gmail login. The admin button passes is_worker=False,
-    so pressing it does not make a stopped worker look alive. `only` is the id of
-    one reminder, to send just that one.
+    The admin button passes is_worker=False, so pressing it does not make a stopped
+    worker look alive. `only` is the id of one reminder, to send just that one.
     """
-    if is_worker:
-        save_heartbeat(last_check_at=timezone.now(), last_sent_count=0)
-    release_stuck()
+    return run_pass(write, source="worker" if is_worker else "", only=only).sent
 
-    sent = 0
-    tried = 0
-    for pk in due_reminder_ids() if only is None else [only]:
+
+def run_pass(write, source="", only=None, limit=None, seconds=None):
+    """One pass: first the emails, then the phone alerts. Neither can stop the other.
+
+    `write` prints one line. It is called once per sent email or alert, and once for a
+    new problem with the Gmail login. `source` is who runs the pass: "worker" for
+    send_reminders, "cron" for the address in cron.py, "" for a button. A cron pass also
+    has a `limit` of reminders and stops after some `seconds`; the next one goes on.
+    """
+    started = monotonic()
+
+    def has_time():
+        return seconds is None or monotonic() - started < seconds
+
+    if source:
+        save_heartbeat(last_check_at=timezone.now(), last_sent_count=0, last_source=source)
+    release_stuck()
+    due = due_reminder_ids() if only is None else [only]
+    if only is None:
+        push.queue_alerts(due)
+
+    sent = failed = tried = 0
+    login_problem = False
+    for pk in due[:limit]:
+        if not has_time():
+            break
         if login_is_missing():
             report_login_problem(LOGIN_MISSING, write)
+            login_problem = True
             break
         if not claim(pk):
             continue
@@ -79,18 +113,38 @@ def send_due_reminders(write, is_worker=True, only=None):
             Reminder.objects.filter(pk=pk).update(status=Status.PENDING, next_attempt_at=None)
             if report_login_problem(LOGIN_REJECTED, write):
                 add_log(reminder, subject, address, error=LOGIN_REJECTED)
+            login_problem = True
             break
         except Exception as error:  # one bad email must not stop the others
             record_failure(reminder, subject, address, error)
+            failed += 1
         else:
             record_success(reminder, subject, address)
             sent += 1
             save_heartbeat(last_error="")
-            if is_worker:
+            if source:
                 save_heartbeat(last_check_at=timezone.now(), last_sent_count=sent)
             write(f"Sent {reminder.type} reminder to {address}")
+
+    push_sent = push_failed = 0
+    if only is None:
+        push_sent, push_failed = push.send_waiting(why_no_alert, has_time, write)
     catch_up_renewals()  # last, so reminders for the old date were handled first
-    return sent
+    if source and not login_problem:
+        forget_old_problem()
+    return PassResult(sent, failed, push_sent, push_failed, login_problem)
+
+
+def forget_old_problem():
+    """This pass worked. Only a sent email proves that Gmail accepts the login again."""
+    WorkerHeartbeat.objects.exclude(last_error=LOGIN_REJECTED).update(last_error="")
+
+
+def remaining():
+    """How many reminders that are due still wait for their email or for an alert."""
+    waiting = Q(status=Status.PENDING, remind_at__lte=timezone.now())
+    alerts = Q(alerts__status__in=["pending", "sending"])
+    return Reminder.objects.filter(waiting | alerts).distinct().count()
 
 
 def save_heartbeat(**values):
@@ -144,13 +198,27 @@ def close_without_email(reminder):
 
 
 def skip_reason(reminder):
+    """Why the email must not go out, or ""."""
+    if not settings_for(reminder.user).email_enabled:
+        return "The user turned off reminder emails."
+    return why_neither(reminder)
+
+
+def why_no_alert(reminder):
+    """The same for the phone alert."""
+    if reminder.deadline_at <= timezone.now():
+        return "The deadline passed before this could be sent."
+    if not settings_for(reminder.user).push_enabled:
+        return "The user turned off phone alerts."
+    return why_neither(reminder)
+
+
+def why_neither(reminder):
     user, subscription = reminder.user, reminder.subscription
     if user.is_suspended:
         return "The account is suspended."
     if not user.is_active:
         return "The account is not active."
-    if not settings_for(user).email_enabled:
-        return "The user turned off all reminders."
     if subscription.mute_reminders:
         return "This subscription is muted."
     if reminder.type == Reminder.Type.STOPPED:

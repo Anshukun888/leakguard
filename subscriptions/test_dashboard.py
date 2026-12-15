@@ -327,6 +327,24 @@ class QuickAddParserTests(TestCase):
 class QuickAddViewTests(Phase5TestCase):
     url = "/subscriptions/quick-add/"
 
+    def test_a_service_picked_from_the_list_wins_over_the_text(self):
+        Service.objects.create(
+            name="Disney+ 30 Days",
+            slug="disney-30",
+            category=Category.objects.get(slug="entertainment"),
+            brand_color="#112233",
+        )
+        line = {"text": "Disney+ 30 Days, ends in 5 days, $9.99", "service": "disney-30"}
+        address = self.client.get(self.url, line)["Location"]
+        self.assertIn("service=disney-30", address)
+        self.assertIn("price=9.99", address)
+        end = timezone.localdate() + timedelta(days=5)
+        self.assertIn(f"trial_end_at={end}", address)
+
+    def test_a_picked_service_is_ignored_when_the_text_changed(self):
+        line = {"text": "Gym app, ends in 5 days", "service": "netflix"}
+        self.assertIn("custom=Gym+app", self.client.get(self.url, line)["Location"])
+
     def setUp(self):
         super().setUp()
         seed_services()

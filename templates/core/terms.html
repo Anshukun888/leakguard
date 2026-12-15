@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Terms of use - LeakGuard{% endblock %}
+
+{% block content %}
+<article class="lg-prose">
+<h1 class="lg-type-32">Terms of use</h1>
+<p>LeakGuard is a student project and free to use. These are the rules, in plain words.</p>
+
+<h2>What LeakGuard does</h2>
+<p>It reminds you by email and phone alert before a trial ends or a subscription renews. The dates and prices are the ones you type in.</p>
+
+<h2>What it does not do</h2>
+<ul>
+  <li>It does not cancel anything for you. You cancel with the service itself.</li>
+  <li>It cannot promise that every reminder arrives. An email can land in spam, a phone can be off, and a free server can be down. A reminder may not arrive, so do not rely on LeakGuard alone for an expensive subscription.</li>
+  <li>The cancel guides can be out of date, because services change their pages.</li>
+</ul>
+<p>We are not responsible for charges from other companies.</p>
+
+<h2>What we ask from you</h2>
+<ul>
+  <li>Use your own email address, and keep your password to yourself.</li>
+  <li>Do not try to break the site, open other people's accounts or send spam with it. We can close an account that does.</li>
+</ul>
+
+<h2>Names and logos</h2>
+<p>Service names and logos belong to their owners. They are only here so you can recognise a service. LeakGuard is not linked to these companies.</p>
+
+<h2>Ending it</h2>
+<p>You can delete your account at any time in your profile. The project can also end. If that happens, we will tell you by email first when we can, so you can download your data.</p>
+
+<h2>Questions</h2>
+<p>{% if contact %}Write to <a href="mailto:{{ contact }}">{{ contact }}</a>.{% else %}Log in and use "Give feedback" in the account menu.{% endif %} Read the <a href="{% url 'core:privacy' %}">privacy policy</a> too.</p>
+<p class="lg-muted">Last changed on 15 December 2026.</p>
+</article>
+{% endblock %}

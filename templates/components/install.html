@@ -1,0 +1,24 @@
+{% load static ui %}
+{# How to install LeakGuard. pwa.js shows it when there is a way. With `quiet` it can be closed. #}
+<section class="lg-install{% if not quiet %} lg-panel{% endif %}" aria-label="Install LeakGuard" data-install hidden>
+  <img src="{% static 'icons/app/icon-192.png' %}" alt="" width="40" height="40">
+  <div class="lg-install-text">
+    <p><strong>LeakGuard as an app</strong></p>
+    <p class="lg-muted" data-way="button" hidden>Open it from your home screen, like any other app.</p>
+    <p class="lg-muted" data-way="guide" hidden>Add it to your Home Screen. iPhones and iPads need this for phone alerts.</p>
+    <p class="lg-muted" data-way="menu" hidden>Open your browser's menu and choose "Add to Dock" on a Mac or "Add to Home screen" on a phone. Alerts work without it too.</p>
+    <p class="lg-muted" data-way="none" hidden>Install isn't available in this browser; alerts still work.</p>
+  </div>
+  <button class="lg-btn lg-btn-secondary" type="button" data-way="button" data-install-button hidden>{% icon "download" %}Install app</button>
+  <button class="lg-btn lg-btn-secondary" type="button" data-way="guide" data-dialog="install-guide" hidden>Show me how</button>
+  {% if quiet %}<button class="lg-btn lg-btn-ghost lg-btn-icon" type="button" data-install-close aria-label="Hide this">{% icon "x" %}</button>{% endif %}
+</section>
+<dialog class="lg-dialog" id="install-guide" aria-labelledby="install-guide-title">
+  <h2 class="lg-type-20" id="install-guide-title">Add LeakGuard to your Home Screen</h2>
+  <ol class="lg-guide">
+    <li><span class="lg-guide-art">{% icon "share" %}</span><span>Tap <strong>Share</strong> at the bottom of the screen, or at the top on an iPad.</span></li>
+    <li><span class="lg-guide-art">{% icon "square-plus" %}</span><span>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</span></li>
+    <li><span class="lg-guide-art"><img src="{% static 'icons/app/icon-192.png' %}" alt="" width="28" height="28"></span><span>Open LeakGuard from your Home Screen and log in. Then go to <strong>Settings</strong> and tap <strong>Turn on phone alerts</strong>.</span></li>
+  </ol>
+  <div class="lg-actions"><button class="lg-btn lg-btn-primary" type="button" data-close>Got it</button></div>
+</dialog>

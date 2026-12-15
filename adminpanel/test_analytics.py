@@ -408,5 +408,5 @@ class SeedAnalyticsTests(TestCase):
         admin = User.objects.create_superuser("admin@example.com", "pw")
         self.client.force_login(admin)
         WorkerHeartbeat.load()  # made once, the first time it is read
-        with self.assertNumQueries(40):
+        with self.assertNumQueries(41):
             self.client.get("/manage/?view=monthly")

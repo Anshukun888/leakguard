@@ -40,5 +40,6 @@ urlpatterns = [
     path("reminders/<int:pk>/retry/", views.retry, name="retry"),
     path("emails/", views.email_log, name="emails"),
     path("settings/", views.settings, name="settings"),
+    path("backup/", views.backup, name="backup"),
     path("audit/", views.audit_log, name="audit"),
 ]

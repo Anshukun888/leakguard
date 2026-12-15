@@ -522,6 +522,55 @@ class CustomNamesTests(PageTestCase):
         self.assertEqual((form["name"].value(), form["slug"].value()), ("Headspace App", "headspace-app"))
 
 
+    def test_search_uses_the_rules_of_the_picker(self):
+        other = User.objects.create_user("ram@example.com", "pw")
+        for user in (self.user, other):
+            self.trial(user=user, custom_name="headspace app")
+            self.trial(user=user, custom_name="duolingo")
+        page = self.get("custom-services/", {"q": "hedspace"})
+        self.assertContains(page, "headspace app")
+        self.assertNotContains(page, "duolingo")
+        self.assertContains(self.get("custom-services/", {"q": "xyz"}), "No name matches")
+
+    def test_a_name_that_looks_like_a_service_says_which_one(self):
+        other = User.objects.create_user("ram@example.com", "pw")
+        for user in (self.user, other):
+            self.trial(user=user, custom_name="netflx")
+        self.service("Netflix")
+        self.assertContains(self.get("custom-services/"), "Looks like Netflix")
+
+
+class ServiceSearchTests(PageTestCase):
+    def names(self, query):
+        return [service.name for service in self.get("services/", query).context["rows"]]
+
+    def setUp(self):
+        super().setUp()
+        self.service("Zoom", sort_order=1)
+        self.service("Netflix", sort_order=2, is_active=False)
+        self.service("ChatGPT", sort_order=3, aliases="openai, gpt")
+        self.service("My Netbank", sort_order=4, slug="bank")
+
+    def service(self, name="Zoom", **fields):
+        fields.setdefault("slug", name.lower())
+        category = Category.objects.get(slug="work")
+        return Service.objects.create(
+            name=name, **{"category": category, "brand_color": "#000000", **fields}
+        )
+
+    def test_list_uses_the_rules_of_the_picker_and_shows_hidden_ones_too(self):
+        self.assertEqual(self.names({"q": "netflx"}), ["Netflix"])
+        self.assertEqual(self.names({"q": "openai"}), ["ChatGPT"])
+        self.assertEqual(self.names({"q": "net"}), ["Netflix", "My Netbank"])
+
+    def test_search_and_category_work_together(self):
+        design = Category.objects.get(slug="design")
+        self.assertEqual(self.names({"q": "net", "category": design.pk}), [])
+
+    def test_the_field_at_the_top_uses_them_too(self):
+        self.assertContains(self.get("search/", {"q": "netflx"}), "Netflix")
+
+
 class CategoryPageTests(PageTestCase):
     def test_add_edit_and_delete(self):
         self.assertContains(

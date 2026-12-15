@@ -1,6 +1,4 @@
 import json
-import re
-from difflib import SequenceMatcher
 from pathlib import Path
 
 from django.db import transaction
@@ -9,11 +7,9 @@ from django.db.models import Q
 from core import choices
 
 from .models import CancelGuide, Category, Service
+from .search import RULES, fold, ranked, spellings
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-
-# Just above 0.8, because "black" scores exactly 0.8 against "slack".
-FUZZY_CUTOFF = 0.82
 
 
 # --- Seeding -----------------------------------------------------------------
@@ -68,48 +64,44 @@ def seed_services():
 # --- Matching typed text to a service ----------------------------------------
 
 
-def normalise(text):
-    """'  Disney+ ' becomes 'disney'."""
-    return " ".join(re.findall(r"[a-z0-9]+", (text or "").lower()))
+def match_service(text, services=None):
+    """The service someone means by `text`, or None if it is not clear.
 
-
-def best_match(scores):
-    """The service with the highest score, or None if there is none or it is a tie."""
-    if not scores:
-        return None
-    top = max(scores.values())
-    winners = [service for service, score in scores.items() if score == top]
-    return winners[0] if len(winners) == 1 else None
-
-
-def match_service(text):
-    """Find the service someone means by `text`, or None if it is not clear.
-
-    Three tries, strictest first:
-    1. the text is exactly a name or alias ("gpt")
-    2. the text contains a name or alias as whole words ("Spotify family plan");
-       the longest one wins
-    3. the text is a close spelling of a name or alias ("netflx")
+    First the same search as in the picker: its best result, unless two fit equally well.
+    Then a longer text that has a name or alias in it ("Spotify family plan"); the
+    longest one wins.
     """
-    text = normalise(text)
-    if not text:
+    words = fold(text)
+    if not words:
         return None
+    if services is None:
+        services = Service.objects.filter(is_active=True)
+    services = list(services)
 
-    exact, contained, similar = {}, {}, {}
-    for service in Service.objects.filter(is_active=True):
-        for term in map(normalise, service.search_terms):
-            if term == text:
-                exact[service] = 1
-            if len(term) >= 3 and f" {term} " in f" {text} ":
-                contained[service] = max(contained.get(service, 0), len(term))
-            score = SequenceMatcher(None, text, term).ratio()
-            if score >= FUZZY_CUTOFF:
-                similar[service] = max(similar.get(service, 0), score)
+    found = ranked(text, services)
+    if found:
+        best, service = found[0]
+        return None if len(found) > 1 and found[1][0] == best else service
 
-    for scores in (exact, contained, similar):
-        if scores:
-            return best_match(scores)
-    return None
+    sentence, lengths = f" {' '.join(words)} ", {}
+    for service in services:
+        for term in (service.name, *service.alias_list):
+            term = " ".join(fold(term))
+            if len(term) >= 3 and f" {term} " in sentence:
+                lengths[service] = max(lengths.get(service, 0), len(term))
+    longest = [service for service in lengths if lengths[service] == max(lengths.values())]
+    return longest[0] if len(longest) == 1 else None
+
+
+def is_in_catalog(name, services):
+    """True if this is a name or alias of a service, however it is written."""
+    typed = "".join(fold(name))
+    return any(
+        typed == "".join(words)
+        for service in services
+        for term in (service.name, *service.alias_list)
+        for words in spellings(term)
+    )
 
 
 # --- Service picker ----------------------------------------------------------
@@ -120,6 +112,22 @@ def popular_services(count=8):
     return list(Service.objects.filter(is_active=True)[:count])
 
 
+def search_data(services):
+    """What static/js/service-search.js needs, put on the page with json_script."""
+    return {
+        "rules": RULES,
+        "services": [
+            {
+                "slug": service.slug,
+                "name": service.name,
+                "aliases": service.alias_list,
+                "category": service.category.slug,
+            }
+            for service in services
+        ],
+    }
+
+
 def picker_context(chosen_slug="", custom_name=""):
     """Everything templates/guides/_service_picker.html needs."""
     services = list(Service.objects.filter(is_active=True).select_related("category"))
@@ -128,9 +136,7 @@ def picker_context(chosen_slug="", custom_name=""):
     return {
         "services": services,
         "categories": [(category.slug, category.name) for category in categories],
-        "search_data": [
-            {"slug": s.slug, "category": s.category.slug, "terms": s.search_terms} for s in services
-        ],
+        "search_data": search_data(services),
         "chosen": next((s for s in services if s.slug == chosen_slug), None),
         "custom_name": custom_name.strip()[:80],
     }

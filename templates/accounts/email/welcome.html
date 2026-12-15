@@ -1,0 +1,5 @@
+{% extends "core/email/_base.html" %}
+{% block body %}<p style="margin:0 0 8px;font-size:20px;line-height:1.35;font-weight:600;">Welcome to LeakGuard. Confirm your email to open your account.</p>
+<p style="margin:0 0 24px;color:#36444A;">Your reminders will come to this address. The link works for 3 days.</p>
+{% include "core/email/_button.html" with text="Confirm my email" %}{% endblock %}
+{% block foot %}You get this email because someone signed up for LeakGuard with this address. If it was not you, ignore it. The account stays closed.{% endblock %}

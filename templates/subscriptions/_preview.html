@@ -2,8 +2,8 @@
 {# When the reminders would go out. Needs preview_context() from the views. #}
 {% if not has_date %}
 <p class="lg-muted">{% if kind == "trial" %}Pick when the trial ends to see your reminder dates.{% else %}Pick the next renewal date to see your reminder date.{% endif %}</p>
-{% elif not emails_on %}
-<p class="lg-muted">Your reminder emails are off. You can turn them on in Settings.</p>
+{% elif not reminders_on %}
+<p class="lg-muted">Your reminders are off. You can turn them on in Settings.</p>
 {% elif planned %}
 <p class="lg-preview-title">We will remind you on</p>
 <ol class="lg-preview-list">

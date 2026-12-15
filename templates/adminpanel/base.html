@@ -26,7 +26,9 @@
         <button class="lg-top-user" type="button" popovertarget="admin-user" aria-label="Your account"><span class="lg-avatar" aria-hidden="true">{{ user.first_name|default:user.email|slice:":1"|upper }}</span></button>
       </div>
     </header>
-    <main class="lg-admin-page" id="content" tabindex="-1">{% block page %}{% endblock %}</main>
+    <main class="lg-admin-page" id="content" tabindex="-1">
+      {% login_problem as problem %}{% if problem %}<div class="lg-notice lg-notice-due" role="alert">{% icon "triangle-alert" %}<p><strong>Reminder emails are not going out.</strong> {{ problem }} This line goes away after the next email that works.</p></div>{% endif %}
+      {% block page %}{% endblock %}</main>
   </div>
 </div>
 <div class="lg-pop lg-menu" id="admin-user" popover>

@@ -110,7 +110,7 @@ class CustomNameTests(ManageTestCase):
         self.trial(user=other, custom_name="duolingo ")
         self.trial(custom_name="Sita's private thing")
         names = popular_custom_names()
-        self.assertEqual(names, [{"name": "duolingo", "people": 2, "in_catalog": False}])
+        self.assertEqual(names, [{"name": "duolingo", "people": 2, "in_catalog": False, "similar": None}])
 
 
 class WorkerStatusTests(ManageTestCase):
@@ -227,7 +227,7 @@ class SendNowTests(ManageTestCase):
         with patch(SEND, side_effect=SMTPAuthenticationError(535, b"no")):
             self.send()
             page = self.send()  # the second time it is already known
-        self.assertContains(page, "Gmail rejected the login", count=2)  # message and status
+        self.assertContains(page, "Gmail rejected the login", count=3)  # message and status
 
 
 class EmailLogTests(ManageTestCase):

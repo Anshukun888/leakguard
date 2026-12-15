@@ -25,6 +25,8 @@ class ReminderSettings(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reminder_settings"
     )
     email_enabled = models.BooleanField(default=True)
+    # On while the user has at least one device, unless they pause it. See devices.py.
+    push_enabled = models.BooleanField(default=False)
     trial_3d = models.BooleanField(default=True)
     trial_1d = models.BooleanField(default=True)
     trial_day_of = models.BooleanField(default=True)
@@ -47,6 +49,44 @@ class ReminderSettings(models.Model):
     @property
     def address(self):
         return self.reminder_email or self.user.email
+
+    @property
+    def is_on(self):
+        """Reminders arrive in at least one way."""
+        return self.email_enabled or self.push_enabled
+
+
+class PushSubscription(models.Model):
+    """One browser on one device that gets phone alerts."""
+
+    MAX_FAILURES = 5  # in a row; after that we stop trying
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_devices"
+    )
+    endpoint = models.CharField(max_length=1000, unique=True)
+    # The browser's keys. Only that browser can read what we send.
+    p256dh = models.CharField(max_length=100)
+    auth = models.CharField(max_length=50)
+    browser = models.CharField(max_length=30)
+    platform = models.CharField(max_length=30)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_success_at = models.DateTimeField(null=True, blank=True)
+    failure_count = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def name(self):
+        return f"{self.browser} on {self.platform}"
+
+    @property
+    def is_reachable(self):
+        return self.failure_count < self.MAX_FAILURES
 
 
 class Reminder(models.Model):
@@ -104,8 +144,41 @@ class Reminder(models.Model):
         return f"Reminder {self.pk} ({self.get_type_display()})"
 
 
+class PushDelivery(models.Model):
+    """One reminder that goes to one device. The email has its own status in Reminder."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        SENDING = "sending", "Sending"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    reminder = models.ForeignKey(Reminder, on_delete=models.CASCADE, related_name="alerts")
+    device = models.ForeignKey(PushSubscription, on_delete=models.CASCADE, related_name="alerts")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(null=True, blank=True)  # the same meaning as in Reminder
+    last_error = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+        verbose_name_plural = "push deliveries"
+        constraints = [
+            models.UniqueConstraint(fields=["reminder", "device"], name="one_alert_per_device")
+        ]
+        indexes = [models.Index(fields=["status"])]
+
+    def __str__(self):
+        return f"Alert {self.pk} ({self.status})"
+
+
 class EmailLog(models.Model):
-    """One attempt to send one email. Rows are only ever added."""
+    """One attempt to send one email or one phone alert. Rows are only ever added."""
+
+    class Channel(models.TextChoices):
+        EMAIL = "email", "Email"
+        PUSH = "push", "Phone alert"
 
     class Status(models.TextChoices):
         SENT = "sent", "Sent"
@@ -117,8 +190,9 @@ class EmailLog(models.Model):
     reminder = models.ForeignKey(
         Reminder, on_delete=models.SET_NULL, null=True, blank=True, related_name="email_logs"
     )
+    channel = models.CharField(max_length=10, choices=Channel.choices, default=Channel.EMAIL)
     subject = models.CharField(max_length=200)
-    to_address = models.EmailField()
+    to_address = models.CharField(max_length=254)  # for an alert: "Chrome on Android"
     status = models.CharField(max_length=10, choices=Status.choices)
     error = models.TextField(blank=True)
     attempt_number = models.PositiveSmallIntegerField(default=1)
@@ -129,15 +203,18 @@ class EmailLog(models.Model):
 
     def __str__(self):
         # No subject: it names the service, and staff see this text in the admin.
-        return f"Email {self.pk} ({self.status})"
+        return f"{self.get_channel_display()} {self.pk} ({self.status})"
 
 
 class WorkerHeartbeat(models.Model):
-    """One row that shows whether the send_reminders command is running."""
+    """One row that shows whether send_reminders, or cron-job.org, is running."""
 
     last_check_at = models.DateTimeField(null=True, blank=True)
     last_sent_count = models.PositiveIntegerField(default=0)
     last_error = models.TextField(blank=True)
+    last_source = models.CharField(max_length=10, blank=True)  # "worker" or "cron"
+    # When the host last refused to connect to Firefox's push service.
+    firefox_blocked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["pk"]

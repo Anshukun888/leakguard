@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from smtplib import SMTPException
 from typing import NamedTuple
 
 from django.contrib import messages
@@ -8,6 +9,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.models import User
+from accounts.verify import send_link
 from core.decorators import staff_required
 
 from . import services
@@ -78,7 +80,7 @@ def possible_actions(admin, user):
     """(name, button, problem) for the actions that make sense now. "" means no problem."""
     names = [
         "reset-password",
-        "reactivate" if user.is_suspended or not user.is_active else "suspend",
+        "reactivate" if services.is_blocked(user) else "suspend",
         "remove-staff" if user.is_staff else "make-staff",
         "delete",
     ]
@@ -95,6 +97,16 @@ def user_list(request):
 @staff_required
 @require_http_methods(["GET", "POST"])
 def add(request):
+    def save(admin, form):
+        user = services.create_user(admin, form)
+        if not user.is_waiting:
+            return
+        try:
+            send_link(user)
+        except (SMTPException, OSError):
+            text = "The email could not be sent. The person can ask for a link on the log in page."
+            messages.error(request, text)
+
     return form_page(
         request,
         UserCreateForm(request.POST or None),
@@ -102,7 +114,7 @@ def add(request):
         button="Add user",
         done="User added.",
         back="adminpanel:users",
-        save=services.create_user,
+        save=save,
     )
 
 

@@ -205,8 +205,8 @@ class ServicePickerPageTests(TestCase):
     def test_search_data_has_names_and_aliases(self):
         html = self.client.get(self.url).content.decode()
         data = html.split('id="service-data" type="application/json">')[1].split("</script>")[0]
-        prime = next(item for item in json.loads(data) if item["slug"] == "amazon-prime")
-        self.assertIn("prime", prime["terms"])
+        prime = next(item for item in json.loads(data)["services"] if item["slug"] == "amazon-prime")
+        self.assertIn("prime", prime["aliases"])
 
     def test_chosen_service_is_marked(self):
         response = self.client.get(self.url, {"service": "spotify"})

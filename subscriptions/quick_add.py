@@ -112,12 +112,21 @@ class Line:
         return None
 
 
-def parse_line(text):
-    line = Line(text[:200])
+def parse_line(text, service=None):
+    """`service` is the one the user picked from the list. It counts if its name is still there.
+
+    Its name is then cut off first, so a number or a day in the name is not read as a price.
+    """
+    if service and not text.lower().startswith(service.name.lower()):
+        service = None
+    line = Line(text[len(service.name) if service else 0 :][:200])
     found = Found()
     read_price(line, found)
     read_end(line, found)
-    read_name(line, found)
+    if service:
+        found.service_slug, found.name = service.slug, service.name
+    else:
+        read_name(line, found)
     return found
 
 

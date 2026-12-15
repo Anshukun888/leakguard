@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Profile - LeakGuard{% endblock %}
 
@@ -10,6 +11,15 @@
     {% include "core/_form_fields.html" %}
     <button class="lg-btn lg-btn-primary" type="submit">Save changes</button>
   </form>
+  <section class="lg-panel lg-panel-body lg-ask">
+    <h2 class="lg-panel-title">Password</h2>
+    <a class="lg-btn lg-btn-secondary" href="{% url 'accounts:password' %}">{% if user.has_usable_password %}Change password{% else %}Choose a password{% endif %}</a>
+  </section>
+  <section class="lg-panel lg-panel-body lg-ask">
+    <h2 class="lg-panel-title">Your data</h2>
+    <p class="lg-muted">One file with your trials, subscriptions, reminders, settings and devices. The <a href="{% url 'core:privacy' %}">privacy policy</a> says what we store and why.</p>
+    <a class="lg-btn lg-btn-secondary" href="{% url 'accounts:download' %}" download>{% icon "download" %}Download my data</a>
+  </section>
   <section class="lg-panel lg-panel-body lg-ask">
     <h2 class="lg-panel-title">Delete account</h2>
     <p class="lg-muted">This removes your account and everything you added. We ask you to confirm first.</p>

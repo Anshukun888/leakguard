@@ -1,0 +1,46 @@
+{% load ui %}
+{# push.js shows the part that fits this browser. Without keys on the server there is nothing to turn on. #}
+<section class="lg-panel" id="phone-alerts" aria-labelledby="alerts-title"{% if push_key %} data-push="{{ push_key }}" data-subscribe="{% url 'reminders:push_subscribe' %}"{% endif %}>
+  {% csrf_token %}
+  <div class="lg-panel-head"><h2 class="lg-panel-title" id="alerts-title">Phone alerts</h2></div>
+  <div class="lg-panel-body lg-ask">
+    {% if not push_key %}
+    <p class="lg-muted">Phone alerts are not set up on this server. Every reminder still comes by email.</p>
+    {% else %}
+    <p class="lg-muted">A notification on your phone or computer before a trial ends, also when LeakGuard is closed.</p>
+    <div class="lg-ask" aria-live="polite">
+      <div data-state="off" hidden><button class="lg-btn lg-btn-primary" type="button" data-push-on>{% icon "bell" %}<span>Turn on phone alerts</span></button></div>
+      <p data-state="on" hidden><span class="lg-pill lg-is-safe">On for this device</span></p>
+      <div class="lg-ask" data-state="blocked" hidden>
+        <p><strong>Notifications are blocked for this site. Allow them in your browser's site settings, then try again.</strong></p>
+        <p class="lg-muted" data-help="menu">Click the icon to the left of the web address. Set Notifications to Allow, then reload this page.</p>
+        <p class="lg-muted" data-help="android" hidden>Tap the icon to the left of the web address, then Permissions, then Notifications. Choose Allow, then reload this page.</p>
+        <p class="lg-muted" data-help="firefox" hidden>Click the icon to the left of the web address. Next to the blocked notifications, click the cross, then reload this page.</p>
+        <p class="lg-muted" data-help="safari" hidden>In the Safari menu, open Settings, then Websites, then Notifications. Choose Allow for this site, then reload this page.</p>
+        <p class="lg-muted" data-help="apple" hidden>Open the Settings app, then Notifications, then LeakGuard. Turn on Allow Notifications, then open LeakGuard again.</p>
+      </div>
+      <p data-state="unsupported" hidden>This browser cannot show phone alerts. Every reminder still comes by email.</p>
+      <div class="lg-ask" data-state="install" hidden>
+        <p>On an iPhone or iPad, add LeakGuard to your Home Screen first. Then turn on phone alerts in the app.</p>
+        <button class="lg-btn lg-btn-primary" type="button" data-dialog="install-guide">Show me how</button>
+      </div>
+      <p class="lg-error" data-push-problem hidden>{% icon "circle-alert" %}<span></span></p>
+    </div>
+    <noscript><p>Phone alerts need JavaScript. Turn it on for this site, then reload the page.</p></noscript>
+    {% endif %}
+    {% if firefox_note %}<p class="lg-notice">{% icon "info" %}<span>Phone alerts in Firefox may not work on our current hosting. You'll still get every reminder by email.</span></p>{% endif %}
+    {% if devices %}
+    <ul class="lg-devices" aria-label="Devices with phone alerts">
+      {% for device in devices %}
+      <li data-endpoint="{{ device.endpoint }}">
+        {% icon "smartphone" %}
+        <div><strong>{{ device.name }}</strong><small class="lg-muted">Added {{ device.created_at|date:"j M Y" }}<span data-this hidden>, this device</span></small></div>
+        {% if not device.is_reachable %}<span class="lg-pill lg-is-due">Not reachable</span>{% endif %}
+        <form method="post" action="{% url 'reminders:push_remove' device.pk %}">{% csrf_token %}<button class="lg-btn lg-btn-ghost lg-btn-sm" type="submit" aria-label="Remove {{ device.name }}">Remove</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if push_key %}<form method="post" action="{% url 'reminders:push_test' %}">{% csrf_token %}<button class="lg-btn lg-btn-secondary" type="submit">{% icon "send" %}Send a test alert</button></form>{% endif %}
+    {% endif %}
+  </div>
+</section>

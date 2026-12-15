@@ -1,25 +1,39 @@
 {% extends "base.html" %}
 
-{% block title %}Privacy note - LeakGuard{% endblock %}
+{% block title %}Privacy policy - LeakGuard{% endblock %}
 
 {% block content %}
 <article class="lg-prose">
-<h1 class="lg-type-32">Privacy note</h1>
-<p>LeakGuard never asks for your bank account, card number or bank password.</p>
+<h1 class="lg-type-32">Privacy policy</h1>
+<p>LeakGuard never asks for your bank account, card number or bank password. It is a student project, with no ads and no trackers, and it sells no data.</p>
 
 <h2>What we store</h2>
 <ul>
   <li>Your email address, and your name if you add one.</li>
   <li>Your password in hashed form, so nobody can read it.</li>
   <li>If you use Google to log in: your Google account number, email and first name. We never see your Google password or your Gmail.</li>
-  <li>The trials and subscriptions you type in yourself.</li>
-  <li>The email and IP address of each failed log in and each "Forgot password" request, to stop people guessing passwords. They stop counting after an hour at most, and are deleted at the next try after that.</li>
+  <li>The trials and subscriptions you type in yourself, your reminder settings, and which reminders were sent.</li>
+  <li>If you turn on phone alerts: an address from your browser that lets us reach that device, with the name of the browser and the kind of device.</li>
+  <li>The feedback you send, and the days you logged in.</li>
+  <li>The email and IP address of each failed log in and each request for an email, to stop people guessing passwords. They stop counting after an hour at most, and are deleted at the next try after that.</li>
 </ul>
+<p>LeakGuard uses two cookies: one keeps you logged in and one protects the forms.</p>
 
 <h2>How we use it</h2>
-<p>We use your email to log you in and to send your reminders. Emails are sent through Gmail. LeakGuard's admin pages show totals, not your subscription list.</p>
+<p>We use your email to log you in and to send your reminders. Nothing else. The admin pages show totals, not your subscription list. The person who runs the server can open the database if something has to be repaired.</p>
 
-<h2>How to delete it</h2>
-<p>Open your profile and choose "Delete my account and data". This happens immediately and cannot be undone.</p>
+<h2>Who else handles it</h2>
+<ul>
+  <li>Emails are sent through Gmail.</li>
+  <li>Phone alerts go through the push service of your browser: Google, Apple, Microsoft or Mozilla. The text is encrypted, so only your device can read it.</li>
+  <li>The site and its database run at PythonAnywhere.</li>
+</ul>
+
+<h2>How to get a copy or delete it</h2>
+<p>Open your profile. "Download my data" gives you everything above in one file. "Delete my account and data" removes it at once, and you cannot undo that. Backups of the database can still have it until they are replaced by newer ones.</p>
+
+<h2>Questions</h2>
+<p>{% if contact %}Write to <a href="mailto:{{ contact }}">{{ contact }}</a>.{% else %}Log in and use "Give feedback" in the account menu.{% endif %} Read the <a href="{% url 'core:terms' %}">terms of use</a> too.</p>
+<p class="lg-muted">Last changed on 15 December 2026.</p>
 </article>
 {% endblock %}

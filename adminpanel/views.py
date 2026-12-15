@@ -4,6 +4,7 @@ Users are in views_users.py. Services, categories and guides are in views_catalo
 """
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -17,6 +18,8 @@ from feedback.models import Feedback
 from reminders.models import EmailLog
 
 from . import analytics, services
+from .audit import record
+from .backup import database_copy
 from .forms import AnalyticsForm, AuditFilterForm, EmailLogFilterForm, FeedbackFilterForm, SiteSettingsForm
 from .models import AuditLog
 from .pages import delete_page, form_page, in_panel, list_page, ticked
@@ -218,6 +221,30 @@ def settings(request):
         done="Settings saved.",
         back="adminpanel:settings",
         hide_back=True,
+        template="settings.html",
+    )
+
+
+@staff_required
+@require_POST
+def backup(request):
+    """Superusers only: the file has every account, with the hashed passwords."""
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    record(request.user, AuditLog.Action.BACKUP, "The whole database")
+    try:
+        data = database_copy()
+    except TimeoutError:
+        messages.error(request, "The database is busy. Try the backup again in a minute.")
+        return redirect("adminpanel:settings")
+    name = f"leakguard-{timezone.localdate()}.sqlite3"
+    return HttpResponse(
+        data,
+        content_type="application/vnd.sqlite3",
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "Cache-Control": "no-store",
+        },
     )
 
 

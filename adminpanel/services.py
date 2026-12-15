@@ -8,6 +8,7 @@ import re
 from datetime import timedelta
 from smtplib import SMTPException
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Avg, Count, Max, Q
 from django.db.models.functions import Lower, Trim, TruncDay
@@ -19,9 +20,16 @@ from accounts.models import User
 from accounts.services import delete_account, send_password_reset
 from feedback.models import Feedback
 from guides.models import CancelGuide, Category, Service
-from guides.services import normalise
+from guides.search import search_services
+from guides.services import is_in_catalog, match_service
 from reminders import sending
-from reminders.models import EmailLog, Reminder, WorkerHeartbeat
+from reminders.models import (
+    EmailLog,
+    PushSubscription,
+    Reminder,
+    ReminderSettings,
+    WorkerHeartbeat,
+)
 from reminders.services import retry_failed, settings_for
 from subscriptions.models import Subscription
 
@@ -52,6 +60,7 @@ ACTION_ICONS = {
     Action.REACTIVATE: "user",
     Action.MAKE_STAFF: "shield-check",
     Action.REMOVE_STAFF: "shield-check",
+    Action.BACKUP: "download",
 }
 # A name that only one person typed could tell staff something about that person.
 PEOPLE_PER_CUSTOM_NAME = 2
@@ -94,7 +103,7 @@ def safe_subject(subject):
         return "Date changed"
     if " trial ends " in subject:
         return "Trial reminder"
-    if " subscription renews " in subject:
+    if " renews " in subject:
         return "Renewal reminder"
     return "Reminder"
 
@@ -103,20 +112,43 @@ def safe_subject(subject):
 
 
 def worker_status():
+    """Is something sending the reminders? Locally that is send_reminders, on the live site
+    it is cron-job.org, which calls reminders/cron.py."""
     heartbeat = WorkerHeartbeat.load()
-    error = mask_addresses(heartbeat.last_error)
-    if heartbeat.last_check_at is None:
-        return {"running": False, "text": "Stopped, it has never run", "pill": "Worker stopped", "error": error}
+    never = heartbeat.last_check_at is None
+    is_cron = heartbeat.last_source == "cron" or (never and bool(settings.CRON_SECRET))
+    status = {"is_cron": is_cron, "error": mask_addresses(heartbeat.last_error), "running": False}
+    name = "Reminders" if is_cron else "Worker"
+    if never:
+        return {**status, "text": "Stopped, it has never run", "pill": f"{name} stopped"}
     age = timezone.now() - heartbeat.last_check_at
-    running = age < WORKER_IS_LATE_AFTER
+    late = timedelta(minutes=settings.CRON_HEALTHY_MINUTES) if is_cron else WORKER_IS_LATE_AFTER
+    running = age < late
     seconds = max(0, int(age.total_seconds()))
-    ago = f"{seconds} s" if seconds < 60 else timesince(heartbeat.last_check_at, depth=1)
+    minutes = seconds // 60
+    if seconds < 60:
+        ago = f"{seconds} s"
+    elif is_cron and minutes < 60:
+        ago = f"{minutes} min"
+    else:
+        ago = timesince(heartbeat.last_check_at, depth=1)
+    word = "running" if running else "stopped"
+    if is_cron:
+        text, last = f"Last run {ago} ago", "run"
+    else:
+        text, last = f"{word.capitalize()}, last check {ago} ago", "check"
     return {
+        **status,
         "running": running,
-        "text": f"{'Running' if running else 'Stopped'}, last check {ago} ago",
-        "pill": f"Worker {'running' if running else 'stopped'} · last check {ago} ago",
-        "error": error,
+        "text": text,
+        "pill": f"{name} {word} · last {last} {ago} ago",
     }
+
+
+def login_problem():
+    """For the red line on every page: Gmail does not accept our login."""
+    error = WorkerHeartbeat.load().last_error
+    return error if error in (sending.LOGIN_MISSING, sending.LOGIN_REJECTED) else ""
 
 
 # --- The lower part of the overview ------------------------------------------
@@ -144,12 +176,15 @@ def activity():
             {"icon": icon, "text": text, "time": time, "url": url, "detail": detail, "status": status}
         )
 
+    failed_emails = EmailLog.objects.filter(
+        status=EmailLog.Status.FAILED, channel=EmailLog.Channel.EMAIL
+    )
     for day in per_day(User.objects.filter(is_staff=False)):
         text = "1 person signed up" if day["number"] == 1 else f"{day['number']} people signed up"
         add("user", text, day["latest"], "users")
-    for day in per_day(EmailLog.objects.filter(status=EmailLog.Status.FAILED)):
+    for day in per_day(failed_emails):
         text = f"{count_of(day['number'], 'email')} failed"
-        add("mail", text, day["latest"], "emails", "?status=failed", status="due")
+        add("mail", text, day["latest"], "emails", "?channel=email&status=failed", status="due")
     new = new_feedback().aggregate(number=Count("pk"), latest=Max("created_at"))
     if new["number"]:
         text = f"{new['number']} new feedback message{'' if new['number'] == 1 else 's'}"
@@ -191,11 +226,11 @@ def search(text):
     text = text.strip()
     if not text:
         return {"q": "", "found_users": [], "found_services": []}
-    services = Service.objects.filter(name__icontains=text)
+    services = search_services(text, Service.objects.select_related("category"))
     return {
         "q": text,
         "found_users": User.objects.filter(email__icontains=text).order_by("email")[:LISTED_FOUND],
-        "found_services": services.select_related("category")[:LISTED_FOUND],
+        "found_services": services[:LISTED_FOUND],
     }
 
 
@@ -212,7 +247,27 @@ def health_context():
         "next_reminders": next_reminders(),
         "failed_reminders": failed_reminders(),
         "retry_count": retryable().count(),
+        "channels": channel_rows(),
+        "push_people": ReminderSettings.objects.filter(push_enabled=True).count(),
+        "browsers": list(
+            PushSubscription.objects.order_by("browser")
+            .values("browser")
+            .annotate(number=Count("pk"))
+        ),
+        "firefox_blocked_at": WorkerHeartbeat.load().firefox_blocked_at,
     }
+
+
+def channel_rows():
+    """How many tries worked, for emails and for phone alerts."""
+    rows = []
+    for channel, name in [("email", "Email"), ("push", "Phone alerts")]:
+        logs = EmailLog.objects.filter(channel=channel)
+        sent = logs.filter(status=EmailLog.Status.SENT).count()
+        total = logs.count()
+        rate = f"{round(100 * sent / total)}%" if total else "No data yet"
+        rows.append({"name": name, "sent": sent, "failed": total - sent, "rate": rate})
+    return rows
 
 
 def reminder_counts():
@@ -302,8 +357,10 @@ def email_rows(logs):
     for log in logs:
         reminder = log.reminder
         # Only the last attempt gets a button. The earlier ones are about the same reminder.
+        is_email = log.channel == EmailLog.Channel.EMAIL
         can_retry = (
-            log.status == EmailLog.Status.FAILED
+            is_email
+            and log.status == EmailLog.Status.FAILED
             and reminder is not None
             and reminder.status == Status.FAILED
             and reminder.deadline_at > now
@@ -313,7 +370,8 @@ def email_rows(logs):
             {
                 "time": log.created_at,
                 "subject": safe_subject(log.subject),
-                "to": mask_address(log.to_address),
+                "channel": log.get_channel_display(),
+                "to": mask_address(log.to_address) if is_email else log.to_address,
                 "status": log.status,
                 "status_text": log.get_status_display(),
                 "attempt": log.attempt_number,
@@ -339,7 +397,7 @@ def why_not(admin, user, action):
     if user.is_superuser and not admin.is_superuser:
         return "Only a superuser can change this account."
     if action == "reset-password":
-        if user.is_suspended or not user.is_active:
+        if is_blocked(user):
             return "Reactivate the account first."
         if not user.has_usable_password():
             return "This account has no password. The person logs in with Google."
@@ -355,6 +413,7 @@ def why_not(admin, user, action):
 def create_user(admin, form):
     user = form.save(commit=False)
     user.is_staff = form.cleaned_data["role"] == "staff"
+    user.is_active = user.email_verified = form.cleaned_data["email_verified"]
     user.save()
     settings_for(user)  # creates the default reminder settings
     role = "staff" if user.is_staff else "test account"
@@ -362,15 +421,21 @@ def create_user(admin, form):
     return user
 
 
+def is_blocked(user):
+    """Suspended here, or turned off in /admin/. Someone who has not confirmed their
+    address cannot log in either, but staff did not do that."""
+    return user.is_suspended or not (user.is_active or user.is_waiting)
+
+
 @transaction.atomic
 def set_suspended(admin, user, suspended):
     """The worker skips reminders of suspended accounts, and they cannot log in."""
     # /admin/ can also turn an account off. Reactivating undoes both.
-    is_blocked = user.is_suspended or not user.is_active
-    if is_blocked == suspended:
+    if is_blocked(user) == suspended:
         return
     user.is_suspended = suspended
-    user.is_active = user.is_active or not suspended
+    if not suspended and not user.is_waiting:
+        user.is_active = True
     user.save(update_fields=["is_suspended", "is_active"])
     record(admin, Action.SUSPEND if suspended else Action.REACTIVATE, describe(user))
 
@@ -501,5 +566,11 @@ def popular_custom_names():
         .filter(people__gte=PEOPLE_PER_CUSTOM_NAME)
         .order_by("-people", "name")[:LISTED_CUSTOM_NAMES]
     )
-    known = {normalise(term) for service in Service.objects.all() for term in service.search_terms}
-    return [{**row, "in_catalog": normalise(row["name"]) in known} for row in rows]
+    services = list(Service.objects.all())
+    names = []
+    for row in rows:
+        known = is_in_catalog(row["name"], services)
+        # Perhaps a typo of a service that is there. Staff decide.
+        similar = None if known else match_service(row["name"], services)
+        names.append({**row, "in_catalog": known, "similar": similar})
+    return names

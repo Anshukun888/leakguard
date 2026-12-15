@@ -7,7 +7,7 @@
   <main class="lg-auth-main" id="content" tabindex="-1">
     <a class="lg-brand lg-auth-logo" href="/">{% include "components/brand.html" %}</a>
     <div class="lg-auth-box">{% block content %}{% endblock %}</div>
-    <p class="lg-help">LeakGuard never connects to your bank. <a href="{% url 'core:privacy' %}">Read the privacy note</a></p>
+    <p class="lg-help">LeakGuard never connects to your bank. Read the <a href="{% url 'core:privacy' %}">privacy policy</a> and the <a href="{% url 'core:terms' %}">terms of use</a></p>
   </main>
   {% brand_panel %}
 </div>

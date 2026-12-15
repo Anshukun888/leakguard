@@ -5,10 +5,10 @@
   <div class="lg-panel-body lg-ask">
     {% if subscription.mute_reminders %}
     <p class="lg-muted">Reminders for this {{ what }} are off.</p>
-    {% elif not emails_on %}
-    <p class="lg-muted">All your reminder emails are off. <a href="{% url 'reminders:settings' %}">Turn them on in Settings</a></p>
+    {% elif not reminders_on %}
+    <p class="lg-muted">All your reminders are off. <a href="{% url 'reminders:settings' %}">Turn them on in Settings</a></p>
     {% elif reminders %}
-    <p class="lg-muted">We will email {{ address }} on</p>
+    <p class="lg-muted">We will {% if settings.email_enabled %}email {{ settings.address }}{% if settings.push_enabled %} and send a phone alert{% endif %}{% else %}send a phone alert{% endif %} on</p>
     <ol class="lg-preview-list">
       {% for reminder in reminders %}
       <li>{% icon "bell" %}<span><strong>{{ reminder.remind_at|date:"D j M, g:i A" }}</strong>{{ reminder.get_type_display|capfirst }}</span></li>

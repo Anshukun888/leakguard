@@ -9,6 +9,7 @@ from django.utils import timezone
 from core.choices import BillingCycle
 from core.templatetags.money import money
 from guides.services import popular_services
+from reminders import push
 from reminders.models import Reminder
 from reminders.services import settings_for
 
@@ -63,6 +64,7 @@ def dashboard_context(user):
     ]
     unanswered = [item for item in items if item.needs_answer]
     totals = regular_totals(regular)
+    settings = settings_for(user)
     return {
         "greeting": greeting(),
         "has_items": bool(items),
@@ -80,7 +82,8 @@ def dashboard_context(user):
         "totals": totals,
         "categories": spending_by_category(regular, totals),
         "avoided": sums_by_currency(avoided_items(items)),
-        "emails_on": settings_for(user).email_enabled,
+        "reminders_on": settings.is_on,
+        "offer_alerts": push.is_set_up() and not settings.push_enabled,
         "reminders": Reminder.objects.filter(
             user=user, status=Reminder.Status.PENDING, remind_at__gt=timezone.now()
         ).select_related("subscription__service")[:MAX_REMINDERS],

@@ -17,7 +17,7 @@ class ReadOnlyAdmin(AuditedAdminMixin, admin.ModelAdmin):
 
 @admin.register(ReminderSettings)
 class ReminderSettingsAdmin(AuditedAdminMixin, admin.ModelAdmin):
-    list_display = ["user", "email_enabled", "send_time", "timezone"]
+    list_display = ["user", "email_enabled", "push_enabled", "send_time", "timezone"]
     list_select_related = ["user"]
     raw_id_fields = ["user"]
 
@@ -33,8 +33,8 @@ class ReminderAdmin(ReadOnlyAdmin):
 
 @admin.register(EmailLog)
 class EmailLogAdmin(ReadOnlyAdmin):
-    list_display = ["id", "to_address", "status", "attempt_number", "created_at"]
-    list_filter = ["status"]
+    list_display = ["id", "channel", "to_address", "status", "attempt_number", "created_at"]
+    list_filter = ["channel", "status"]
     # The subject names the service, and staff must not see what people subscribe to.
     exclude = ["subject"]
 

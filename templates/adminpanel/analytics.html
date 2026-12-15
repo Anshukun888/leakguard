@@ -9,7 +9,7 @@
 {% block page %}
 <div class="lg-overview" data-source="{% url 'adminpanel:analytics_data' %}">
   <div id="controls">{% include "adminpanel/overview/_controls.html" %}</div>
-  {% if not worker.running %}<div class="lg-notice lg-notice-due">{% icon "triangle-alert" %}<p>The email worker is stopped, so no reminders go out.</p><a class="lg-btn lg-btn-secondary lg-btn-sm" href="{% url 'adminpanel:reminders' %}">See how to start it</a></div>{% endif %}
+  {% if not worker.running %}<div class="lg-notice lg-notice-due">{% icon "triangle-alert" %}<p>{% if worker.is_cron %}cron-job.org has not called LeakGuard for a while, so no reminders go out.{% else %}The email worker is stopped, so no reminders go out.{% endif %}</p><a class="lg-btn lg-btn-secondary lg-btn-sm" href="{% url 'adminpanel:reminders' %}">{% if worker.is_cron %}See what to check{% else %}See how to start it{% endif %}</a></div>{% endif %}
   <div class="lg-stack" id="numbers">{% include "adminpanel/overview/_numbers.html" %}</div>
   {% include "adminpanel/overview/_health.html" %}
 </div>

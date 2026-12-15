@@ -1,8 +1,15 @@
 # LeakGuard
 
-LeakGuard emails you before a free trial ends, so you are not charged by surprise. It never connects to a bank account.
+LeakGuard reminds you before a free trial ends, so you are not charged by surprise. It never connects to a bank account.
 
-It is a Django app that runs on one laptop with SQLite and sends email through Gmail. The full specification is in `LEAKGUARD_SPEC.md` and the design rules are in `DESIGN.md`.
+- Reminders 3 days before, 1 day before and on the final day, by email and as an alert on your phone or computer
+- Quick add: type `Spotify, ends Friday, $11.99` and check it before it is saved
+- 28 services with logos, and step by step cancel guides
+- A calendar, a dashboard with the next 30 days, and what you saved by cancelling
+- Installs like an app on Android, iPhone, Windows and Mac
+- Admin pages with totals, reminder health and an audit log. Staff never see what one person subscribes to
+
+It is a Django app with SQLite. It sends email through Gmail and runs on one laptop or on a free PythonAnywhere account. **To put it online, follow [DEPLOY_PYTHONANYWHERE.md](DEPLOY_PYTHONANYWHERE.md).** The full specification is in `LEAKGUARD_SPEC.md` and the design rules are in `DESIGN.md`.
 
 ## Set up (Windows PowerShell)
 
@@ -45,6 +52,16 @@ Open http://localhost:8000. Staff accounts start at `/manage/` and can also open
 python manage.py send_test_email --to someone@gmail.com
 ```
 
+Without a Gmail login and with `DEBUG=True`, the link that confirms a new account is printed in the terminal.
+
+## Set up phone alerts (optional)
+
+```powershell
+python manage.py generate_vapid_keys
+```
+
+Copy the three lines it prints into `.env` and restart both programs. Then log in as a normal user, open Settings and press "Turn on phone alerts". It works on `http://localhost:8000` in Chrome, Edge and Firefox. A phone needs the live site, because browsers allow alerts only over HTTPS. Without these keys, everything still works by email.
+
 ## Set up "Continue with Google" (optional)
 
 Without this, people log in with an email and password and the Google button is hidden.
@@ -57,22 +74,23 @@ Without this, people log in with an email and password and the Google button is 
 
 Open the site at `localhost`, not `127.0.0.1`, or add that address to the list in step 3 too. If Google says `redirect_uri_mismatch`, the address in step 3 is not exactly the same.
 
-If the email already has a LeakGuard account, the person enters its password once to connect Google. Sign up does not check who owns an email, so this keeps strangers out.
+If the email already has a LeakGuard account, the person enters its password once to connect Google. If nobody ever confirmed that account, the person from Google gets it and the old password stops working.
 
 ## Login safety
 
-- After 5 wrong passwords for one email, that connection must wait 15 minutes. One connection can have 30 failed logins in 15 minutes over all accounts. `/admin/` has the same limit.
+- A new account opens when the person presses the link in the welcome email. It works for 3 days, and "Resend link" sends a new one. Accounts that staff add can skip this.
+- After 5 wrong passwords for one email, that connection must wait up to 15 minutes. The page says how long. One connection can have 30 failed logins in 15 minutes over all accounts. `/admin/` has the same limit.
 - "Forgot your password?" on the log in page emails a link that works once, for 3 days. One address can get 3 emails an hour, and one connection can ask 10 times an hour. Choosing a new password also ends the wait.
 - To end a wait by hand: `python manage.py shell -c "from accounts.models import Attempt; Attempt.objects.all().delete()"`
-- The numbers are at the top of `accounts/limits.py`. Behind a proxy all visitors would share one IP address, so change `address_of` there before hosting the site that way.
+- The numbers are at the top of `accounts/limits.py`. Behind a proxy all visitors share one IP address, so set `CLIENT_IP_HEADER` there.
 
 ## Start everything
 
-Double-click `start.bat`. It opens the website and the email worker in two windows, then opens the browser. The reminders before a trial ends only go out while the worker window is open.
+Double-click `start.bat`. It brings the database up to date and opens the website and the reminder worker in two windows, then opens the browser. The reminders before a trial ends only go out while the worker window is open.
 
 ## Send reminders
 
-Every person gets the emails for their own trials, at the email they log in with or the one in their Settings:
+Every person gets the emails for their own trials, at the email they log in with or the one in their Settings. The last two rows also go out as phone alerts, to every device where the person turned them on. Email and alert do not wait for each other, so a problem with one never stops the other.
 
 | When | Email |
 |---|---|
@@ -83,7 +101,7 @@ Every person gets the emails for their own trials, at the email they log in with
 | 3 days before, 1 day before and on the final day, at 8:00 AM | Reminder with the price and the cancel guide |
 | 3 days before a regular subscription renews | Renewal reminder |
 
-Reminders are sent by a second program. Keep it running in its own terminal, next to `runserver`:
+On a laptop, reminders are sent by a second program. (The live site has none: cron-job.org calls it every minute instead.) Keep it running in its own terminal, next to `runserver`:
 
 ```powershell
 python manage.py send_reminders
@@ -91,7 +109,7 @@ python manage.py send_reminders
 
 It checks every 30 seconds and prints one line for each email it sends, so a quiet terminal is normal. Press Ctrl+C to stop it. Restart it after changing `.env`. To check one time only, add `--once`.
 
-If an email fails, it is tried again after 20 and 60 seconds and then marked as failed. Reminders that come due while the worker is stopped go out when it starts again, unless the trial has already ended. Results are in `/manage/` under Reminder health and Email log.
+If an email or alert fails, it is tried again after 20 and 60 seconds and then marked as failed. A device that fails 5 times in a row gets no more alerts until the person turns them on again there. Reminders that come due while the worker is stopped go out when it starts again, unless the trial has already ended. Results are in `/manage/` under Reminder health and Email log.
 
 The worker also moves the renewal date of regular subscriptions on after each charge, so the next reminder is planned without a visit to the site.
 
@@ -110,9 +128,9 @@ Staff accounts are for managing only. They cannot open the dashboard, trials, re
 | Categories | Add, edit or delete a category. One that a service uses cannot be deleted |
 | Cancel guides | Edit the steps and mark them as verified. After 90 days a guide shows "Needs review" |
 | Custom services | See the names people typed most and add them to the catalog |
-| Reminder health | See the next and failed reminders, retry failed ones, send due reminders now |
-| Email log | Find an email by status or date and retry a failed one |
-| Settings | Default reminder time, sender name and currencies |
+| Reminder health | See the next and failed reminders, retry failed ones, send due reminders now, compare emails and phone alerts |
+| Email log | Find an email or phone alert by status or date and retry a failed email |
+| Settings | Default reminder time, sender name and currencies. Superusers can download a database backup |
 | Audit log | See who changed what. Nobody can edit it |
 
 - Analytics counts weeks from Sunday and uses Kathmandu time. The numbers at the top are the last 7 or 30 days; the charts are the last 12 weeks or months. Trials that a user deleted are gone from the counts.
@@ -185,6 +203,8 @@ python manage.py test
 python manage.py check
 ```
 
+The checks in a real browser are separate, see [dev/README.md](dev/README.md). Searching for a service has the same rules in Python (`guides/search.py`) and in the browser (`static/js/service-search.js`). Both are tested with `guides/data/search_cases.json`, so change all three together.
+
 ## Services and cancel guides
 
 `python manage.py seed_services` loads 28 services and 6 cancel guides from `guides/data/`. You can run it again after editing `services.json`. It keeps hidden services, the sort order, uploaded logos and existing cancel guides. It resets the other details of these 28 services and adds back the ones that were deleted, so hide a service instead of deleting it.
@@ -200,11 +220,19 @@ To add a logo, upload it in `/manage/services/`. The built-in logos are describe
 | `SECRET_KEY` | Signs login sessions. Keep it private. |
 | `DEBUG` | `True` shows detailed errors while developing. `False` shows the custom error pages. |
 | `SITE_URL` | Start of the links in emails. Default `http://localhost:8000`. |
+| `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | Name and address of the live site. Empty on a laptop. |
+| `CLIENT_IP_HEADER` | Header with the visitor's real address, if the host has a proxy in front. |
+| `SQLITE_WAL` | `True` on a laptop, `False` on a network disk such as PythonAnywhere's. |
 | `EMAIL_HOST_USER` | Gmail address that sends the email. |
 | `EMAIL_HOST_PASSWORD` | Gmail app password. |
+| `CONTACT_EMAIL` | Shown on the privacy and terms pages. Empty shows `EMAIL_HOST_USER`. |
+| `CRON_SECRET`, `CRON_HEALTHY_MINUTES` | For the live site, see `reminders/cron.py`. Without a secret the address does not exist. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Turn on phone alerts. Empty turns them off. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Turn on "Continue with Google". Empty hides the button. |
 | `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_PASSWORD` | Staff account for the demo. |
 | `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD` | Normal account for the demo. Both demo emails go to this address. |
+
+With `DEBUG=False` and a `SITE_URL` that starts with `https://`, the site works only over HTTPS. With `http://localhost:8000` it stays usable on a laptop.
 
 With `DEBUG=False`, run `python manage.py collectstatic --noinput` first, and again after any change in `static/`. Otherwise pages load without styling.
 
@@ -215,11 +243,12 @@ With `DEBUG=False`, run `python manage.py collectstatic --noinput` first, and ag
 | Folder | Contents |
 |---|---|
 | `leakguard/` | Settings and main URLs |
-| `accounts/` | User model, sign up, login, profile, account deletion. `google.py` talks to Google for "Continue with Google", `limits.py` counts failed logins |
-| `core/` | Landing page, money format, privacy note, style guide, test email command, demo data (`demo.py`), site settings |
+| `accounts/` | User model, sign up, login, profile, account deletion. `verify.py` confirms the email of a new account, `export.py` makes "Download my data", `google.py` talks to Google for "Continue with Google", `limits.py` counts failed logins |
+| `core/` | Landing page, money format, privacy policy, terms, style guide, test email command, demo data (`demo.py`), site settings. `pwa.py` makes the site installable |
 | `guides/` | Services, cancel guides and the service picker |
 | `subscriptions/` | Trials and regular subscriptions. `dashboard.py` collects the dashboard data, `quick_add.py` reads a typed line, `lifecycle.py` handles passed dates, keep and snooze, `ics.py` makes the calendar file |
-| `reminders/` | Reminder settings, scheduling (`services.py`), sending (`sending.py`) and the `send_reminders` command |
+| `reminders/` | Reminder settings, scheduling (`services.py`), sending (`sending.py`) and the `send_reminders` command. `push.py` sends phone alerts, `devices.py` keeps the devices, `cron.py` is the address for cron-job.org |
+| `logs/` | Errors, not in git |
 | `adminpanel/` | The `/manage/` pages and the audit log. `services.py` holds the actions, `analytics.py` the numbers and charts, `demo_history.py` the made-up year, `pages.py` the shared list, form and confirm pages, `audit.py` writes the log |
 | `feedback/` | Feedback form and CSV export |
 | `templates/` | HTML pages and emails |

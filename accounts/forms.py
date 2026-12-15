@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.forms import (
     AuthenticationForm,
     BaseUserCreationForm,
+    PasswordChangeForm,
     SetPasswordForm,
 )
 
@@ -35,6 +36,16 @@ class SignUpForm(LowercaseEmailMixin, StyledFormMixin, BaseUserCreationForm):
         self.fields["password2"].help_text = ""
 
 
+class AgreeForm(SignUpForm):
+    """The public sign up page. Staff who add someone do not tick this for them."""
+
+    agree = forms.BooleanField(
+        label="I accept the terms of use and the privacy policy",
+        widget=forms.CheckboxInput(attrs={"class": "lg-check"}),
+        error_messages={"required": "Tick this box to create an account."},
+    )
+
+
 class LoginForm(StyledFormMixin, AuthenticationForm):
     # Django names this field "username" whatever the user model uses.
     username = forms.EmailField(
@@ -45,12 +56,22 @@ class LoginForm(StyledFormMixin, AuthenticationForm):
         "invalid_login": "The email or password is wrong. Check both and try again.",
         "inactive": "This account is turned off. Contact the LeakGuard admin.",
         "suspended": "This account is suspended. Contact the LeakGuard admin.",
-        "blocked": "Too many wrong passwords. Wait 15 minutes, or choose a new password.",
+        "blocked": "Too many wrong passwords. Wait {wait}, or choose a new password.",
+        "waiting": "Confirm your email first. Open the link in the email we sent you.",
     }
+    is_waiting = False  # the page then shows a link to "Resend link"
 
     def get_invalid_login_error(self):
-        if limits.login_blocked(self.request, self.cleaned_data["username"]):
-            return forms.ValidationError(self.error_messages["blocked"], code="blocked")
+        email = self.cleaned_data["username"]
+        if minutes := limits.login_wait(self.request, email):
+            wait = "1 minute" if minutes == 1 else f"{minutes} minutes"
+            text = self.error_messages["blocked"].format(wait=wait)
+            return forms.ValidationError(text, code="blocked")
+        # Only someone who knows the password hears that the account is waiting.
+        user = User.objects.filter(email=limits.clean(email)).first()
+        if user and user.is_waiting and user.check_password(self.cleaned_data["password"]):
+            self.is_waiting = True
+            return forms.ValidationError(self.error_messages["waiting"], code="waiting")
         return super().get_invalid_login_error()
 
     def confirm_login_allowed(self, user):
@@ -67,9 +88,7 @@ class ForgotPasswordForm(StyledFormMixin, forms.Form):
     )
 
 
-class NewPasswordForm(StyledFormMixin, SetPasswordForm):
-    """Opened from the link in the password reset email."""
-
+class NewPasswordTexts(StyledFormMixin):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["new_password1"].help_text = (
@@ -77,6 +96,17 @@ class NewPasswordForm(StyledFormMixin, SetPasswordForm):
         )
         self.fields["new_password2"].label = "New password again"
         self.fields["new_password2"].help_text = ""
+
+
+class NewPasswordForm(NewPasswordTexts, SetPasswordForm):
+    """Opened from the link in the password reset email, or by someone who only used Google."""
+
+
+class ChangePasswordForm(NewPasswordTexts, PasswordChangeForm):
+    error_messages = {
+        **PasswordChangeForm.error_messages,
+        "password_incorrect": "Your old password is wrong. Type it again.",
+    }
 
 
 class ProfileForm(LowercaseEmailMixin, StyledFormMixin, forms.ModelForm):

@@ -9,6 +9,7 @@
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
   {% include "core/_form_fields.html" %}
+  {% if form.is_waiting %}<a class="lg-btn lg-btn-secondary lg-btn-lg" href="{% url 'accounts:verify_sent' %}">Resend link</a>{% endif %}
   <button class="lg-btn lg-btn-primary lg-btn-lg" type="submit">Log in</button>
   <a href="{% url 'accounts:forgot' %}">Forgot your password?</a>
 </form>

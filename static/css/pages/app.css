@@ -32,6 +32,13 @@
 .lg-greeting { display: grid; grid-template-columns: auto minmax(0, 420px) auto; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-6); margin-bottom: var(--space-6); }
 .lg-greeting h1 { overflow-wrap: anywhere; }
 .lg-quick .lg-input { padding-right: 42px; }
+.lg-suggest { position: absolute; z-index: 10; inset: calc(100% + 6px) 0 auto; max-height: min(320px, 50vh); padding: 6px; overflow-y: auto; border-radius: var(--radius-panel); background: var(--surface-raised); box-shadow: var(--depth-2); }
+.lg-suggest-option { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding: var(--space-1) var(--space-3); border-radius: var(--radius-control); font-weight: var(--medium); cursor: pointer; }
+.lg-suggest-option:hover { background: var(--surface-hover); }
+.lg-suggest-option[aria-selected="true"] { background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--focus); }
+:is(.lg-suggest-option, .lg-tile) small { color: var(--text-muted); font-size: var(--text-12); font-weight: var(--regular); }
+/* The typed letters in a result. Bold and underlined as well, so colour is not the only sign. */
+.lg-mark { background: none; color: var(--accent); font-weight: var(--bold); text-decoration: underline; text-underline-offset: 3px; }
 .lg-dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 .lg-dash > :not(:has(*)) { display: none; } /* a part with nothing to show */
 
@@ -100,7 +107,7 @@
 .lg-picker-search input::placeholder { color: var(--text-muted); opacity: 1; }
 .lg-picker-hint { color: var(--text-muted); font-size: var(--text-12); white-space: nowrap; }
 .lg-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-5) 0; }
-.lg-chips .lg-help { margin-left: auto; }
+.lg-picker-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-height: 32px; padding: var(--space-2) var(--space-5) 0; }
 .lg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px; padding: var(--space-4); }
 .lg-tile { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); color: var(--text); font-weight: var(--medium); line-height: 1.3; text-decoration: none; transition: background-color var(--fast) var(--ease); }
 .lg-tile:hover, .lg-tile[aria-current], .lg-tile-first { background: var(--accent-tint); }
@@ -218,10 +225,29 @@
   .lg-picker-hint { display: none; }
   .lg-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
   .lg-chip { flex: none; }
-  .lg-chips .lg-help { display: none; }
   .lg-tiles { grid-template-columns: minmax(0, 1fr); padding: var(--space-2); }
   .lg-form-price { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lg-form-price > :first-child { grid-column: 1 / -1; }
   .lg-facts { grid-template-columns: 96px minmax(0, 1fr); }
   .lg-switches > .lg-switch-row { padding-inline: var(--space-4); }
 }
+
+/* Installing LeakGuard, and phone alerts in Settings */
+.lg-install { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-bottom: var(--space-6); padding: var(--space-3) var(--space-4); border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--depth-1); }
+.lg-install[hidden] { display: none; }
+.lg-install img { flex: none; border-radius: 10px; }
+.lg-install-text { flex: 1 1 200px; }
+.lg-stack > .lg-install { margin-bottom: 0; padding: var(--space-4) var(--space-6); }
+.lg-guide { display: grid; gap: var(--space-4); margin: var(--space-6) 0; padding: 0; list-style: none; }
+.lg-guide li { display: flex; align-items: center; gap: var(--space-4); }
+.lg-guide-art { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-panel); background: var(--accent-tint); color: var(--accent); }
+.lg-guide-art img { border-radius: 7px; }
+.lg-devices { width: 100%; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.lg-devices li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+.lg-devices li > .lg-icon { color: var(--text-muted); }
+.lg-devices li > div { flex: 1 1 160px; }
+.lg-devices small { display: block; }
+.lg-ask > .lg-notice { margin-bottom: 0; }
+.lg-ask[hidden] { display: none; }
+.lg-offer { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.lg-prose ul + p { margin-top: var(--space-4); }

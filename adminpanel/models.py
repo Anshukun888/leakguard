@@ -49,6 +49,7 @@ class AuditLog(models.Model):
         VERIFY = "verify", "Marked as verified"
         REVIEW = "review", "Marked as reviewed"
         DELETE = "delete", "Deleted"
+        BACKUP = "backup", "Downloaded a database backup"
 
     # The row stays when the admin's own account is deleted.
     admin = models.ForeignKey(

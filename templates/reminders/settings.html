@@ -1,14 +1,20 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Reminder settings - LeakGuard{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/push.js' %}" defer></script>{% endblock %}
 
 {% block content %}
 <div class="lg-narrow">
   {% include "accounts/_settings_tabs.html" with heading="Reminder settings" %}
+  <div class="lg-stack">
+  {% include "components/install.html" %}
+  {% include "reminders/_phone_alerts.html" %}
   <form class="lg-stack" method="post" novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="lg-form-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
-    <div class="lg-panel lg-switches">{% include "core/_field.html" with field=form.email_enabled %}</div>
+    <div class="lg-panel lg-switches">{% include "core/_field.html" with field=form.email_enabled %}{% if form.push_enabled %}{% include "core/_field.html" with field=form.push_enabled %}{% endif %}</div>
     <section class="lg-panel" aria-labelledby="when-title">
       <div class="lg-panel-head"><h2 class="lg-panel-title" id="when-title">When to remind you</h2></div>
       <div class="lg-switches">
@@ -27,5 +33,6 @@
     </section>
     <div class="lg-actions"><button class="lg-btn lg-btn-primary" type="submit">Save changes</button></div>
   </form>
+  </div>
 </div>
 {% endblock %}

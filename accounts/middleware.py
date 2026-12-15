@@ -7,10 +7,12 @@ STAFF_MESSAGE = "Admin accounts manage the system. Use a normal account to track
 USER_APPS = {"subscriptions", "reminders"}
 USER_PAGES = {
     "core:home",
+    "core:dashboard",
     "guides:services",
     "feedback:form",
     "accounts:profile",
     "accounts:delete",
+    "accounts:download",
 }
 
 

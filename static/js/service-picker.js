@@ -1,84 +1,78 @@
-// Filters the service tiles as the user types or picks a category.
+// Filters the service tiles on every key and by category. service-search.js has the rules.
 // The page works without this file: every tile is a normal link.
-(function () {
+(() => {
   const picker = document.getElementById("service-picker");
-  const services = JSON.parse(document.getElementById("service-data").textContent);
-  const search = picker.querySelector("#service-search");
+  const field = picker.querySelector("#service-search");
   const count = picker.querySelector("#service-count");
+  const everywhere = picker.querySelector("[data-all-categories]");
   const buttons = picker.querySelectorAll("[data-category]");
-  const manualTile = picker.querySelector("[data-manual-tile]");
-  const manualLabel = manualTile.querySelector("[data-manual-text]");
+  const list = picker.querySelector(".lg-tiles");
+  const manual = picker.querySelector("[data-manual-tile]");
+  const manualLabel = manual.querySelector("[data-manual-text]");
   const manualText = manualLabel.textContent;
+  const rows = new Map([...list.querySelectorAll("[data-slug]")].map((row) => [row.dataset.slug, row]));
   let category = "";
 
-  // Keep only letters and numbers, so "disney +" finds "Disney+".
-  function simplify(text) {
-    return text.toLowerCase().replace(/[^a-z0-9]/g, "");
-  }
+  const services = (number) => `${number} ${number === 1 ? "service" : "services"}`;
 
   function update() {
-    const typed = search.value.trim();
-    const wanted = simplify(typed);
-    let shown = 0;
-
-    services.forEach(function (service) {
-      // Typing only symbols finds nothing; typing nothing finds everything.
-      const textMatches =
-        typed === "" ||
-        (wanted !== "" && service.terms.some((term) => simplify(term).includes(wanted)));
-      const visible = textMatches && (category === "" || service.category === category);
-      picker.querySelector('[data-slug="' + service.slug + '"]').hidden = !visible;
-      if (visible) shown += 1;
+    const typed = field.value.trim();
+    const found = ServiceSearch.search(typed, category);
+    rows.forEach((row) => (row.hidden = true));
+    found.forEach((service, index) => {
+      const row = rows.get(service.slug);
+      row.hidden = false;
+      ServiceSearch.showName(row.querySelector("[data-name]"), service, typed);
+      row.firstElementChild.classList.toggle("lg-tile-first", typed !== "" && index === 0);
+      manual.parentElement.before(row); // the best result first
     });
 
     // The last tile always offers manual entry and carries the typed name over.
-    manualLabel.textContent =
-      shown === 0 && typed !== "" ? 'Add "' + typed + '" manually' : manualText;
-    manualTile.href = "?custom=" + encodeURIComponent(typed);
-    count.textContent = describe(shown);
-    tiles().forEach((tile, index) =>
-      tile.classList.toggle("lg-tile-first", typed !== "" && index === 0)
-    );
+    const nothing = !found.length && typed !== "";
+    manualLabel.textContent = nothing ? `Add "${typed}" manually` : manualText;
+    manual.href = "?custom=" + encodeURIComponent(typed);
+    const elsewhere = nothing && category ? ServiceSearch.search(typed).length : 0;
+    everywhere.hidden = !elsewhere;
+    if (!nothing) count.textContent = services(found.length);
+    else if (elsewhere) count.textContent = `No match in this category, ${services(elsewhere)} in all.`;
+    else count.textContent = "No match. Check the spelling, or add it yourself.";
+  }
+
+  function choose(value) {
+    category = value;
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.category === value)));
+    update();
   }
 
   // The links that are on the page now.
-  function tiles() {
-    return [...picker.querySelectorAll("li:not([hidden]) > .lg-tile")];
-  }
+  const tiles = () => [...list.querySelectorAll("li:not([hidden]) > .lg-tile")];
 
-  function describe(shown) {
-    if (shown === 1) return "1 service";
-    if (shown > 1) return shown + " services";
-    if (category !== "") return "No match in this category. Choose All, or add it yourself.";
-    return "No match. Check the spelling, or add it yourself.";
-  }
-
-  search.addEventListener("input", update);
+  field.addEventListener("input", update);
   // Enter picks the first result after typing. The arrow keys walk through the tiles.
-  search.addEventListener("keydown", function (event) {
+  field.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" && event.key !== "ArrowDown") return;
     event.preventDefault();
-    if (event.key === "Enter" && search.value.trim() !== "") tiles()[0].click();
+    if (event.key === "Enter" && field.value.trim() !== "") tiles()[0].click();
     else tiles()[0].focus();
   });
-  picker.querySelector(".lg-tiles").addEventListener("keydown", function (event) {
-    const list = tiles();
-    const columns = list.filter((tile) => tile.offsetTop === list[0].offsetTop).length;
+  list.addEventListener("keydown", (event) => {
+    const all = tiles();
+    const columns = all.filter((tile) => tile.offsetTop === all[0].offsetTop).length;
     const steps = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns };
     if (!(event.key in steps)) return;
     event.preventDefault();
-    const next = list.indexOf(document.activeElement) + steps[event.key];
-    if (next < 0) search.focus();
-    else list[Math.min(next, list.length - 1)].focus();
+    const next = all.indexOf(document.activeElement) + steps[event.key];
+    if (next < 0) field.focus();
+    else all[Math.min(next, all.length - 1)].focus();
   });
-  buttons.forEach(function (button) {
-    button.addEventListener("click", function () {
-      category = button.dataset.category;
-      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-      update();
-    });
+  buttons.forEach((button) =>
+    button.addEventListener("click", () => choose(button.dataset.category))
+  );
+  everywhere.addEventListener("click", () => {
+    choose("");
+    field.focus();
   });
 
-  picker.querySelector("[data-picker-controls]").hidden = false;
+  picker.querySelectorAll("[data-picker-controls]").forEach((part) => (part.hidden = false));
   update();
 })();

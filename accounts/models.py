@@ -36,6 +36,9 @@ class User(AbstractUser):
         },
     )
     is_suspended = models.BooleanField("suspended", default=False)
+    # After signing up, an account is not active until the person opens the link in the email.
+    # See verify.py. Accounts that staff or commands make are already fine.
+    email_verified = models.BooleanField("email confirmed", default=True)
     # Google's own number for the person. Unlike an email address, it never changes.
     google_id = models.CharField(
         max_length=255, unique=True, null=True, blank=True, editable=False
@@ -53,6 +56,11 @@ class User(AbstractUser):
     def __str__(self):
         return self.email
 
+    @property
+    def is_waiting(self):
+        """Signed up, but did not open the link in the email yet."""
+        return not self.email_verified and not self.is_active
+
     def save(self, *args, **kwargs):
         # One spelling per address, so "Sita@x.com" and "sita@x.com" are the same account.
         self.email = self.email.strip().lower()
@@ -60,7 +68,7 @@ class User(AbstractUser):
 
 
 class Attempt(models.Model):
-    """One login try or one "Forgot password" request. limits.py counts them.
+    """One login try, or one request for an email. limits.py counts them.
 
     The email is what the visitor typed, so it may not belong to any account.
     Rows are deleted when they are too old to count.
@@ -69,6 +77,7 @@ class Attempt(models.Model):
     class Kind(models.TextChoices):
         LOGIN = "login", "Login"
         FORGOT = "forgot", "Forgot password"
+        VERIFY = "verify", "Confirm email"
 
     kind = models.CharField(max_length=10, choices=Kind.choices)
     email = models.CharField(max_length=254)

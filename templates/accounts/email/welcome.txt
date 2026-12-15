@@ -1,0 +1,6 @@
+Welcome to LeakGuard. Confirm your email to open your account. The link works for 3 days:
+{{ link|safe }}
+
+Your reminders will come to this address.
+
+You get this email because someone signed up for LeakGuard with this address. If it was not you, ignore it. The account stays closed.

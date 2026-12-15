@@ -2,7 +2,8 @@
 {% load static ui %}
 {# Every page outside /manage/ and the landing page. A user who is logged in gets the app menu. #}
 
-{% block head %}<link rel="stylesheet" href="{% static 'css/pages/app.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/pages/app.css' %}">
+  {% if user.is_authenticated and not user.is_staff %}<script src="{% static 'js/pwa.js' %}" defer></script>{% endif %}{% endblock %}
 
 {% block body %}
 {% with page=request.resolver_match.view_name %}
@@ -37,7 +38,7 @@
 {% endif %}
 <main class="lg-page{% if user.is_anonymous or user.is_staff %} lg-page-text{% endif %}" id="content" tabindex="-1">{% block content %}{% endblock %}</main>
 <footer class="lg-foot">
-  <p>LeakGuard never connects to your bank. <a href="{% url 'core:privacy' %}">Read the privacy note</a></p>
+  <p>LeakGuard never connects to your bank. Read the <a href="{% url 'core:privacy' %}">privacy policy</a> and the <a href="{% url 'core:terms' %}">terms of use</a></p>
   <p>Service names and logos belong to their owners. LeakGuard is a student project and is not linked to them.</p>
 </footer>
 {% if user.is_authenticated and not user.is_staff %}

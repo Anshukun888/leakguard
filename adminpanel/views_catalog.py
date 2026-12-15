@@ -13,7 +13,14 @@ from guides.models import CancelGuide, Category, Service
 from guides.templatetags.service_logos import INK
 
 from . import services
-from .forms import CancelGuideForm, CategoryForm, GuideFilterForm, ServiceFilterForm, ServiceForm
+from .forms import (
+    CancelGuideForm,
+    CategoryForm,
+    CustomNameFilterForm,
+    GuideFilterForm,
+    ServiceFilterForm,
+    ServiceForm,
+)
 from .pages import delete_page, form_page, list_page, ticked
 
 # --- Services ----------------------------------------------------------------
@@ -80,8 +87,11 @@ def service_delete(request, pk):
 @staff_required
 @require_GET
 def custom_names(request):
+    form = CustomNameFilterForm(request.GET)
     context = {
-        "rows": services.popular_custom_names(),
+        "form": form,
+        "filters": request.GET.urlencode(),
+        "rows": form.apply(services.popular_custom_names()),
         "people_per_name": services.PEOPLE_PER_CUSTOM_NAME,
     }
     return render(request, "adminpanel/custom_names.html", context)

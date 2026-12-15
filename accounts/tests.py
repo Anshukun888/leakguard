@@ -41,14 +41,14 @@ class SignUpTests(TestCase):
 
     def sign_up(self, email="sita@example.com", password2=PASSWORD):
         return self.client.post(
-            self.url, {"email": email, "password1": PASSWORD, "password2": password2}
+            self.url,
+            {"email": email, "password1": PASSWORD, "password2": password2, "agree": "on"},
         )
 
-    def test_sign_up_creates_the_user_and_logs_them_in(self):
-        response = self.sign_up()
-        self.assertRedirects(response, "/")
-        user = User.objects.get(email="sita@example.com")
-        self.assertEqual(self.client.session["_auth_user_id"], str(user.pk))
+    def test_sign_up_creates_the_user_and_asks_to_confirm_the_email(self):
+        response = self.sign_up()  # test_verify.py has the rest
+        self.assertRedirects(response, "/accounts/verify/")
+        self.assertTrue(User.objects.filter(email="sita@example.com").exists())
 
     def test_existing_email_is_rejected_whatever_the_case(self):
         make_user("sita@example.com")
@@ -68,6 +68,7 @@ class SignUpTests(TestCase):
                 "email": "sita@example.com",
                 "password1": PASSWORD,
                 "password2": PASSWORD,
+                "agree": "on",
                 "is_staff": "on",
                 "is_superuser": "on",
             },

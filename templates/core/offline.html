@@ -1,0 +1,20 @@
+{% load static %}<!doctype html>
+{# The service worker saves this page. Nothing about the user may be on it. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offline - LeakGuard</title>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/app.css' %}">
+</head>
+<body>
+  <main class="lg-page lg-page-text lg-lost">
+    {% include "components/empty_line.html" %}
+    <h1 class="lg-type-24">You're offline. Your reminders still arrive by email.</h1>
+    <p>Connect to the internet to see your trials.</p>
+    <a class="lg-btn lg-btn-primary" href="/dashboard/">Try again</a>
+  </main>
+</body>
+</html>

@@ -723,6 +723,7 @@ class SettingsTests(ReminderTestCase):
                 "email": "ram@example.com",
                 "password1": "Himalaya-trek-42",
                 "password2": "Himalaya-trek-42",
+                "agree": "on",
             },
         )
         row = ReminderSettings.objects.get(user__email="ram@example.com")
@@ -859,7 +860,7 @@ class SubscriptionPageTests(ReminderTestCase):
     def test_page_says_when_all_reminders_are_off(self):
         self.change_settings(email_enabled=False)
         _, response = self.add()
-        self.assertContains(response, "All your reminder emails are off.")
+        self.assertContains(response, "All your reminders are off.")
 
 
 class ReminderAdminTests(ReminderTestCase):

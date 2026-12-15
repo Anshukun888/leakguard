@@ -9,6 +9,7 @@ from django.utils.http import urlsafe_base64_encode
 from core.models import SiteSettings
 from reminders.services import settings_for
 
+from . import verify
 from .models import User
 
 
@@ -26,12 +27,22 @@ def google_account(profile):
     """The account for this Google login, created if it is new.
 
     Returns None if the email already has an account that is not connected to
-    this Google login. Sign up does not check emails, so someone else may have
-    made that account. The person must enter its password once (connect_google).
+    this Google login. The person must enter its password once (connect_google).
+    If nobody confirmed the email of that account, a stranger may have made it. Google
+    says who owns the address, so that person gets it and the old password stops working.
     """
     user = User.objects.filter(google_id=profile["id"]).first()
-    if user or User.objects.filter(email=profile["email"]).exists():
+    if user:
         return user
+    user = User.objects.filter(email=profile["email"]).first()
+    if user and user.is_waiting:
+        user.set_unusable_password()
+        user.google_id = profile["id"]
+        user.save()
+        verify.open_account(user)
+        return user
+    if user:
+        return None
     # No password is given, so this account can only be opened through Google.
     user = User.objects.create_user(
         email=profile["email"], first_name=profile["name"][:150], google_id=profile["id"]
@@ -46,9 +57,12 @@ def connect_google(user, google_id):
 
 
 def send_forgotten_password(email):
-    """The "Forgot password" page. Does nothing if nobody can log in with this email."""
-    user = User.objects.filter(email=email.lower(), is_active=True, is_suspended=False).first()
-    if user and user.has_usable_password():
+    """The "Forgot password" page. Does nothing if nobody can log in with this email.
+
+    An account that waits for its first link gets the email too: opening it proves the same.
+    """
+    user = User.objects.filter(email=email.lower(), is_suspended=False).first()
+    if user and (user.is_active or user.is_waiting) and user.has_usable_password():
         send_password_reset(user, by_admin=False)
 
 

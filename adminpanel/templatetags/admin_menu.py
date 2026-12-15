@@ -1,6 +1,6 @@
 from django import template
 
-from adminpanel.services import new_feedback
+from adminpanel.services import login_problem, new_feedback
 
 register = template.Library()
 
@@ -22,6 +22,9 @@ MENU = [
         ("audit", "Audit log", "history", ("audit",)),
     ],
 ]
+
+
+register.simple_tag(login_problem)
 
 
 @register.inclusion_tag("adminpanel/_menu.html", takes_context=True)

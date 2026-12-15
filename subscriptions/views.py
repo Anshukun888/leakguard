@@ -12,6 +12,7 @@ from django.utils.formats import date_format
 from django.utils.text import slugify
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from guides.models import Service
 from guides.services import picker_context
 from reminders.models import Reminder
 from reminders.services import preview_reminders, settings_for, upcoming_reminders
@@ -113,7 +114,7 @@ def preview_context(subscription, value):
         "kind": subscription.kind,
         "has_date": day is not None,
         "planned": preview_reminders(subscription) if day else [],
-        "emails_on": settings_for(subscription.user).email_enabled,
+        "reminders_on": settings_for(subscription.user).is_on,
     }
 
 
@@ -158,7 +159,8 @@ def quick_add(request):
     text = request.GET.get("text", "").strip()
     if not text:
         return redirect("subscriptions:add_trial")
-    found = parse_line(text)
+    picked = Service.objects.filter(slug=request.GET.get("service", ""), is_active=True).first()
+    found = parse_line(text, picked)
     answers = {"quick": 1}
     if found.service_slug:
         answers["service"] = found.service_slug
@@ -184,8 +186,8 @@ def detail(request, pk):
         "subscription": subscription,
         "what": "trial" if subscription.is_trial else "subscription",
         "reminders": upcoming_reminders(subscription),
-        "emails_on": settings.email_enabled,
-        "address": settings.address,
+        "settings": settings,
+        "reminders_on": settings.is_on,
     }
     return render(request, "subscriptions/detail.html", context)
 
@@ -258,7 +260,7 @@ def snooze_reminder(request, pk):
     if not subscription.is_trial or not subscription.is_tracked:
         raise Http404
     name = subscription.display_name
-    if subscription.mute_reminders or not settings_for(request.user).email_enabled:
+    if subscription.mute_reminders or not settings_for(request.user).is_on:
         text = f"Reminders for {name} are off. Turn them on first."
         return answer(request, text, success=False, page="subscriptions:detail", pk=pk)
     remind_at = snooze(subscription)

@@ -2,8 +2,8 @@
 <section class="lg-panel" aria-labelledby="reminders-title">
   <div class="lg-panel-head"><h2 class="lg-panel-title" id="reminders-title">Upcoming reminders</h2></div>
   <div class="lg-panel-body">
-    {% if not emails_on %}
-    <p class="lg-muted">All your reminder emails are off. <a href="{% url 'reminders:settings' %}">Turn them on in Settings</a></p>
+    {% if not reminders_on %}
+    <p class="lg-muted">All your reminders are off. <a href="{% url 'reminders:settings' %}">Turn them on in Settings</a></p>
     {% elif reminders %}
     <ol class="lg-timeline">
       {% for reminder in reminders %}
@@ -13,5 +13,6 @@
     {% else %}
     <p class="lg-muted">No reminders are planned.</p>
     {% endif %}
+    {% if offer_alerts and reminders_on %}<p class="lg-offer"><a href="{% url 'reminders:settings' %}#phone-alerts">Turn on phone alerts</a> to get these on your phone too.</p>{% endif %}
   </div>
 </section>

@@ -1,0 +1,16 @@
+{% extends "adminpanel/form.html" %}
+{% load ui %}
+{# The site settings, and the database backup for superusers. #}
+
+{% block page %}
+{{ block.super }}
+{% if user.is_superuser %}
+<section class="lg-panel lg-backup" aria-labelledby="backup-title">
+  <div class="lg-panel-head"><h2 class="lg-panel-title" id="backup-title">Database backup</h2></div>
+  <div class="lg-panel-body">
+    <p>A copy of everything: accounts, trials and settings. Do this once a week, and keep the file private, because it has the data of every user. Uploaded logos are not in it.</p>
+    <form method="post" action="{% url 'adminpanel:backup' %}">{% csrf_token %}<button class="lg-btn lg-btn-secondary" type="submit">{% icon "download" %}Download database backup</button></form>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

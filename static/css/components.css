@@ -338,6 +338,9 @@ strong { font-weight: var(--bold); }
 @media (pointer: coarse) {
   .lg-btn, .lg-chip, .lg-input, .lg-menu-item, .lg-side-link, .lg-segments span, .lg-segments a { min-height: 44px; }
   .lg-btn-icon, .lg-btn-icon.lg-btn-sm { width: 44px; }
+  .lg-brand, .lg-check-row, .lg-skip, .lg-form > a { min-height: 44px; }
+  .lg-skip, .lg-form > a { display: inline-flex; align-items: center; }
+  .lg-switch::after { content: ""; position: absolute; inset: -10px; } /* the thumb can miss a little */
   .lg-input-end:has(.lg-key) { display: none; } /* no keyboard, no shortcut */
   .lg-input { font-size: var(--text-16); } /* smaller text makes iPhones zoom in */
 }

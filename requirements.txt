@@ -4,3 +4,4 @@ whitenoise>=6.12,<7
 tzdata
 dateparser>=1.5,<2
 icalendar>=7.3,<8
+pywebpush>=2.5,<3

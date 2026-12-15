@@ -83,10 +83,8 @@ class Service(models.Model):
         return static(f"logos/{self.logo_file}") if self.logo_file else ""
 
     @property
-    def search_terms(self):
-        """The name followed by every alias."""
-        aliases = [alias.strip() for alias in self.aliases.split(",")]
-        return [self.name] + [alias for alias in aliases if alias]
+    def alias_list(self):
+        return [alias.strip() for alias in self.aliases.split(",") if alias.strip()]
 
 
 class CancelGuide(models.Model):

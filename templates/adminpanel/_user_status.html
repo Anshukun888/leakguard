@@ -1,1 +1,1 @@
-<span class="lg-pill {% if account.is_suspended or not account.is_active %}lg-is-due{% else %}lg-is-safe{% endif %}">{% if account.is_suspended %}Suspended{% elif not account.is_active %}Turned off{% else %}Active{% endif %}</span>
+<span class="lg-pill {% if account.is_waiting and not account.is_suspended %}lg-is-soon{% elif account.is_suspended or not account.is_active %}lg-is-due{% else %}lg-is-safe{% endif %}">{% if account.is_suspended %}Suspended{% elif account.is_waiting %}Email not confirmed{% elif not account.is_active %}Turned off{% else %}Active{% endif %}</span>

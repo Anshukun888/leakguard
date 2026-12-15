@@ -94,7 +94,7 @@ class PreviewTests(Phase5TestCase):
         self.assertContains(self.preview("2026-03-20", "regular"), "17 March")
         ReminderSettings.objects.update_or_create(user=self.user, defaults={"email_enabled": False})
         self.user.refresh_from_db()
-        self.assertContains(self.preview("2026-03-20", "regular"), "reminder emails are off")
+        self.assertContains(self.preview("2026-03-20", "regular"), "Your reminders are off")
 
     def test_the_form_shows_it_without_javascript(self):
         page = self.client.get("/subscriptions/add/trial/?custom=Gym&trial_end_at=2090-03-20T10:00&quick=1")

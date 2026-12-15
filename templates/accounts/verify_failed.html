@@ -1,0 +1,9 @@
+{% extends "accounts/_auth.html" %}
+
+{% block title %}Link too old - LeakGuard{% endblock %}
+
+{% block content %}
+<h1 class="lg-type-32">This link no longer works</h1>
+<p class="lg-muted">It is older than 3 days, or part of it is missing. Ask for a new one.</p>
+<a class="lg-btn lg-btn-primary lg-btn-lg" href="{% url 'accounts:verify_sent' %}">Send a new link</a>
+{% endblock %}

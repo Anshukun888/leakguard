@@ -8,6 +8,7 @@
 <nav class="lg-segments lg-tabs-top" aria-label="Services"><a href="{% url 'adminpanel:services' %}">Catalog</a><a href="{% url 'adminpanel:custom_names' %}" aria-current="page">Typed by people</a></nav>
 <section class="lg-panel">
   <div class="lg-panel-head"><div><h2 class="lg-panel-title">Names people typed themselves</h2><p class="lg-help">The service was not in the picker. Add the popular ones to the catalog.</p></div></div>
+  <div class="lg-bar">{% include "adminpanel/_filters.html" %}</div>
   {% if rows %}
   <div class="lg-table-scroll" tabindex="0" role="region" aria-label="Names people typed themselves">
     <table class="lg-table">
@@ -15,7 +16,7 @@
       <tbody>
         {% for row in rows %}
         <tr>
-          <td><strong>{{ row.name }}</strong></td>
+          <td><strong>{{ row.name }}</strong>{% if row.similar %} <span class="lg-muted">Looks like {{ row.similar.name }}</span>{% endif %}</td>
           <td class="lg-num">{{ row.people }}</td>
           <td class="lg-table-end">{% if row.in_catalog %}<span class="lg-muted">Already in the catalog</span>{% else %}<a class="lg-btn lg-btn-secondary lg-btn-sm" href="{% url 'adminpanel:service_add' %}?name={{ row.name|urlencode }}" aria-label="Add to catalog: {{ row.name }}" data-panel>Add to catalog</a>{% endif %}</td>
         </tr>
@@ -23,6 +24,8 @@
       </tbody>
     </table>
   </div>
+  {% elif filters %}
+  {% include "adminpanel/_empty.html" with title="No name matches" text="Check the spelling or clear the search." %}
   {% else %}
   {% include "adminpanel/_empty.html" with title="Nothing to add" text="People found every service they looked for." %}
   {% endif %}
