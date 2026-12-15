@@ -4,8 +4,8 @@ static/js/service-search.js does the same in the browser, so the list can change
 every key without asking the server. They stay in sync in two ways:
 1. RULES below is sent to the page together with the services, so no number is written twice.
 2. guides/data/search_cases.json has the expected results. guides/test_search.py runs them
-   through this file, and dev/browser_search.py runs them through the JavaScript.
-After a change here, make the same change there and run both.
+   through this file. No test runs the JavaScript.
+After a change here, make the same change there and try it in the browser.
 """
 
 import unicodedata

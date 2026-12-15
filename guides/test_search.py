@@ -1,4 +1,4 @@
-"""The search rules. The browser check in dev/ runs the same cases through the JavaScript."""
+"""The search rules, as guides/search.py applies them."""
 
 from django.test import TestCase
 

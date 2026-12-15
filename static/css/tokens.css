@@ -1,4 +1,4 @@
-/* LeakGuard design tokens, v2. The rules are in DESIGN.md.
+/* LeakGuard design tokens, v2.
    This is the only file with raw colour values. Components use the role names
    (--text, --line, --accent ...), which change by themselves on a dark surface. */
 

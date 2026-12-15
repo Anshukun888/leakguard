@@ -9,7 +9,7 @@ LeakGuard reminds you before a free trial ends, so you are not charged by surpri
 - Installs like an app on Android, iPhone, Windows and Mac
 - Admin pages with totals, reminder health and an audit log. Staff never see what one person subscribes to
 
-It is a Django app with SQLite. It sends email through Gmail and runs on one laptop or on a free PythonAnywhere account. **To put it online, follow [DEPLOY_PYTHONANYWHERE.md](DEPLOY_PYTHONANYWHERE.md).** The full specification is in `LEAKGUARD_SPEC.md` and the design rules are in `DESIGN.md`.
+It is a Django app with SQLite. It sends email through Gmail and runs on one laptop or on a free PythonAnywhere account. **To put it online, follow [DEPLOY_PYTHONANYWHERE.md](DEPLOY_PYTHONANYWHERE.md).**
 
 ## Set up (Windows PowerShell)
 
@@ -203,7 +203,7 @@ python manage.py test
 python manage.py check
 ```
 
-The checks in a real browser are separate, see [dev/README.md](dev/README.md). Searching for a service has the same rules in Python (`guides/search.py`) and in the browser (`static/js/service-search.js`). Both are tested with `guides/data/search_cases.json`, so change all three together.
+Searching for a service has the same rules in Python (`guides/search.py`) and in the browser (`static/js/service-search.js`). The tests run `guides/data/search_cases.json` through the Python rules only, so make every change in both files and try it in the browser.
 
 ## Services and cancel guides
 
@@ -211,7 +211,7 @@ The checks in a real browser are separate, see [dev/README.md](dev/README.md). S
 
 The steps for Netflix, Spotify, ChatGPT Plus and YouTube Premium were compared with the official help pages on 13 December 2026. The Canva Pro and Adobe guides still need a check: follow the steps on the site, correct them in `/manage/guides/`, and press "Mark verified today".
 
-To add a logo, upload it in `/manage/services/`. The built-in logos are described in `static/logos/README.md`.
+To add a logo, upload it in `/manage/services/`. The built-in logos in `static/logos/` come from [Simple Icons](https://simpleicons.org) (CC0 1.0), and the Canva Pro logo from [svgl](https://svgl.app). The brands and trademarks belong to their owners. The icons in `static/icons/lucide.svg` are from [Lucide](https://lucide.dev).
 
 ## Settings in .env
 
